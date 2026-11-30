@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+wv_load "${1:-${WV_TARGET:-a10}}"
+check="${2:-all}"
+wv_image_metadata
+run_check() {
+  case "$1" in
+    lint)
+      wv_compose run --rm --no-deps tool ruff check src tests scripts
+      wv_compose run --rm --no-deps tool ruff format --check src tests scripts
+      ;;
+    typecheck) wv_compose run --rm --no-deps tool mypy src/wikivector ;;
+    unit) wv_compose run --rm --no-deps tool python -m pytest tests/unit --strict-markers --disable-socket -o cache_dir=/tmp/pytest --junitxml=/data/reports/unit-tests.xml ;;
+    fixtures) wv_compose run --rm --no-deps tool python scripts/fetch_wikipedia_fixtures.py --verify-only ;;
+    doctor) wv_compose run --rm --no-deps tool wikivector doctor --device cpu --json --output /data/reports/doctor-cpu.json ;;
+    *) wv_die "Check must be all, lint, typecheck, unit, fixtures or doctor" ;;
+  esac
+}
+if [[ "$check" == all ]]; then
+  for selected in lint typecheck fixtures unit doctor; do
+    printf 'Running %s inside the shared image with network disabled.\n' "$selected"
+    run_check "$selected"
+  done
+else
+  run_check "$check"
+fi

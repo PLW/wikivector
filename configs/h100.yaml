@@ -1,0 +1,9 @@
+extends: base.yaml
+target: h100
+hardware:
+  gpu_name: H100
+  gpu_memory_gib: 80
+  vcpus: 26
+  ram_gib: 200
+  ssd_tib: 1.0
+# Begin with the A10 settings. Tune only after unchanged-settings qualification.

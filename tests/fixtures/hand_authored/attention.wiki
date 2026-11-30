@@ -1,0 +1,24 @@
+'''Attention''' combines [[Vector space|vectors]] with learned weights.
+
+== Scaled dot-product attention ==
+The score is <math>s(q,k)=q^\top k</math>.
+
+<math>\operatorname{Attention}(Q,K,V)=\operatorname{softmax}(QK^\top/\sqrt{d_k})V</math>
+
+== Context and markup ==
+A [[Large language model|language model]] uses context.<!-- hidden comment -->
+{{FixtureUnsupported|value=keep this raw template}}
+A statement has a reference.<ref>Fixture citation, not paragraph content.</ref>
+
+=== Shapes ===
+{| class="wikitable"
+! Symbol !! Meaning
+|-
+| Q || Queries
+|-
+| K || Keys
+|-
+| V || Values
+|}
+
+[[Category:Machine learning]]

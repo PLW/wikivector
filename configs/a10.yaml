@@ -1,0 +1,8 @@
+extends: base.yaml
+target: a10
+hardware:
+  gpu_name: A10
+  gpu_memory_gib: 24
+  vcpus: 30
+  ram_gib: 200
+  ssd_tib: 1.4

@@ -1,0 +1,44 @@
+ARG PYTHON_BASE_IMAGE
+FROM ${PYTHON_BASE_IMAGE}
+
+ARG UV_VERSION
+ARG SOURCE_REVISION=unversioned
+ARG LOCK_SHA256=unknown
+LABEL org.opencontainers.image.title="wikivector" \
+      org.opencontainers.image.description="Shared A10/H100 Phase 0 environment" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
+      io.wikivector.requirements.sha256="${LOCK_SHA256}"
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    HF_HOME=/data/cache/huggingface \
+    XDG_CACHE_HOME=/tmp/cache \
+    RUFF_CACHE_DIR=/tmp/ruff \
+    MYPY_CACHE_DIR=/tmp/mypy \
+    WV_CONFIG=/app/configs/a10.yaml \
+    WV_ARTIFACT_ROOT=/data/artifacts \
+    WV_CACHE_ROOT=/data/cache \
+    WV_REPORT_ROOT=/data/reports
+
+WORKDIR /app
+COPY requirements.lock /app/requirements.lock
+# Torch's locked cu128 wheels provide CUDA user-space libraries. The host supplies
+# the NVIDIA driver through Container Toolkit; this image does not install drivers.
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements.lock \
+    && python -c "import importlib.metadata; assert importlib.metadata.version('uv') == '${UV_VERSION}'"
+
+COPY pyproject.toml README.md LICENSE /app/
+COPY src /app/src
+RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
+    && python -m pip check
+COPY configs /app/configs
+COPY tests /app/tests
+COPY scripts /app/scripts
+
+# Compose supplies the calling user's numeric uid/gid for host bind mounts.
+# A standalone invocation has a non-root default as well.
+USER 10001:10001
+CMD ["wikivector", "doctor", "--device", "cpu", "--json"]

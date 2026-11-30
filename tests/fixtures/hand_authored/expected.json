@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "purpose": "Exact Phase 2 parser contract fixtures; Phase 0 verifies fixture integrity only.",
+  "source_offset_unit": "unicode-codepoints",
+  "cases": [
+    {
+      "input": "hand_authored/attention.wiki",
+      "article_title": "Attention fixture",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Scaled dot-product attention"
+        },
+        {
+          "level": 2,
+          "text": "Context and markup"
+        },
+        {
+          "level": 3,
+          "text": "Shapes"
+        }
+      ],
+      "lead_plain_text": "Attention combines vectors with learned weights.",
+      "link_labels": [
+        "vectors",
+        "language model"
+      ],
+      "math_tex": [
+        "s(q,k)=q^\\top k",
+        "\\operatorname{Attention}(Q,K,V)=\\operatorname{softmax}(QK^\\top/\\sqrt{d_k})V"
+      ],
+      "unsupported_template_policy": "retain raw value and emit a diagnostic; do not silently lose it",
+      "unsupported_templates": [
+        "{{FixtureUnsupported|value=keep this raw template}}"
+      ],
+      "table": {
+        "headers": [
+          "Symbol",
+          "Meaning"
+        ],
+        "rows": [
+          [
+            "Q",
+            "Queries"
+          ],
+          [
+            "K",
+            "Keys"
+          ],
+          [
+            "V",
+            "Values"
+          ]
+        ]
+      },
+      "excluded_from_prose": [
+        "hidden comment",
+        "Fixture citation, not paragraph content.",
+        "Category:Machine learning"
+      ],
+      "source_spans": [
+        {
+          "kind": "inline-math",
+          "start": 121,
+          "end": 149,
+          "raw": "<math>s(q,k)=q^\\top k</math>"
+        },
+        {
+          "kind": "display-math",
+          "start": 152,
+          "end": 240,
+          "raw": "<math>\\operatorname{Attention}(Q,K,V)=\\operatorname{softmax}(QK^\\top/\\sqrt{d_k})V</math>"
+        },
+        {
+          "kind": "unsupported-template",
+          "start": 346,
+          "end": 397,
+          "raw": "{{FixtureUnsupported|value=keep this raw template}}"
+        },
+        {
+          "kind": "wikilink",
+          "start": 269,
+          "end": 308,
+          "raw": "[[Large language model|language model]]"
+        }
+      ]
+    },
+    {
+      "input": "hand_authored/unrelated.wiki",
+      "article_title": "Harbor fixture",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Boats"
+        },
+        {
+          "level": 2,
+          "text": "Local events"
+        }
+      ],
+      "lead_plain_text": "Harbor fixture describes a sheltered inlet and a wooden pier.",
+      "paragraphs": [
+        "Two fishing boats return before sunset. Café visitors watch from the quay.",
+        "The annual rowing race starts on Saturday."
+      ],
+      "excluded_from_prose": [
+        "Category:Harbors"
+      ]
+    }
+  ]
+}

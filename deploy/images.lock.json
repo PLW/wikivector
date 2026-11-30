@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "platform": "linux/amd64",
+  "python_base": "library/python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e",
+  "postgres": "library/postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8",
+  "qdrant": "qdrant/qdrant:v1.17.0@sha256:f1c7272cdac52b38c1a0e89313922d940ba50afd90d593a1605dbbc214e66ffb",
+  "uv_version": "0.13.9",
+  "python_version": "3.12.14",
+  "torch_version": "2.11.0+cu128",
+  "notes": "Registry references resolved during scaffold creation. Image execution and GPU qualification are separate gates."
+}

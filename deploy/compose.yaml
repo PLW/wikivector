@@ -1,0 +1,190 @@
+name: wikivector-${WV_TARGET:-a10}
+
+x-app-environment: &app-environment
+  WV_CONFIG: /app/configs/${WV_TARGET:-a10}.yaml
+  WV_ARTIFACT_ROOT: /data/artifacts
+  WV_CACHE_ROOT: /data/cache
+  WV_REPORT_ROOT: /data/reports
+  WV_STORAGE_MODE: ${WV_STORAGE_MODE:?Run scripts/01_init_environment.sh first}
+  WV_IMAGE_ID: ${WV_IMAGE_ID:-}
+  WV_IMAGE_DIGEST: ${WV_IMAGE_DIGEST:-}
+  WV_SOURCE_REVISION: ${WV_SOURCE_REVISION:-unversioned}
+  WV_LOCK_SHA256: ${WV_LOCK_SHA256:-unknown}
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+  HF_HOME: /data/cache/huggingface
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  TOKENIZERS_PARALLELISM: "false"
+  OMP_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
+  MKL_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
+  OPENBLAS_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
+  XDG_CACHE_HOME: /tmp/cache
+  RUFF_CACHE_DIR: /tmp/ruff
+  MYPY_CACHE_DIR: /tmp/mypy
+
+x-app-volumes: &app-volumes
+  - type: bind
+    source: ${WV_ARTIFACT_HOST_PATH:?Set artifact path}
+    target: /data/artifacts
+    bind:
+      create_host_path: false
+  - type: bind
+    source: ${WV_CACHE_HOST_PATH:?Set cache path}
+    target: /data/cache
+    bind:
+      create_host_path: false
+  - type: bind
+    source: ${WV_REPORT_HOST_PATH:?Set report path}
+    target: /data/reports
+    bind:
+      create_host_path: false
+
+x-app: &app
+  image: ${WV_APP_IMAGE:-wikivector:phase0}
+  platform: linux/amd64
+  user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
+  init: true
+  working_dir: /app
+  read_only: true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,mode=1777,size=1g
+  environment: *app-environment
+  volumes: *app-volumes
+  profiles: [tools]
+
+services:
+  # Build service plus optional source-mounted development shell. All acceptance
+  # checks below use the packaged code in `tool`, not this source overlay.
+  dev:
+    <<: *app
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        PYTHON_BASE_IMAGE: ${WV_PYTHON_BASE_IMAGE:?Load deploy/images.lock.json}
+        UV_VERSION: ${WV_UV_VERSION:?Load deploy/images.lock.json}
+        SOURCE_REVISION: ${WV_SOURCE_REVISION:-unversioned}
+        LOCK_SHA256: ${WV_LOCK_SHA256:-unknown}
+    network_mode: none
+    working_dir: /workspace
+    environment:
+      <<: *app-environment
+      PYTHONPATH: /workspace/src
+      WV_CONFIG: /workspace/configs/${WV_TARGET:-a10}.yaml
+    volumes:
+      - type: bind
+        source: ${WV_ARTIFACT_HOST_PATH:?Set artifact path}
+        target: /data/artifacts
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WV_CACHE_HOST_PATH:?Set cache path}
+        target: /data/cache
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WV_REPORT_HOST_PATH:?Set report path}
+        target: /data/reports
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./src
+        target: /workspace/src
+        read_only: true
+      - type: bind
+        source: ./tests
+        target: /workspace/tests
+        read_only: true
+      - type: bind
+        source: ./configs
+        target: /workspace/configs
+        read_only: true
+      - type: bind
+        source: ./scripts
+        target: /workspace/scripts
+        read_only: true
+      - type: bind
+        source: ./pyproject.toml
+        target: /workspace/pyproject.toml
+        read_only: true
+    command: [python, -m, pytest, tests/unit, --strict-markers, --disable-socket, -o, cache_dir=/tmp/pytest]
+
+  tool:
+    <<: *app
+    network_mode: none
+    command: [wikivector, doctor, --device, cpu, --json]
+
+  gpu:
+    <<: *app
+    profiles: [gpu]
+    network_mode: none
+    shm_size: 1gb
+    environment:
+      <<: *app-environment
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: [wikivector, doctor, --device, cuda, --json]
+
+  # Downloads are an explicit, network-enabled operation. Tests never start it.
+  model-fetch:
+    <<: *app
+    profiles: [download]
+    environment:
+      <<: *app-environment
+      HF_HUB_OFFLINE: "0"
+      TRANSFORMERS_OFFLINE: "0"
+    command: [python, scripts/fetch_model.py, --config, "/app/configs/${WV_TARGET:-a10}.yaml"]
+
+  # Optional services are not started by any Phase 0 CPU/GPU test command.
+  postgres:
+    image: ${WV_POSTGRES_IMAGE:?Load deploy/images.lock.json}
+    platform: linux/amd64
+    profiles: [services]
+    environment:
+      POSTGRES_USER: wikivector
+      POSTGRES_DB: wikivector
+      POSTGRES_PASSWORD: ${WV_POSTGRES_PASSWORD:?Run init to create a credential}
+    volumes:
+      - type: bind
+        source: ${WV_STATE_HOST_PATH:?Set state path}/postgres
+        target: /var/lib/postgresql/data
+        bind: {create_host_path: false}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U wikivector -d wikivector"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  qdrant:
+    image: ${WV_QDRANT_IMAGE:?Load deploy/images.lock.json}
+    platform: linux/amd64
+    profiles: [services]
+    user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__STORAGE__STORAGE_PATH: /qdrant/storage
+      QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
+    volumes:
+      - type: bind
+        source: ${WV_STATE_HOST_PATH:?Set state path}/qdrant
+        target: /qdrant/storage
+        bind: {create_host_path: false}
+    restart: unless-stopped
+
+  # Readiness is probed by Python from this image. Do not assume that a Qdrant
+  # image contains curl/wget or confuse a running container with a ready server.
+  tool-services:
+    <<: *app
+    profiles: [services]
+    environment:
+      <<: *app-environment
+      WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+      WV_QDRANT_URL: http://qdrant:6333
+    command: [wikivector, doctor, --device, cpu, --services, --json]

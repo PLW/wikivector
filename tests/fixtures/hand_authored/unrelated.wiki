@@ -1,0 +1,9 @@
+'''Harbor fixture''' describes a sheltered inlet and a wooden pier.
+
+== Boats ==
+Two fishing boats return before sunset. Café visitors watch from the quay.
+
+== Local events ==
+The annual rowing race starts on Saturday.
+
+[[Category:Harbors]]

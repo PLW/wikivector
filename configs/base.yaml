@@ -1,0 +1,21 @@
+schema_version: 1
+paths:
+  artifact_root: /data/artifacts
+  cache_root: /data/cache
+  report_root: /data/reports
+runtime:
+  cpu_threads: 4
+  cpu_workers: 2
+  gpu_workers: 1
+  embedding_batch_size: 32
+  scan_tile_rows: 16384
+  minimum_free_disk_gib: 2.0
+model:
+  repository: intfloat/e5-base-v2
+  # Phase 0 does not fetch weights; the explicit model-fetch command uses this commit.
+  revision: f52bf8ec8c7124536f0efb74aca902b2995e5bcd
+  cache_subdir: huggingface/hub
+services:
+  postgres_dsn: postgresql://wikivector@postgres:5432/wikivector
+  qdrant_url: http://qdrant:6333
+  timeout_seconds: 3.0

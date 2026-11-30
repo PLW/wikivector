@@ -1,0 +1,251 @@
+# WikiVector — Phase 0
+
+A Bash-driven environment for developing the Wikipedia passage store on Lambda
+A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
+configuration, infrastructure, fixtures, diagnostics and tests. The parser,
+production encoder, selector, API and job workers belong to later phases.
+
+## Shared runtime
+
+| Resource | Development | Production |
+|---|---|---|
+| GPU | NVIDIA A10 PCIe, 24 GiB | NVIDIA H100 PCIe, 80 GiB |
+| vCPUs | 30 | 26 |
+| System RAM | 200 GiB | 200 GiB |
+| Instance SSD | 1.4 TiB | 1 TiB |
+
+These are the supplied planning capacities; preflight records actual resources.
+The shared image uses **Linux amd64, Python 3.12.14 and PyTorch 2.11.0+cu128**.
+`requirements.lock` pins all Python dependencies and distribution hashes.
+`deploy/images.lock.json` pins the Python base, PostgreSQL and Qdrant images by
+registry digest. The CUDA wheels supply user-space libraries; NVIDIA Container
+Toolkit exposes the host driver to the GPU container. CPU tools use the same
+image without a GPU reservation.
+
+## 1. Choose how artifacts persist
+
+Version 0.1.1 supports two explicit storage modes on either A10 or H100:
+
+- **`external-copy`**: compute uses a local SSD working directory. Completed
+  artifacts must be copied and verified in an external archive, such as an
+  S3-compatible object store or a MacBook/external SSD. Initialization and the
+  doctor explicitly report external durability as unverified. This mode does
+  not implement or silently perform transfers.
+- **`lambda-nfs`**: use an attached Lambda persistent Filesystem. It must be in
+  the instance's region/workspace and attached at launch. The initializer
+  verifies the actual NFS mount. This remains the default for existing commands.
+
+For A10/H100 instances in different regions, use local working copies with an
+external archive. GPU development continues entirely on Linux. The Mac, if
+chosen, only stores and transfers completed data. See `docs/STORAGE.md` for
+the object-store and Mac relay strategies. Separate mutable working roots for
+development and production in either mode.
+
+Required host tools are Bash, Python 3, Make, Docker with Compose, `findmnt` for NFS,
+NVIDIA Container Toolkit and a working NVIDIA driver. Lambda documents Docker
+and the toolkit as preinstalled. Host Python packages are independent of the
+application image. The scripts inspect the host; they do not reinstall drivers,
+upgrade the operating system, or provision paid instances.
+
+## 2. A10 quick start
+
+Extract/copy the project onto the instance and enter its root. To use local
+working data with an external archive:
+
+```bash
+bash scripts/00_host_preflight.sh --target a10
+
+bash scripts/01_init_environment.sh \
+  --target a10 \
+  --storage-mode external-copy \
+  --artifact-root /home/ubuntu/wikivector-data/a10/artifacts
+
+make WV_TARGET=a10 config-check
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 gpu-doctor
+```
+
+The equivalent initializer Make target is:
+
+```bash
+make WV_TARGET=a10 init STORAGE_MODE=external-copy \
+  ARTIFACT_ROOT=/home/ubuntu/wikivector-data/a10/artifacts
+```
+
+For an attached Lambda Filesystem, initialize instead with
+`--storage-mode lambda-nfs --artifact-root /lambda/nfs/YOUR_FILESYSTEM/wikivector/a10`.
+Do not treat successful CPU/GPU tests as proof of an external backup: verify the
+archive copy before removing an instance containing valuable new work.
+
+Resolve a failing host check before continuing. Initialization writes
+`deploy/a10.env` with mode `0600`, generates the optional database credential
+once, and preserves existing settings on matching reruns. Conflicting mode/path
+requests fail without modifying existing credentials; changing an existing
+environment is a deliberate configuration edit. It also creates the working
+directories. Use `--state-root /absolute/ssd/work/a10` to choose an SSD working
+root; the default is `.local/a10` in the checkout. Paths must have no spaces or
+shell metacharacters. Environment examples document settings; the initializer
+creates the real private file.
+
+The image build downloads pinned dependencies, including sizeable CUDA
+libraries. **The test run downloads no model weights or Wikipedia files and
+starts no databases.** Model and service checks are explicit later commands.
+
+## 3. Scripts and Make targets
+
+| Entry point | Purpose |
+|---|---|
+| `00_host_preflight.sh` / `make host-check` | Inspect platform, resources, Docker, Compose and NVIDIA driver |
+| `01_init_environment.sh` / `make init ARTIFACT_ROOT=...` | Validate storage and create directories/private settings |
+| `02_build.sh` / `make dev-build` | Build the shared image from the hashed lock; record image provenance |
+| `03_check.sh` / `make check` | Ruff, format verification, strict mypy, fixture verification, offline unit tests and CPU doctor |
+| `04_gpu_check.sh` / `make gpu-doctor` | Host GPU report plus actual CUDA allocation, matrix multiplication and synchronization |
+| `05_services.sh` / `make services-up` | Optional PostgreSQL/Qdrant startup and readiness |
+| `06_model_fetch.sh` / `make model-fetch` | Explicit download of the pinned encoder snapshot |
+| `image_info.sh` / `make image-info` | Image ID, available registry digest and source/lock labels |
+| `lock.sh` / `make lock` | Maintainer operation: regenerate the lock with uv 0.13.9 |
+
+Make is a thin wrapper; the Bash scripts are directly usable. `make help`
+lists individual checks, including `lint`, `typecheck`, `test-unit`,
+`fixtures-verify`, `doctor`, `service-doctor` and `services-down`.
+
+Acceptance checks run the **packaged code** in the `tool` container, with
+`network_mode: none`, no GPU reservation, disabled Python sockets, and offline
+Hugging Face/Transformers settings. The `dev` service mounts source, tests,
+scripts and configuration for the edit/test loop using the same image:
+
+```bash
+bash scripts/compose.sh a10 run --rm --no-deps dev
+```
+
+Rebuild after source changes before packaged acceptance. This prevents a source
+mount from hiding stale image contents. Scripts resolve their repository path
+from their own location; run Make commands from the repository root.
+
+## 4. Doctor and reports
+
+The installed entry point is `wikivector doctor`, also available as
+`python -m wikivector doctor`. Inside the configured application container:
+
+```bash
+wikivector doctor --device cpu --json
+wikivector doctor --device cuda --json
+wikivector doctor --device cpu --services --json
+wikivector doctor --device cpu --require-cache --json
+```
+
+`--config PATH` selects a YAML configuration; `--output PATH` saves JSON
+atomically. Compose normally supplies configuration and data paths.
+
+Basic checks validate configuration, Linux amd64/Python 3.12, package versions,
+free space, temporary write/flush/read/delete probes, and availability of the
+pinned model's cache files. They do not import Torch, contact services, or fetch
+files. The optional CUDA path records the driver, device properties and a
+hand-checked FP32 matrix product. It is a device preflight; real encoder
+qualification follows in Phase 5. Service checks use PostgreSQL `SELECT 1`
+and Qdrant `/readyz`, with bounded timeouts and credentials omitted.
+
+Exit status is **0** for pass or nonblocking warnings, **1** for required-check
+failure, and **2** for invalid configuration or report-write failure. Missing
+model weights produce an expected Phase 0 warning; `--require-cache` makes that
+condition fail. The small free-space minimum is a Phase 0 sanity check, not the
+later full-corpus capacity calculation.
+
+Reports are under `<artifact-root>/environment-reports` as their steps run:
+`image.json`, `host-gpu.json`, `doctor-cpu.json`, `doctor-gpu.json`, and
+`unit-tests.xml`. Optional service checks write `doctor-services.json`.
+A local image ID is available before publication; a registry digest is recorded
+when present. Source/lock provenance comes from the actual image labels, with
+current-checkout identity recorded separately. Commit the intended source in
+Git before a qualified build; an archive without Git records `unversioned`.
+`SOURCE_MANIFEST.sha256` inventories the delivered source archive.
+
+## 5. Offline fixtures and test policy
+
+All three fixture groups are bundled:
+
+- Hand-authored wikitext and intended parsing expectations covering useful and
+  unrelated prose, headings, links, Unicode, math, references, tables and an
+  unsupported template.
+- Four complete revision-pinned Wikipedia articles: **Transformer (deep
+  learning)**, **Large language model**, **Vector space** and **Harbor**.
+- Hand-constructed vectors, queries, thresholds and independently specified
+  memberships, including inclusive boundaries and multi-phrase unions.
+
+`tests/fixtures/manifest.json` records sizes, checksums and provenance.
+Wikipedia attribution and source licenses are retained in the fixture README
+and `THIRD_PARTY_NOTICES.md`. `tests/fakes.py` supplies deterministic normalized
+hash vectors for plumbing; they do not establish semantic retrieval quality.
+Phase 0 tests verify these contracts; the future parser and selector are not
+pretended to exist.
+
+Registered pytest markers are `integration`, `model`, `gpu`, `fault` and `slow`.
+Unknown markers are errors. The default test directory is `tests/unit`; later
+suites are explicitly selected. A restoration script can re-download a missing
+Wikipedia file by its recorded revision and verifies bytes before publication.
+It never advances revision pins. Normal tests only verify bundled data.
+
+## 6. Optional services and model download
+
+These commands are separate from the Phase 0 acceptance gate:
+
+```bash
+make WV_TARGET=a10 services-up
+make WV_TARGET=a10 service-doctor
+make WV_TARGET=a10 services-down
+
+# Explicit network download; never called by the test suite.
+make WV_TARGET=a10 model-fetch
+```
+
+PostgreSQL and Qdrant publish no host ports. Their working data lives on SSD;
+ordinary stop preserves it, but instance termination loses it. Phase 0 does
+not yet implement the later backup/checkpoint/restore system, so this service
+state is disposable. In `lambda-nfs` mode, canonical artifacts and reports use
+the mounted persistent storage. In `external-copy` mode, they remain on the GPU
+instance until copied and verified in the external archive.
+
+Model fetching uses the immutable `intfloat/e5-base-v2` commit in
+`configs/base.yaml`, retrieves required tokenizer/config/safetensors files,
+and writes a content-hash manifest. Verify an existing model cache offline:
+
+```bash
+bash scripts/compose.sh a10 run --rm --no-deps tool \
+  python scripts/fetch_model.py --verify-only
+```
+
+No model weights are bundled or needed for the initial tests.
+
+## 7. H100 and CPU CI
+
+H100 uses the same image and lock. Initialize with `--target h100`, the selected
+storage mode and a separate artifact working root. At promotion, set `WV_APP_IMAGE` to the qualified
+application's registry digest and repeat the GPU and later numerical/recovery/
+capacity gates. Extra VRAM does not increase its CPU/RAM/SSD budgets.
+
+The included GitHub Actions workflow builds this same CUDA-capable image on a
+Linux runner without a GPU and executes the offline CPU checks. CI uses explicit
+scratch storage, labeled `scratch-ci` in reports and disallowed for H100:
+
+```bash
+make init-scratch SCRATCH_ROOT=/absolute/temporary/ci/path
+make host-check-cpu
+make dev-build
+make check
+```
+
+Allow several GiB for the CUDA libraries even on a CPU runner. Scratch checks do
+not qualify persistent storage or GPU execution. `docs/VALIDATION.md` separates
+the checks actually completed here from those still requiring Docker/A10.
+
+## Primary references
+
+- [Lambda system environment](https://docs.lambda.com/public-cloud/on-demand/managing-system-environment/)
+- [Lambda Filesystems](https://docs.lambda.com/public-cloud/filesystems/)
+- [Lambda data persistence](https://docs.lambda.com/public-cloud/importing-exporting-data/)
+- [PyTorch installation variants](https://pytorch.org/get-started/previous-versions/)
+- [Compose GPU reservations](https://docs.docker.com/compose/how-tos/gpu-support/)
+- [pytest markers](https://docs.pytest.org/en/stable/how-to/mark.html)
+- [uv compilation](https://docs.astral.sh/uv/pip/compile/)
+- [E5 model card](https://huggingface.co/intfloat/e5-base-v2)

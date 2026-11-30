@@ -1,0 +1,69 @@
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+WV_TARGET ?= a10
+ARTIFACT_ROOT ?=
+STATE_ROOT ?=
+SCRATCH_ROOT ?=
+STORAGE_MODE ?= lambda-nfs
+
+.PHONY: help init init-scratch host-check host-check-cpu dev-build config-check lint typecheck test-unit check doctor gpu-doctor services-up services-down service-doctor model-fetch fixtures-verify lock image-info
+
+help:
+	@printf '%s\n' 'Phase 0 commands (WV_TARGET=a10 or h100):' '  make init ARTIFACT_ROOT=/lambda/nfs/NAME/wikivector/a10 [STATE_ROOT=/ssd/work]' '  make init STORAGE_MODE=external-copy ARTIFACT_ROOT=/absolute/local/path  external copy remains unverified' '  make host-check         inspect host Docker/Compose/NVIDIA' '  make dev-build          build the one shared application image' '  make check              Ruff, format, mypy, fixtures, offline unit tests, CPU doctor' '  make gpu-doctor         host/container GPU qualification; no model downloads' '  make image-info         record local image ID and available registry digest' '  make services-up        optional PostgreSQL/Qdrant startup and readiness' '  make services-down      stop optional services; retain data' '  make service-doctor     optional service checks' '  make model-fetch        explicit network-enabled model download' '  make lock               regenerate the dependency lock (explicit network operation)' '  make init-scratch SCRATCH_ROOT=/absolute/path  CPU CI only; not persistent'
+
+init:
+	bash scripts/01_init_environment.sh --target "$(WV_TARGET)" --storage-mode "$(STORAGE_MODE)" --artifact-root "$(ARTIFACT_ROOT)" $(if $(STATE_ROOT),--state-root "$(STATE_ROOT)",)
+
+init-scratch:
+	bash scripts/01_init_environment.sh --target "$(WV_TARGET)" --scratch "$(SCRATCH_ROOT)"
+
+host-check:
+	bash scripts/00_host_preflight.sh --target "$(WV_TARGET)"
+
+host-check-cpu:
+	bash scripts/00_host_preflight.sh --target "$(WV_TARGET)" --cpu-only
+
+dev-build:
+	bash scripts/02_build.sh "$(WV_TARGET)"
+
+config-check:
+	bash scripts/compose.sh "$(WV_TARGET)" config --quiet
+
+lint:
+	bash scripts/03_check.sh "$(WV_TARGET)" lint
+
+typecheck:
+	bash scripts/03_check.sh "$(WV_TARGET)" typecheck
+
+test-unit:
+	bash scripts/03_check.sh "$(WV_TARGET)" unit
+
+check:
+	bash scripts/03_check.sh "$(WV_TARGET)" all
+
+doctor:
+	bash scripts/03_check.sh "$(WV_TARGET)" doctor
+
+gpu-doctor:
+	bash scripts/04_gpu_check.sh "$(WV_TARGET)"
+
+services-up:
+	bash scripts/05_services.sh "$(WV_TARGET)" up
+
+services-down:
+	bash scripts/05_services.sh "$(WV_TARGET)" down
+
+service-doctor:
+	bash scripts/05_services.sh "$(WV_TARGET)" doctor
+
+model-fetch:
+	bash scripts/06_model_fetch.sh "$(WV_TARGET)"
+
+fixtures-verify:
+	bash scripts/03_check.sh "$(WV_TARGET)" fixtures
+
+lock:
+	bash scripts/lock.sh
+
+image-info:
+	bash scripts/image_info.sh "$(WV_TARGET)"

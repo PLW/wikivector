@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "purpose": "Hand-constructed normalized vectors with independently stated expected inclusive-threshold OR membership. These are arithmetic examples, not semantic retrieval judgments.",
+  "dimension": 4,
+  "metric": "dot-product-of-unit-vectors",
+  "comparison": ">=",
+  "combination": "union",
+  "rows": [
+    {
+      "passage_id": "p_attention",
+      "document_id": "doc_ai",
+      "text": "Synthetic useful passage about attention.",
+      "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "passage_id": "p_language",
+      "document_id": "doc_lm",
+      "text": "Synthetic useful passage about language models.",
+      "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "passage_id": "p_shared_boundary",
+      "document_id": "doc_ai",
+      "text": "Synthetic supporting passage at both query boundaries.",
+      "vector": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "passage_id": "p_harbor",
+      "document_id": "doc_harbor",
+      "text": "Synthetic unrelated harbor passage.",
+      "vector": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "passage_id": "p_opposite",
+      "document_id": "doc_other",
+      "text": "Synthetic passage opposite the first query.",
+      "vector": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "passage_id": "p_one_boundary",
+      "document_id": "doc_support",
+      "text": "Synthetic supporting passage at only the first boundary.",
+      "vector": [
+        0.5,
+        -0.5,
+        0.5,
+        0.5
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "q_attention",
+      "vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "query_id": "q_language",
+      "vector": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "query_id": "q_opposite",
+      "vector": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "query_id": "q_empty",
+      "vector": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "inclusive_multi_phrase_union",
+      "thresholds": {
+        "q_attention": 0.5,
+        "q_language": 0.5
+      },
+      "expected_per_query": {
+        "q_attention": [
+          "p_attention",
+          "p_shared_boundary",
+          "p_one_boundary"
+        ],
+        "q_language": [
+          "p_language",
+          "p_shared_boundary"
+        ]
+      },
+      "expected_passages": [
+        "p_attention",
+        "p_language",
+        "p_shared_boundary",
+        "p_one_boundary"
+      ],
+      "expected_documents": [
+        "doc_ai",
+        "doc_lm",
+        "doc_support"
+      ]
+    },
+    {
+      "name": "different_thresholds",
+      "thresholds": {
+        "q_attention": 1.0,
+        "q_language": 0.5
+      },
+      "expected_per_query": {
+        "q_attention": [
+          "p_attention"
+        ],
+        "q_language": [
+          "p_language",
+          "p_shared_boundary"
+        ]
+      },
+      "expected_passages": [
+        "p_attention",
+        "p_language",
+        "p_shared_boundary"
+      ],
+      "expected_documents": [
+        "doc_ai",
+        "doc_lm"
+      ]
+    },
+    {
+      "name": "negative_direction",
+      "thresholds": {
+        "q_opposite": 1.0
+      },
+      "expected_per_query": {
+        "q_opposite": [
+          "p_opposite"
+        ]
+      },
+      "expected_passages": [
+        "p_opposite"
+      ],
+      "expected_documents": [
+        "doc_other"
+      ]
+    },
+    {
+      "name": "empty_result",
+      "thresholds": {
+        "q_empty": 1.0
+      },
+      "expected_per_query": {
+        "q_empty": []
+      },
+      "expected_passages": [],
+      "expected_documents": []
+    }
+  ]
+}

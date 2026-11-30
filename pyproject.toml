@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wikivector"
+version = "0.1.1"
+description = "Wikipedia passage store: reproducible Phase 0 development environment"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+  "numpy>=2.3,<3",
+  "pydantic>=2.12,<3",
+  "PyYAML>=6.0.3,<7",
+  "huggingface-hub==0.36.2",
+  "transformers==4.57.6",
+  "psycopg[binary]>=3.2,<4",
+]
+
+[project.optional-dependencies]
+cuda = ["torch==2.11.0+cu128"]
+dev = [
+  "hatchling==1.29.0",
+  "uv==0.13.9",
+  "pytest>=9.2,<10",
+  "pytest-socket==0.7.0",
+  "hypothesis>=6,<7",
+  "ruff>=0.15,<1",
+  "mypy>=1.19,<2",
+  "types-PyYAML>=6,<7",
+]
+
+[project.scripts]
+wikivector = "wikivector.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wikivector"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/configs", "/scripts", "/deploy", "/docs", "/pyproject.toml", "/requirements.lock", "/Makefile", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md"]
+
+[tool.uv.sources]
+# This project deliberately targets CPython 3.12 / Linux amd64 on both machines.
+# A direct upstream wheel keeps the exported pip-compatible lock self-contained.
+torch = { url = "https://download-r2.pytorch.org/whl/cu128/torch-2.11.0%2Bcu128-cp312-cp312-manylinux_2_28_x86_64.whl" }
+
+[tool.pytest.ini_options]
+minversion = "9.2"
+testpaths = ["tests/unit"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+  "integration: requires explicitly started PostgreSQL, Qdrant, or other external services",
+  "model: requires an explicitly prefetched pinned model/tokenizer snapshot",
+  "gpu: requires a qualified NVIDIA GPU and CUDA runtime",
+  "fault: deliberately exercises interruption, failure, or recovery",
+  "slow: comparatively expensive test, selected explicitly",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".local", "reports"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/wikivector"]
+strict = true
+warn_unused_configs = true
+

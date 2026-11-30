@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "purpose": "Offline Phase 0 fixture inventory. Future parser/encoder tests must not use this small set as evidence of semantic recall.",
+  "groups": [
+    "hand_authored",
+    "wikipedia",
+    "vector_oracle"
+  ],
+  "fixtures": [
+    {
+      "id": "attention-source",
+      "group": "hand_authored",
+      "path": "hand_authored/attention.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 619,
+      "sha256": "4ec9d8e68cae2fdab62ce434f536dd9760e77e087ecaea9a88551db63e0a2e88",
+      "provenance": {
+        "kind": "project-authored",
+        "attribution": "WikiVector project fixture authors",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "id": "unrelated-source",
+      "group": "hand_authored",
+      "path": "hand_authored/unrelated.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 242,
+      "sha256": "9c1ca7502748979328dad1196a89896760a68c88bab214b47f7d1bdfe4a4bc07",
+      "provenance": {
+        "kind": "project-authored",
+        "attribution": "WikiVector project fixture authors",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "id": "parser-expectations",
+      "group": "hand_authored",
+      "path": "hand_authored/expected.json",
+      "format": "application/json",
+      "size_bytes": 2867,
+      "sha256": "72c3be891f6570dc51ce477557c2a0cdba96ce981a8c572f98c7706742ae8bb4",
+      "provenance": {
+        "kind": "project-authored",
+        "attribution": "WikiVector project fixture authors",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "id": "selection-oracle",
+      "group": "vector_oracle",
+      "path": "vectors/oracle.json",
+      "format": "application/json",
+      "size_bytes": 3868,
+      "sha256": "14dc43a498a29c69db9b5a31c216a94891808ced1c3689a721094d616c630444",
+      "provenance": {
+        "kind": "project-authored",
+        "attribution": "WikiVector project fixture authors",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "id": "wikipedia_harbor",
+      "group": "wikipedia",
+      "path": "wikipedia/harbor.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 4894,
+      "sha256": "40c67fa30cf914537a732e5ebe74626344ff54d625acb344ec6c42aa3a499bc9",
+      "coverage": "complete-main-slot-wikitext",
+      "topic_role": "unrelated-control",
+      "provenance": {
+        "kind": "wikipedia-revision",
+        "wiki": "enwiki",
+        "language": "en",
+        "title": "Harbor",
+        "page_id": 13475,
+        "revision_id": 1387817309,
+        "revision_timestamp": "2026-11-25T16:13:15Z",
+        "retrieved_at": "2026-11-29T06:18:17.431073+00:00",
+        "source_url": "https://en.wikipedia.org/wiki/Harbor",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1387817309",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Harbor&action=history",
+        "attribution": "Wikipedia contributors to Harbor",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modifications": "None: API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "id": "wikipedia_large_language_model",
+      "group": "wikipedia",
+      "path": "wikipedia/large_language_model.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 148159,
+      "sha256": "aa901a9e5d94808f8e36f52825a7d6b95550daf67c6797410c27a9e6cf98cf78",
+      "coverage": "complete-main-slot-wikitext",
+      "topic_role": "related-example",
+      "provenance": {
+        "kind": "wikipedia-revision",
+        "wiki": "enwiki",
+        "language": "en",
+        "title": "Large language model",
+        "page_id": 73248112,
+        "revision_id": 1388418533,
+        "revision_timestamp": "2026-11-28T03:23:03Z",
+        "retrieved_at": "2026-11-29T06:18:17.431073+00:00",
+        "source_url": "https://en.wikipedia.org/wiki/Large_language_model",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1388418533",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Large_language_model&action=history",
+        "attribution": "Wikipedia contributors to Large language model",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modifications": "None: API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "id": "wikipedia_transformer",
+      "group": "wikipedia",
+      "path": "wikipedia/transformer.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 102375,
+      "sha256": "ccc4114c3c608a480b57add9c687814c5c4cfe61e6ce897b6a00eaac9fb8aa7d",
+      "coverage": "complete-main-slot-wikitext",
+      "topic_role": "related-example",
+      "provenance": {
+        "kind": "wikipedia-revision",
+        "wiki": "enwiki",
+        "language": "en",
+        "title": "Transformer (deep learning)",
+        "page_id": 61603971,
+        "revision_id": 1386435542,
+        "revision_timestamp": "2026-11-18T14:47:44Z",
+        "retrieved_at": "2026-11-29T06:18:17.431073+00:00",
+        "source_url": "https://en.wikipedia.org/wiki/Transformer_%28deep_learning%29",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1386435542",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Transformer_%28deep_learning%29&action=history",
+        "attribution": "Wikipedia contributors to Transformer (deep learning)",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modifications": "None: API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "id": "wikipedia_vector_space",
+      "group": "wikipedia",
+      "path": "wikipedia/vector_space.wiki",
+      "format": "mediawiki-wikitext",
+      "size_bytes": 90255,
+      "sha256": "f93504d13cabb781de1094a9a5e7da56df99dce7682763edc1f774df6eca9512",
+      "coverage": "complete-main-slot-wikitext",
+      "topic_role": "related-example",
+      "provenance": {
+        "kind": "wikipedia-revision",
+        "wiki": "enwiki",
+        "language": "en",
+        "title": "Vector space",
+        "page_id": 32370,
+        "revision_id": 1386235292,
+        "revision_timestamp": "2026-11-17T11:32:37Z",
+        "retrieved_at": "2026-11-29T06:18:17.431073+00:00",
+        "source_url": "https://en.wikipedia.org/wiki/Vector_space",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1386235292",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Vector_space&action=history",
+        "attribution": "Wikipedia contributors to Vector space",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "modifications": "None: API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    }
+  ]
+}

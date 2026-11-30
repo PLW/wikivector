@@ -1,0 +1,62 @@
+{{short description|Sheltered body of water for mooring}}
+{{Other uses}}
+<!--This article uses American spelling. Except for proper nouns.-->
+{{Use dmy dates|date=May 2026}}
+{{More citations needed|date=August 2026}}[[File:Jebel Ali Port 2 Imresolt.jpg|thumb|[[Port of Jebel Ali]], which has the largest artificial harbor in the world.]]A '''harbor''' ([[American English]]) or '''harbour''' ([[Commonwealth English]]) is a sheltered part of a [[body of water]] where [[ship]]s, [[boat]]s, and [[barge]]s can be [[Mooring|moored]].
+
+The term ''harbor'' is often used interchangeably with ''[[port]]''; however, ''port'' refers specifically to the facilities for loading and unloading ships, as opposed to just a sheltered area of water. For example, [[Alexandria Port]] in Egypt is a port with two harbors.
+
+Harbors may be natural or artificial. An artificial harbor can have [[breakwater (structure)|breakwater]]s, [[sea wall]]s, or [[jetties]], or they can be constructed by [[dredging]], which requires maintenance by further periodic dredging. An example of an artificial harbor is [[Long Beach Harbor]], [[California]], United States, which was previously an array of [[salt marshes]] and [[tidal flats]] too shallow for modern [[merchant ships]] before it was first dredged in the early 20th century.<ref  name="Geology campus">{{cite web |url=http://geology.campus.ad.csulb.edu/people/bperry/geology303/geol303chapter8.html |title=Geology 303 Ch 8 Los Angeles and Long Beach Harbors |access-date=21 January 2014 |url-status=dead |archive-url=https://web.archive.org/web/20140223191432/http://geology.campus.ad.csulb.edu/people/bperry/geology303/geol303chapter8.html |archive-date=23 February 2014 }}</ref> In contrast, a natural harbor is surrounded on several sides by naturally-occurring land. Examples of natural harbors include [[Victoria Harbour]] in [[Hong Kong]], [[Sydney Harbour]] in New South Wales, Australia, [[Halifax Harbour]] in [[Halifax, Nova Scotia|Nova Scotia]], Canada, and [[Trincomalee Harbour]] in Sri Lanka.
+
+== Types ==
+
+=== Artificial harbors {{anchor|Artificial harbor|Artificial harbour|Artificial harbours}} ===
+Artificial harbors are frequently built for use as ports. The oldest artificial harbor known is the Ancient Egyptian site at [[Wadi al-Jarf]], on the Red Sea coast, which is at least 4500 years old (ca. 2600–2550 BCE, reign of King [[Khufu]]). The largest artificially created harbor is [[Port of Jebel Ali|Jebel Ali]] in [[Dubai]].<ref>{{Citation|publisher=Oxford University Press|isbn=978-0-19-513075-1|last=Hattendorf|first=John B.|title=The Oxford encyclopedia of maritime history|year=2007|page=590}}</ref>  The Ancient Carthaginians constructed fortified, artificial harbors called [[cothon]]s.
+
+=== Natural {{anchor|Natural harbor|Natural harbour|Natural harbours}} ===
+{{See also|List of deepest natural harbours}}A natural harbor is a [[landform]] where a section of a body of water is protected and deep enough to allow anchorage. Many such harbors are [[ria]]s. Natural harbors have long been of great [[military strategy|strategic naval]] and [[economic]] importance, and many great cities of the world are located on them. Having a protected harbor reduces or eliminates the need for breakwaters as it will result in calmer waves inside the harbor.
+
+=== Ice-free {{anchor|Ice-free harbor|Ice-free harbour|Ice-free harbours}} ===
+For harbors near the [[geographical pole|North and South poles]], being ice-free is an important advantage, especially when it is year-round.
+
+The world's southernmost harbor, located at [[Antarctica]]'s [[Winter Quarters Bay]] (77° 50′ South), is sometimes ice-free, depending on the summertime [[pack ice]] conditions.<ref>[https://www.nsf.gov/about/budget/fy2000/00OPP.htm U.S. Polar Programs] {{Webarchive|url=https://web.archive.org/web/20211011204016/https://www.nsf.gov/about/budget/fy2000/00OPP.htm |date=11 October 2021 }} National Science Foundation FY2000.</ref>
+
+==See also==
+{{div col|colwidth=30em}}
+*[[Boyd's Automatic tide signalling apparatus]]
+*[[Dock (maritime)|Dock]]
+*[[Ice pier]]
+*[[Inland harbor]]
+*[[List of marinas]]
+*[[List of deepest natural harbours]]
+*[[List of seaports]]
+*[[Mandracchio]]
+*[[Marina]]
+*[[Mulberry harbour]]
+*[[Roadstead]]
+*[[Seaport]]
+*[[Shipyard]]
+*[[Wharf]]
+{{div col end}}
+
+==Notes==
+{{Reflist|30em}}
+
+==External links==
+* {{Commons-inline}}
+* {{Wiktionary-inline}}
+* [https://web.archive.org/web/20210721142759/https://fas.org/sgp/crs/misc/R43222.pdf Harbor Maintenance Finance and Funding] [[Congressional Research Service]]
+* {{Cite NIE|wstitle=Harbor|short=x}}
+
+{{Ports and harbors}}
+{{authority control}}
+
+[[Category:Ports and harbours| ]]
+[[Category:Coastal construction]]
+[[Category:Nautical terminology]]
+[[Category:Bodies of water]]
+[[Category:Infrastructure]]
+[[Category:Industrial buildings and structures]]
+
+[[it:Porto]]
+[[tt:Лиман]]

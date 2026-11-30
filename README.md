@@ -1,4 +1,4 @@
-# WikiVector — Phase 0
+# WikiVector — Phase 1
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,

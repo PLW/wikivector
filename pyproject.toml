@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wikivector"
-version = "0.1.1"
-description = "Wikipedia passage store: reproducible Phase 0 development environment"
+version = "0.2.0"
+description = "Wikipedia passage store: versioned records, identities, filters and development environment"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
@@ -38,7 +38,7 @@ wikivector = "wikivector.cli:main"
 packages = ["src/wikivector"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/configs", "/scripts", "/deploy", "/docs", "/pyproject.toml", "/requirements.lock", "/Makefile", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md"]
+include = ["/src", "/tests", "/configs", "/scripts", "/deploy", "/docs", "/examples", "/schemas", "/pyproject.toml", "/requirements.lock", "/Makefile", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md"]
 
 [tool.uv.sources]
 # This project deliberately targets CPython 3.12 / Linux amd64 on both machines.
@@ -67,7 +67,7 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src/wikivector"]
+files = ["src/wikivector", "tests/typecheck_protocols.py"]
 strict = true
 warn_unused_configs = true
 

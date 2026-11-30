@@ -5,7 +5,7 @@ ARG UV_VERSION
 ARG SOURCE_REVISION=unversioned
 ARG LOCK_SHA256=unknown
 LABEL org.opencontainers.image.title="wikivector" \
-      org.opencontainers.image.description="Shared A10/H100 Phase 0 environment" \
+      org.opencontainers.image.description="Shared A10/H100 development and contract validation environment" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.wikivector.requirements.sha256="${LOCK_SHA256}"
 
@@ -37,6 +37,8 @@ RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
 COPY configs /app/configs
 COPY tests /app/tests
 COPY scripts /app/scripts
+COPY examples /app/examples
+COPY schemas /app/schemas
 
 # Compose supplies the calling user's numeric uid/gid for host bind mounts.
 # A standalone invocation has a non-root default as well.

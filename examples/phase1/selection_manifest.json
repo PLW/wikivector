@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "record_type": "selection_manifest",
+  "selection_id": "selection:v1:29a28cf484f7a14fb02b2ba9231c5bcbc84b77e68d93a8f93109f9f8e1b5765b",
+  "release_id": "release:v1:a451b0238b91b39972442e9579cb3777eaec31b7ddd2b17b532e125088fc6a51",
+  "query_spec_id": "query-spec:v1:db72033732fdb40ecdd48183103a26a3b22fada00b2754d6c6cd693d19cd8688",
+  "resolved_query_id": "resolved-query:v1:63c3b81054c5e6a9d1fdb39f1bc80556df88d34889583ae4b16a8a02b7a8bfbb",
+  "embedding_space_id": "embedding-space:v1:af7e9e7abf0e787937a98de0558a9d91b90c9bfd8c2a383c6f542e0c302085e8",
+  "resolved_thresholds": [
+    {
+      "schema_version": 1,
+      "phrase_id": "attention",
+      "threshold": 0.0,
+      "policy": null
+    },
+    {
+      "schema_version": 1,
+      "phrase_id": "language-models",
+      "threshold": 0.1,
+      "policy": {
+        "schema_version": 1,
+        "policy_id": "fixture-only",
+        "version": 1
+      }
+    }
+  ],
+  "selection_mode": "exact",
+  "completeness": "exhaustive-for-release",
+  "total_passages": 2,
+  "scanned_passages": 2,
+  "selected_passages": 2,
+  "outputs": [
+    {
+      "schema_version": 1,
+      "path": "payloads/selected_ids.txt",
+      "sha256": "a7bb8fbc97b78a5ebeb65978d67268a9d594c4de8893a4c52119498f5b43c8cd",
+      "size_bytes": 152,
+      "media_type": "text/plain"
+    }
+  ]
+}

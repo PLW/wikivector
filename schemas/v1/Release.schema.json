@@ -1,0 +1,309 @@
+{
+  "$defs": {
+    "EmbeddingInputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": false,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": false,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "truncation": {
+          "default": "right",
+          "enum": [
+            "right",
+            "reject"
+          ],
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "EmbeddingInputSpec",
+      "type": "object"
+    },
+    "EmbeddingSpec": {
+      "additionalProperties": false,
+      "description": "Full compatibility boundary; device and batch size are execution details.",
+      "properties": {
+        "compute_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16",
+            "bfloat16"
+          ],
+          "title": "Compute Dtype",
+          "type": "string"
+        },
+        "cosine_max": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 1.0,
+          "title": "Cosine Max",
+          "type": "number"
+        },
+        "cosine_min": {
+          "default": -1.0,
+          "maximum": -1.0,
+          "minimum": -1.0,
+          "title": "Cosine Min",
+          "type": "number"
+        },
+        "dimension": {
+          "exclusiveMinimum": 0,
+          "title": "Dimension",
+          "type": "integer"
+        },
+        "encoder_kind": {
+          "default": "huggingface",
+          "enum": [
+            "huggingface",
+            "test-fake"
+          ],
+          "title": "Encoder Kind",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "wikivector.encoder.v1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/EmbeddingInputSpec",
+          "default": {
+            "implementation_version": "1",
+            "include_section_path": false,
+            "include_title": false,
+            "max_tokens": 512,
+            "passage_prefix": "passage: ",
+            "query_prefix": "query: ",
+            "schema_version": 1,
+            "separator": "\n",
+            "truncation": "right"
+          }
+        },
+        "metric": {
+          "const": "cosine",
+          "default": "cosine",
+          "title": "Metric",
+          "type": "string"
+        },
+        "model_repository": {
+          "minLength": 1,
+          "title": "Model Repository",
+          "type": "string"
+        },
+        "model_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "normalize": {
+          "const": true,
+          "default": true,
+          "title": "Normalize",
+          "type": "boolean"
+        },
+        "pooling": {
+          "enum": [
+            "mean",
+            "cls",
+            "last-token",
+            "none"
+          ],
+          "title": "Pooling",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "tokenizer_repository": {
+          "minLength": 1,
+          "title": "Tokenizer Repository",
+          "type": "string"
+        },
+        "tokenizer_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Tokenizer Revision",
+          "type": "string"
+        },
+        "vector_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16"
+          ],
+          "title": "Vector Dtype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_repository",
+        "model_revision",
+        "tokenizer_repository",
+        "tokenizer_revision",
+        "dimension",
+        "pooling"
+      ],
+      "title": "EmbeddingSpec",
+      "type": "object"
+    },
+    "ShardReference": {
+      "additionalProperties": false,
+      "description": "Bind serialized manifest bytes and the identity of the parsed manifest.",
+      "properties": {
+        "media_type": {
+          "const": "application/json",
+          "default": "application/json",
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "shard_id": {
+          "pattern": "^shard-manifest:v1:[0-9a-f]{64}$",
+          "title": "Shard Id",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes",
+        "shard_id"
+      ],
+      "title": "ShardReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "canonical_shards": {
+      "description": "References to documents/passages ShardManifest JSON files",
+      "items": {
+        "$ref": "#/$defs/ShardReference"
+      },
+      "minItems": 1,
+      "title": "Canonical Shards",
+      "type": "array"
+    },
+    "embedding": {
+      "$ref": "#/$defs/EmbeddingSpec"
+    },
+    "embedding_shards": {
+      "description": "References to embeddings ShardManifest JSON files",
+      "items": {
+        "$ref": "#/$defs/ShardReference"
+      },
+      "minItems": 1,
+      "title": "Embedding Shards",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "release",
+      "default": "release",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "release_id": {
+      "pattern": "^release:v1:[0-9a-f]{64}$",
+      "title": "Release Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "snapshot_ids": {
+      "items": {
+        "pattern": "^snapshot:v1:[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Snapshot Ids",
+      "type": "array"
+    },
+    "stage_receipt_ids": {
+      "items": {
+        "pattern": "^stage-receipt:v1:[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Stage Receipt Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "release_id",
+    "snapshot_ids",
+    "embedding",
+    "canonical_shards",
+    "embedding_shards",
+    "stage_receipt_ids"
+  ],
+  "title": "Release",
+  "type": "object"
+}

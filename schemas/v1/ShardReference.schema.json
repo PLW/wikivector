@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "description": "Bind serialized manifest bytes and the identity of the parsed manifest.",
+  "properties": {
+    "media_type": {
+      "const": "application/json",
+      "default": "application/json",
+      "title": "Media Type",
+      "type": "string"
+    },
+    "path": {
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "shard_id": {
+      "pattern": "^shard-manifest:v1:[0-9a-f]{64}$",
+      "title": "Shard Id",
+      "type": "string"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "path",
+    "sha256",
+    "size_bytes",
+    "shard_id"
+  ],
+  "title": "ShardReference",
+  "type": "object"
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "record_type": "source_revision",
+  "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+  "revision_id": "revision:v1:1c44d7065bd79e557a2bf7feb9a9166b9103427f9f5cc493945df262be2e3d28",
+  "wiki": "fixturewiki",
+  "page_id": 1,
+  "source_revision_id": 10,
+  "content_sha256": "1cd9d5230929516e80b48cb59c35c009d707cc126e2443926e9e4c8520c06868",
+  "timestamp": "2026-01-01T00:00:00Z",
+  "source_url": "https://example.invalid/wiki/1?oldid=10",
+  "title": "Attention fixture",
+  "language": "en",
+  "namespace": 0,
+  "is_redirect": false
+}

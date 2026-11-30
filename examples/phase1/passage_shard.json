@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "shard_manifest",
+  "shard_id": "shard-manifest:v1:5138467adc21b91fb575bb4b8e866876c5e2c50a59157bec6741abab5e8d3187",
+  "kind": "passages",
+  "artifact": {
+    "schema_version": 1,
+    "path": "payloads/passages.jsonl",
+    "sha256": "806d74a8485e9aafbd233a0890463447e763872c5b4cf921a455a7fcb115f7c0",
+    "size_bytes": 1693,
+    "media_type": "application/x-ndjson"
+  },
+  "row_count": 2,
+  "embedding_space_id": null,
+  "dimension": null,
+  "vector_dtype": null,
+  "passage_ids": null
+}

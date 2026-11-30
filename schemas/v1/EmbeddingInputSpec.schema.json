@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "implementation_version": {
+      "default": "1",
+      "minLength": 1,
+      "title": "Implementation Version",
+      "type": "string"
+    },
+    "include_section_path": {
+      "default": false,
+      "title": "Include Section Path",
+      "type": "boolean"
+    },
+    "include_title": {
+      "default": false,
+      "title": "Include Title",
+      "type": "boolean"
+    },
+    "max_tokens": {
+      "default": 512,
+      "exclusiveMinimum": 0,
+      "title": "Max Tokens",
+      "type": "integer"
+    },
+    "passage_prefix": {
+      "default": "passage: ",
+      "title": "Passage Prefix",
+      "type": "string"
+    },
+    "query_prefix": {
+      "default": "query: ",
+      "title": "Query Prefix",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "separator": {
+      "default": "\n",
+      "title": "Separator",
+      "type": "string"
+    },
+    "truncation": {
+      "default": "right",
+      "enum": [
+        "right",
+        "reject"
+      ],
+      "title": "Truncation",
+      "type": "string"
+    }
+  },
+  "title": "EmbeddingInputSpec",
+  "type": "object"
+}

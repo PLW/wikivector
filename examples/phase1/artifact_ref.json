@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "path": "payloads/vectors.npy",
+  "sha256": "bbd811588bb166dd78459dbed910d35eed7768f50f6009d202e18e4cc4b15090",
+  "size_bytes": 192,
+  "media_type": "application/x-npy"
+}

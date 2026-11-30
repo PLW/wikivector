@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "implementation": "sliding-window",
+  "implementation_version": "1",
+  "unit": "unicode-codepoints",
+  "target_size": 1200,
+  "overlap": 0,
+  "respect_section_boundaries": true,
+  "tokenizer_repository": null,
+  "tokenizer_revision": null
+}

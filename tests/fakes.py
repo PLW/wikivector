@@ -9,6 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 
+from wikivector.contracts import EmbeddingInputSpec, EmbeddingSpec
+
 
 @dataclass(frozen=True)
 class FakeEncoder:
@@ -22,8 +24,32 @@ class FakeEncoder:
     dimension: int = 8
 
     def __post_init__(self) -> None:
-        if self.dimension < 2:
+        if type(self.dimension) is not int or self.dimension < 2:
             raise ValueError("dimension must be at least 2")
+
+    @property
+    def specification(self) -> EmbeddingSpec:
+        """An explicitly fake space, never compatible with a real encoder.
+
+        These revision strings are test algorithm fingerprints, not downloadable
+        repository revisions. The fake treats text as exact UTF-8 bytes and has
+        no semantic tokenizer, pooling or truncation behavior.
+        """
+        return EmbeddingSpec(
+            model_repository="wikivector/test-shake256",
+            model_revision=hashlib.sha1(b"wikivector.fake.shake256.v1").hexdigest(),
+            tokenizer_repository="wikivector/test-utf8",
+            tokenizer_revision=hashlib.sha1(b"wikivector.fake.utf8.v1").hexdigest(),
+            encoder_kind="test-fake",
+            implementation_version="wikivector.fake.shake256.v1",
+            dimension=self.dimension,
+            pooling="none",
+            input=EmbeddingInputSpec(
+                implementation_version="wikivector.fake.utf8.v1",
+                max_tokens=2_147_483_647,
+                truncation="reject",
+            ),
+        )
 
     def encode(self, texts: Sequence[str]) -> npt.NDArray[np.float32]:
         result = np.empty((len(texts), self.dimension), dtype=np.float32)

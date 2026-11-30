@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "record_type": "stage_receipt",
+  "receipt_id": "stage-receipt:v1:180260dec6ed1f7328ed749d89c8ee462e0376871e98f770d27b551c6ecd028a",
+  "stage": "embed",
+  "implementation": "deterministic-fixture-generator",
+  "implementation_version": "1",
+  "configuration_sha256": "a8a15069ceacee8fb82aa3df6c8e76231479506c2dc43094b1e9d204b24d68b1",
+  "inputs": [
+    {
+      "schema_version": 1,
+      "path": "payloads/passages.jsonl",
+      "sha256": "806d74a8485e9aafbd233a0890463447e763872c5b4cf921a455a7fcb115f7c0",
+      "size_bytes": 1693,
+      "media_type": "application/x-ndjson"
+    }
+  ],
+  "outputs": [
+    {
+      "schema_version": 1,
+      "path": "payloads/vectors.npy",
+      "sha256": "bbd811588bb166dd78459dbed910d35eed7768f50f6009d202e18e4cc4b15090",
+      "size_bytes": 192,
+      "media_type": "application/x-npy"
+    },
+    {
+      "schema_version": 1,
+      "path": "payloads/passage_ids.txt",
+      "sha256": "a7bb8fbc97b78a5ebeb65978d67268a9d594c4de8893a4c52119498f5b43c8cd",
+      "size_bytes": 152,
+      "media_type": "text/plain"
+    }
+  ]
+}

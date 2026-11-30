@@ -10,15 +10,16 @@ run_check() {
       wv_compose run --rm --no-deps tool ruff check src tests scripts
       wv_compose run --rm --no-deps tool ruff format --check src tests scripts
       ;;
-    typecheck) wv_compose run --rm --no-deps tool mypy src/wikivector ;;
+    typecheck) wv_compose run --rm --no-deps tool mypy src/wikivector tests/typecheck_protocols.py ;;
     unit) wv_compose run --rm --no-deps tool python -m pytest tests/unit --strict-markers --disable-socket -o cache_dir=/tmp/pytest --junitxml=/data/reports/unit-tests.xml ;;
     fixtures) wv_compose run --rm --no-deps tool python scripts/fetch_wikipedia_fixtures.py --verify-only ;;
+    contracts) wv_compose run --rm --no-deps tool python scripts/contract_examples.py ;;
     doctor) wv_compose run --rm --no-deps tool wikivector doctor --device cpu --json --output /data/reports/doctor-cpu.json ;;
-    *) wv_die "Check must be all, lint, typecheck, unit, fixtures or doctor" ;;
+    *) wv_die "Check must be all, lint, typecheck, unit, fixtures, contracts or doctor" ;;
   esac
 }
 if [[ "$check" == all ]]; then
-  for selected in lint typecheck fixtures unit doctor; do
+  for selected in lint typecheck fixtures contracts unit doctor; do
     printf 'Running %s inside the shared image with network disabled.\n' "$selected"
     run_check "$selected"
   done

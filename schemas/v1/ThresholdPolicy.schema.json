@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "embedding_space_id": {
+      "pattern": "^embedding-space:v1:[0-9a-f]{64}$",
+      "title": "Embedding Space Id",
+      "type": "string"
+    },
+    "policy_id": {
+      "minLength": 1,
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "threshold": {
+      "ge": -1.0,
+      "le": 1.0,
+      "title": "Threshold",
+      "type": "number"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "policy_id",
+    "version",
+    "embedding_space_id",
+    "threshold"
+  ],
+  "title": "ThresholdPolicy",
+  "type": "object"
+}

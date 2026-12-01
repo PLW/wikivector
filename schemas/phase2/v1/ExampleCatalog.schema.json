@@ -1,0 +1,185 @@
+{
+  "$defs": {
+    "ExampleArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "encoding": {
+          "enum": [
+            "json",
+            "jsonl",
+            "wikitext"
+          ],
+          "title": "Encoding",
+          "type": "string"
+        },
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "model_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Type"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes",
+        "encoding",
+        "model_type"
+      ],
+      "title": "ExampleArtifact",
+      "type": "object"
+    },
+    "ExampleSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "model_type": {
+          "minLength": 1,
+          "title": "Model Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes",
+        "model_type"
+      ],
+      "title": "ExampleSchema",
+      "type": "object"
+    },
+    "TokenizerSpec": {
+      "additionalProperties": false,
+      "description": "Declared tokenizer identity and actual finite positional capacity.",
+      "properties": {
+        "model_max_length": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Model Max Length",
+          "type": "integer"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "model_max_length"
+      ],
+      "title": "TokenizerSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ExampleArtifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "phase2_example_catalog",
+      "default": "phase2_example_catalog",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "schemas": {
+      "items": {
+        "$ref": "#/$defs/ExampleSchema"
+      },
+      "title": "Schemas",
+      "type": "array"
+    },
+    "tokenizer": {
+      "$ref": "#/$defs/TokenizerSpec"
+    }
+  },
+  "required": [
+    "tokenizer",
+    "artifacts",
+    "schemas"
+  ],
+  "title": "ExampleCatalog",
+  "type": "object"
+}

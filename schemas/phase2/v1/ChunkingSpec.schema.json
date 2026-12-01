@@ -1,0 +1,77 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "implementation": {
+      "default": "sliding-window",
+      "minLength": 1,
+      "title": "Implementation",
+      "type": "string"
+    },
+    "implementation_version": {
+      "default": "1",
+      "minLength": 1,
+      "title": "Implementation Version",
+      "type": "string"
+    },
+    "overlap": {
+      "default": 150,
+      "minimum": 0,
+      "title": "Overlap",
+      "type": "integer"
+    },
+    "respect_section_boundaries": {
+      "default": true,
+      "title": "Respect Section Boundaries",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "target_size": {
+      "default": 1200,
+      "exclusiveMinimum": 0,
+      "title": "Target Size",
+      "type": "integer"
+    },
+    "tokenizer_repository": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tokenizer Repository"
+    },
+    "tokenizer_revision": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tokenizer Revision"
+    },
+    "unit": {
+      "default": "unicode-codepoints",
+      "enum": [
+        "unicode-codepoints",
+        "tokens"
+      ],
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "title": "ChunkingSpec",
+  "type": "object"
+}

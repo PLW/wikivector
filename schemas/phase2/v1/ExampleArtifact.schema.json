@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "encoding": {
+      "enum": [
+        "json",
+        "jsonl",
+        "wikitext"
+      ],
+      "title": "Encoding",
+      "type": "string"
+    },
+    "media_type": {
+      "default": "application/octet-stream",
+      "minLength": 1,
+      "title": "Media Type",
+      "type": "string"
+    },
+    "model_type": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Type"
+    },
+    "path": {
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "path",
+    "sha256",
+    "size_bytes",
+    "encoding",
+    "model_type"
+  ],
+  "title": "ExampleArtifact",
+  "type": "object"
+}

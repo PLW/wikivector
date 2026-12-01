@@ -1,0 +1,44 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "implementation": {
+      "default": "wikivector-wikitext",
+      "minLength": 1,
+      "title": "Implementation",
+      "type": "string"
+    },
+    "implementation_version": {
+      "default": "1",
+      "minLength": 1,
+      "title": "Implementation Version",
+      "type": "string"
+    },
+    "preserve_math": {
+      "default": true,
+      "title": "Preserve Math",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "strip_templates": {
+      "default": true,
+      "title": "Strip Templates",
+      "type": "boolean"
+    },
+    "text_normalization": {
+      "default": "unicode-nfc-lf",
+      "enum": [
+        "unicode-nfc-lf",
+        "verbatim"
+      ],
+      "title": "Text Normalization",
+      "type": "string"
+    }
+  },
+  "title": "ParserSpec",
+  "type": "object"
+}

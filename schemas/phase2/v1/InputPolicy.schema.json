@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "description": "The entire rendering policy, separately versioned from Phase 1 records.\n\nMetadata includes its labels and trailing separator, but excludes the role\nprefix. Its budget is enforced using the same tokenizer as the content.\nThe algorithm takes a Unicode prefix ending at a token offset and rechecks\nit with the trailing separator; it never decodes token IDs into source text.",
+  "properties": {
+    "implementation_version": {
+      "const": "wikivector.input.v2",
+      "default": "wikivector.input.v2",
+      "title": "Implementation Version",
+      "type": "string"
+    },
+    "include_section_path": {
+      "default": true,
+      "title": "Include Section Path",
+      "type": "boolean"
+    },
+    "include_title": {
+      "default": true,
+      "title": "Include Title",
+      "type": "boolean"
+    },
+    "max_tokens": {
+      "default": 512,
+      "exclusiveMinimum": 0,
+      "maximum": 2147483647,
+      "title": "Max Tokens",
+      "type": "integer"
+    },
+    "metadata_max_tokens": {
+      "default": 96,
+      "minimum": 0,
+      "title": "Metadata Max Tokens",
+      "type": "integer"
+    },
+    "metadata_policy": {
+      "const": "unicode-token-prefix.v1",
+      "default": "unicode-token-prefix.v1",
+      "title": "Metadata Policy",
+      "type": "string"
+    },
+    "passage_prefix": {
+      "default": "passage: ",
+      "title": "Passage Prefix",
+      "type": "string"
+    },
+    "query_prefix": {
+      "default": "query: ",
+      "title": "Query Prefix",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "section_label": {
+      "default": "Section: ",
+      "title": "Section Label",
+      "type": "string"
+    },
+    "section_separator": {
+      "default": " > ",
+      "title": "Section Separator",
+      "type": "string"
+    },
+    "separator": {
+      "default": "\n",
+      "title": "Separator",
+      "type": "string"
+    },
+    "title_label": {
+      "default": "Title: ",
+      "title": "Title Label",
+      "type": "string"
+    },
+    "truncation": {
+      "const": "reject",
+      "default": "reject",
+      "title": "Truncation",
+      "type": "string"
+    }
+  },
+  "title": "InputPolicy",
+  "type": "object"
+}

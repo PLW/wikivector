@@ -5,7 +5,7 @@ ARG UV_VERSION
 ARG SOURCE_REVISION=unversioned
 ARG LOCK_SHA256=unknown
 LABEL org.opencontainers.image.title="wikivector" \
-      org.opencontainers.image.description="Shared A10/H100 development and contract validation environment" \
+      org.opencontainers.image.description="Shared A10/H100 traceable passage construction and validation environment" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.wikivector.requirements.sha256="${LOCK_SHA256}"
 
@@ -21,6 +21,7 @@ ENV PYTHONUNBUFFERED=1 \
     WV_CONFIG=/app/configs/a10.yaml \
     WV_ARTIFACT_ROOT=/data/artifacts \
     WV_CACHE_ROOT=/data/cache \
+    WV_TOKENIZER_CACHE=/data/cache/huggingface/hub \
     WV_REPORT_ROOT=/data/reports
 
 WORKDIR /app

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "role": "query",
+  "text": "query: attention mechanisms",
+  "content": "attention mechanisms",
+  "title": "",
+  "section_path": [],
+  "metadata": "",
+  "metadata_truncated": false,
+  "input_ids": [
+    101,
+    23032,
+    1024,
+    3086,
+    10595,
+    102
+  ],
+  "content_tokens": 2,
+  "metadata_tokens": 0,
+  "token_count": 6,
+  "special_tokens": 2,
+  "input_spec_id": "input-spec:v1:a2ba36b383db152b050e6f4212f7486b96417640e1bad749f9ebb56acab39fd7",
+  "policy_id": "input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+  "tokenizer_spec": {
+    "schema_version": 1,
+    "repository": "intfloat/e5-base-v2",
+    "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "model_max_length": 512
+  }
+}

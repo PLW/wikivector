@@ -16,6 +16,7 @@ x-app-environment: &app-environment
   HF_HUB_OFFLINE: "1"
   TRANSFORMERS_OFFLINE: "1"
   TOKENIZERS_PARALLELISM: "false"
+  WV_TOKENIZER_CACHE: /data/cache/huggingface/hub
   OMP_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   MKL_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   OPENBLAS_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
@@ -41,7 +42,7 @@ x-app-volumes: &app-volumes
       create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase0}
+  image: ${WV_APP_IMAGE:-wikivector:phase2}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true
@@ -139,6 +140,16 @@ services:
       HF_HUB_OFFLINE: "0"
       TRANSFORMERS_OFFLINE: "0"
     command: [python, scripts/fetch_model.py, --config, "/app/configs/${WV_TARGET:-a10}.yaml"]
+
+  # Phase 2 only needs tokenizer assets. This allow-list never requests weights.
+  tokenizer-fetch:
+    <<: *app
+    profiles: [download]
+    environment:
+      <<: *app-environment
+      HF_HUB_OFFLINE: "0"
+      TRANSFORMERS_OFFLINE: "0"
+    command: [python, scripts/fetch_tokenizer.py, --config, "/app/configs/${WV_TARGET:-a10}.yaml"]
 
   # Optional services are not started by any Phase 0 CPU/GPU test command.
   postgres:

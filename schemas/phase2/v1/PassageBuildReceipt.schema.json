@@ -1,0 +1,507 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "AuditCount": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "count"
+      ],
+      "title": "AuditCount",
+      "type": "object"
+    },
+    "ChunkingPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sentence-token-windows.v1",
+          "default": "sentence-token-windows.v1",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "overlap_tokens": {
+          "default": 48,
+          "minimum": 0,
+          "title": "Overlap Tokens",
+          "type": "integer"
+        },
+        "respect_section_boundaries": {
+          "const": true,
+          "default": true,
+          "title": "Respect Section Boundaries",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "target_tokens": {
+          "default": 384,
+          "exclusiveMinimum": 0,
+          "title": "Target Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "ChunkingPolicy",
+      "type": "object"
+    },
+    "ChunkingSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation": {
+          "default": "sliding-window",
+          "minLength": 1,
+          "title": "Implementation",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "overlap": {
+          "default": 150,
+          "minimum": 0,
+          "title": "Overlap",
+          "type": "integer"
+        },
+        "respect_section_boundaries": {
+          "default": true,
+          "title": "Respect Section Boundaries",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "target_size": {
+          "default": 1200,
+          "exclusiveMinimum": 0,
+          "title": "Target Size",
+          "type": "integer"
+        },
+        "tokenizer_repository": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokenizer Repository"
+        },
+        "tokenizer_revision": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokenizer Revision"
+        },
+        "unit": {
+          "default": "unicode-codepoints",
+          "enum": [
+            "unicode-codepoints",
+            "tokens"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "title": "ChunkingSpec",
+      "type": "object"
+    },
+    "InputPolicy": {
+      "additionalProperties": false,
+      "description": "The entire rendering policy, separately versioned from Phase 1 records.\n\nMetadata includes its labels and trailing separator, but excludes the role\nprefix. Its budget is enforced using the same tokenizer as the content.\nThe algorithm takes a Unicode prefix ending at a token offset and rechecks\nit with the trailing separator; it never decodes token IDs into source text.",
+      "properties": {
+        "implementation_version": {
+          "const": "wikivector.input.v2",
+          "default": "wikivector.input.v2",
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": true,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": true,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "metadata_max_tokens": {
+          "default": 96,
+          "minimum": 0,
+          "title": "Metadata Max Tokens",
+          "type": "integer"
+        },
+        "metadata_policy": {
+          "const": "unicode-token-prefix.v1",
+          "default": "unicode-token-prefix.v1",
+          "title": "Metadata Policy",
+          "type": "string"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_label": {
+          "default": "Section: ",
+          "title": "Section Label",
+          "type": "string"
+        },
+        "section_separator": {
+          "default": " > ",
+          "title": "Section Separator",
+          "type": "string"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "title_label": {
+          "default": "Title: ",
+          "title": "Title Label",
+          "type": "string"
+        },
+        "truncation": {
+          "const": "reject",
+          "default": "reject",
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "InputPolicy",
+      "type": "object"
+    },
+    "ParserSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation": {
+          "default": "wikivector-wikitext",
+          "minLength": 1,
+          "title": "Implementation",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "preserve_math": {
+          "default": true,
+          "title": "Preserve Math",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "strip_templates": {
+          "default": true,
+          "title": "Strip Templates",
+          "type": "boolean"
+        },
+        "text_normalization": {
+          "default": "unicode-nfc-lf",
+          "enum": [
+            "unicode-nfc-lf",
+            "verbatim"
+          ],
+          "title": "Text Normalization",
+          "type": "string"
+        }
+      },
+      "title": "ParserSpec",
+      "type": "object"
+    },
+    "SourceSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "dump": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "source_snapshot",
+          "default": "source_snapshot",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "pattern": "^snapshot:v1:[0-9a-f]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "wiki": {
+          "minLength": 1,
+          "title": "Wiki",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "wiki",
+        "name",
+        "dump"
+      ],
+      "title": "SourceSnapshot",
+      "type": "object"
+    },
+    "TokenizerSpec": {
+      "additionalProperties": false,
+      "description": "Declared tokenizer identity and actual finite positional capacity.",
+      "properties": {
+        "model_max_length": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Model Max Length",
+          "type": "integer"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "model_max_length"
+      ],
+      "title": "TokenizerSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "chunking_policy": {
+      "$ref": "#/$defs/ChunkingPolicy"
+    },
+    "chunking_spec": {
+      "$ref": "#/$defs/ChunkingSpec"
+    },
+    "covered_blocks": {
+      "minimum": 0,
+      "title": "Covered Blocks",
+      "type": "integer"
+    },
+    "documents": {
+      "minimum": 0,
+      "title": "Documents",
+      "type": "integer"
+    },
+    "eligible_blocks": {
+      "minimum": 0,
+      "title": "Eligible Blocks",
+      "type": "integer"
+    },
+    "empty_documents": {
+      "minimum": 0,
+      "title": "Empty Documents",
+      "type": "integer"
+    },
+    "excluded_blocks": {
+      "minimum": 0,
+      "title": "Excluded Blocks",
+      "type": "integer"
+    },
+    "input_policy": {
+      "$ref": "#/$defs/InputPolicy"
+    },
+    "maximum_input_tokens": {
+      "minimum": 0,
+      "title": "Maximum Input Tokens",
+      "type": "integer"
+    },
+    "package_version": {
+      "minLength": 1,
+      "title": "Package Version",
+      "type": "string"
+    },
+    "parser_spec": {
+      "$ref": "#/$defs/ParserSpec"
+    },
+    "passages": {
+      "minimum": 0,
+      "title": "Passages",
+      "type": "integer"
+    },
+    "quality_flags": {
+      "items": {
+        "$ref": "#/$defs/AuditCount"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "raw_exclusions": {
+      "minimum": 0,
+      "title": "Raw Exclusions",
+      "type": "integer"
+    },
+    "record_type": {
+      "const": "passage_build_receipt",
+      "default": "passage_build_receipt",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_snapshot": {
+      "$ref": "#/$defs/SourceSnapshot"
+    },
+    "tokenizer_spec": {
+      "$ref": "#/$defs/TokenizerSpec"
+    }
+  },
+  "required": [
+    "package_version",
+    "source_snapshot",
+    "parser_spec",
+    "input_policy",
+    "chunking_policy",
+    "chunking_spec",
+    "tokenizer_spec",
+    "documents",
+    "empty_documents",
+    "passages",
+    "eligible_blocks",
+    "covered_blocks",
+    "excluded_blocks",
+    "raw_exclusions",
+    "maximum_input_tokens",
+    "quality_flags",
+    "artifacts"
+  ],
+  "title": "PassageBuildReceipt",
+  "type": "object"
+}

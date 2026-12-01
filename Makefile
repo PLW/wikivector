@@ -5,11 +5,13 @@ ARTIFACT_ROOT ?=
 STATE_ROOT ?=
 SCRATCH_ROOT ?=
 STORAGE_MODE ?= lambda-nfs
+RUN_NAME ?= phase2-fixtures
 
 .PHONY: help init init-scratch host-check host-check-cpu dev-build config-check lint typecheck test-unit check contracts-check doctor gpu-doctor services-up services-down service-doctor model-fetch fixtures-verify lock image-info
+.PHONY: tokenizer-fetch tokenizer-check passages-demo passage-examples-check
 
 help:
-	@printf '%s\n' 'WikiVector commands (WV_TARGET=a10 or h100):' '  make init ARTIFACT_ROOT=/lambda/nfs/NAME/wikivector/a10 [STATE_ROOT=/ssd/work]' '  make init STORAGE_MODE=external-copy ARTIFACT_ROOT=/absolute/local/path  external copy remains unverified' '  make host-check         inspect host Docker/Compose/NVIDIA' '  make dev-build          build the one shared application image' '  make check              Ruff, format, mypy, fixtures, contracts, offline tests, CPU doctor' '  make contracts-check    verify frozen schemas, example links and checksums' '  make gpu-doctor         host/container GPU qualification; no model downloads' '  make image-info         record local image ID and available registry digest' '  make services-up        optional PostgreSQL/Qdrant startup and readiness' '  make services-down      stop optional services; retain data' '  make service-doctor     optional service checks' '  make model-fetch        explicit network-enabled model download' '  make lock               regenerate the dependency lock (explicit network operation)' '  make init-scratch SCRATCH_ROOT=/absolute/path  CPU CI only; not persistent'
+	@printf '%s\n' 'WikiVector commands (WV_TARGET=a10 or h100):' '  make init ARTIFACT_ROOT=/lambda/nfs/NAME/wikivector/a10 [STATE_ROOT=/ssd/work]' '  make init STORAGE_MODE=external-copy ARTIFACT_ROOT=/absolute/local/path  external copy remains unverified' '  make host-check         inspect host Docker/Compose/NVIDIA' '  make dev-build          build the one shared application image' '  make check              Ruff, format, mypy, fixtures, contracts, offline tests, CPU doctor' '  make contracts-check    verify frozen schemas, example links and checksums' '  make gpu-doctor         host/container GPU qualification; no model downloads' '  make image-info         record local image ID and available registry digest' '  make services-up        optional PostgreSQL/Qdrant startup and readiness' '  make services-down      stop optional services; retain data' '  make service-doctor     optional service checks' '  make tokenizer-fetch    explicit download of five pinned tokenizer files; no weights' '  make tokenizer-check    cached real-tokenizer integration, network disabled' '  make passages-demo RUN_NAME=review1  build the four attributed article fixtures' '  make model-fetch        explicit network-enabled model download' '  make lock               regenerate the dependency lock (explicit network operation)' '  make init-scratch SCRATCH_ROOT=/absolute/path  CPU CI only; not persistent'
 
 init:
 	bash scripts/01_init_environment.sh --target "$(WV_TARGET)" --storage-mode "$(STORAGE_MODE)" --artifact-root "$(ARTIFACT_ROOT)" $(if $(STATE_ROOT),--state-root "$(STATE_ROOT)",)
@@ -44,6 +46,9 @@ check:
 contracts-check:
 	bash scripts/03_check.sh "$(WV_TARGET)" contracts
 
+passage-examples-check:
+	bash scripts/03_check.sh "$(WV_TARGET)" passages
+
 doctor:
 	bash scripts/03_check.sh "$(WV_TARGET)" doctor
 
@@ -61,6 +66,15 @@ service-doctor:
 
 model-fetch:
 	bash scripts/06_model_fetch.sh "$(WV_TARGET)"
+
+tokenizer-fetch:
+	bash scripts/07_tokenizer_fetch.sh "$(WV_TARGET)"
+
+tokenizer-check:
+	bash scripts/08_tokenizer_check.sh "$(WV_TARGET)"
+
+passages-demo:
+	bash scripts/09_passages_demo.sh "$(WV_TARGET)" "$(RUN_NAME)"
 
 fixtures-verify:
 	bash scripts/03_check.sh "$(WV_TARGET)" fixtures

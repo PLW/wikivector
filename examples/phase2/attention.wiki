@@ -1,0 +1,20 @@
+'''Attention''' combines vectors with learned weights.
+
+== Definition ==
+A weight is a scalar. The score is <math>q^\top k</math>.
+
+== Components ==
+* Queries describe requests.
+* Keys describe candidates.
+* Values contain content.
+
+=== Symbols ===
+{| class="wikitable"
+! Symbol !! Meaning
+|-
+| Q || Queries
+|-
+| K || Keys
+|}
+{{FixtureUnsupported|note=retained for audit}}
+[[Category:Machine learning]]

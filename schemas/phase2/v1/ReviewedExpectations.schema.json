@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "ReviewedCase": {
+      "additionalProperties": false,
+      "properties": {
+        "block_kinds": {
+          "items": {
+            "enum": [
+              "heading",
+              "paragraph",
+              "math",
+              "list-item",
+              "definition",
+              "table-row",
+              "raw"
+            ],
+            "type": "string"
+          },
+          "title": "Block Kinds",
+          "type": "array"
+        },
+        "canonical_text": {
+          "minLength": 1,
+          "title": "Canonical Text",
+          "type": "string"
+        },
+        "name": {
+          "enum": [
+            "attention",
+            "harbor"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/ReviewedPassage"
+          },
+          "minItems": 1,
+          "title": "Passages",
+          "type": "array"
+        },
+        "quality_flag_codes": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Quality Flag Codes",
+          "type": "array"
+        },
+        "reviewed_raw_spans": {
+          "items": {
+            "$ref": "#/$defs/SourceSpan"
+          },
+          "minItems": 1,
+          "title": "Reviewed Raw Spans",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_paths": {
+          "items": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Section Paths",
+          "type": "array"
+        },
+        "source_url": {
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "source_url",
+        "canonical_text",
+        "block_kinds",
+        "section_paths",
+        "passages",
+        "reviewed_raw_spans",
+        "quality_flag_codes"
+      ],
+      "title": "ReviewedCase",
+      "type": "object"
+    },
+    "ReviewedPassage": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_end": {
+          "exclusiveMinimum": 0,
+          "title": "Canonical End",
+          "type": "integer"
+        },
+        "canonical_start": {
+          "minimum": 0,
+          "title": "Canonical Start",
+          "type": "integer"
+        },
+        "content_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Content Tokens",
+          "type": "integer"
+        },
+        "full_input_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Full Input Tokens",
+          "type": "integer"
+        },
+        "metadata": {
+          "title": "Metadata",
+          "type": "string"
+        },
+        "metadata_tokens": {
+          "minimum": 0,
+          "title": "Metadata Tokens",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_path": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        },
+        "special_tokens": {
+          "minimum": 0,
+          "title": "Special Tokens",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "metadata",
+        "section_path",
+        "canonical_start",
+        "canonical_end",
+        "content_tokens",
+        "metadata_tokens",
+        "special_tokens",
+        "full_input_tokens"
+      ],
+      "title": "ReviewedPassage",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "An exact slice of the unmodified decoded wikitext source.",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ReviewedCase"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+    },
+    "query_content_tokens": {
+      "exclusiveMinimum": 0,
+      "title": "Query Content Tokens",
+      "type": "integer"
+    },
+    "query_input_ids": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Query Input Ids",
+      "type": "array"
+    },
+    "query_rendered_text": {
+      "minLength": 1,
+      "title": "Query Rendered Text",
+      "type": "string"
+    },
+    "query_special_tokens": {
+      "minimum": 0,
+      "title": "Query Special Tokens",
+      "type": "integer"
+    },
+    "query_text": {
+      "minLength": 1,
+      "title": "Query Text",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "phase2_reviewed_expectations",
+      "default": "phase2_reviewed_expectations",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "note",
+    "cases",
+    "query_text",
+    "query_rendered_text",
+    "query_input_ids",
+    "query_content_tokens",
+    "query_special_tokens"
+  ],
+  "title": "ReviewedExpectations",
+  "type": "object"
+}

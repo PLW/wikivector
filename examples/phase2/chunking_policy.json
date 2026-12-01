@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "algorithm": "sentence-token-windows.v1",
+  "target_tokens": 384,
+  "overlap_tokens": 48,
+  "respect_section_boundaries": true
+}

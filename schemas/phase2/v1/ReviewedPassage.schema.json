@@ -1,0 +1,71 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "canonical_end": {
+      "exclusiveMinimum": 0,
+      "title": "Canonical End",
+      "type": "integer"
+    },
+    "canonical_start": {
+      "minimum": 0,
+      "title": "Canonical Start",
+      "type": "integer"
+    },
+    "content_tokens": {
+      "exclusiveMinimum": 0,
+      "title": "Content Tokens",
+      "type": "integer"
+    },
+    "full_input_tokens": {
+      "exclusiveMinimum": 0,
+      "title": "Full Input Tokens",
+      "type": "integer"
+    },
+    "metadata": {
+      "title": "Metadata",
+      "type": "string"
+    },
+    "metadata_tokens": {
+      "minimum": 0,
+      "title": "Metadata Tokens",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "section_path": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Section Path",
+      "type": "array"
+    },
+    "special_tokens": {
+      "minimum": 0,
+      "title": "Special Tokens",
+      "type": "integer"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text",
+    "metadata",
+    "section_path",
+    "canonical_start",
+    "canonical_end",
+    "content_tokens",
+    "metadata_tokens",
+    "special_tokens",
+    "full_input_tokens"
+  ],
+  "title": "ReviewedPassage",
+  "type": "object"
+}

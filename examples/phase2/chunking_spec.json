@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "implementation": "wikivector-sentence-token-windows",
+  "implementation_version": "sentence-token-windows.v1:2f1f68ff373ea0afb5675106e66f2af34a497824fdb3be4d223bff781b41991d",
+  "unit": "tokens",
+  "target_size": 384,
+  "overlap": 48,
+  "respect_section_boundaries": true,
+  "tokenizer_repository": "intfloat/e5-base-v2",
+  "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd"
+}

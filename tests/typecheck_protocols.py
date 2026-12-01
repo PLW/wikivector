@@ -4,8 +4,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from tests.fakes import FakeEncoder
+from tests.tokenization_fakes import CodepointTokenizer
 from wikivector.contracts import ArtifactRef, SourceSnapshot
+from wikivector.embedding.tokenization import Tokenizer
 from wikivector.protocols import ArtifactStore, Encoder, Source, SourceItem
+from wikivector.source.fixtures import JsonlSource
 
 
 class UnimplementedSource:
@@ -24,3 +27,5 @@ class UnimplementedArtifacts:
 encoder: Encoder = FakeEncoder()
 source: Source = UnimplementedSource()
 artifacts: ArtifactStore = UnimplementedArtifacts()
+jsonl_source: Source = JsonlSource(Path("tests/fixtures"))
+tokenizer: Tokenizer = CodepointTokenizer()

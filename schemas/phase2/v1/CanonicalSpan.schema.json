@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "description": "An exact slice of the canonical document, not a raw-source span.",
+  "properties": {
+    "end": {
+      "minimum": 0,
+      "title": "End",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "start": {
+      "minimum": 0,
+      "title": "Start",
+      "type": "integer"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "start",
+    "end",
+    "text"
+  ],
+  "title": "CanonicalSpan",
+  "type": "object"
+}

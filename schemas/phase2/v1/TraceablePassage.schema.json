@@ -1,0 +1,444 @@
+{
+  "$defs": {
+    "BlockFragment": {
+      "additionalProperties": false,
+      "description": "A canonical intersection and its originating raw block references.\n\nRaw source spans reconstruct the source block, not a character-aligned\ntranslation of the canonical fragment. Wikitext cleaning is not bijective.",
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source_spans": {
+          "items": {
+            "$ref": "#/$defs/SourceSpan"
+          },
+          "minItems": 1,
+          "title": "Source Spans",
+          "type": "array"
+        },
+        "span": {
+          "$ref": "#/$defs/CanonicalSpan"
+        }
+      },
+      "required": [
+        "block_id",
+        "span",
+        "source_spans"
+      ],
+      "title": "BlockFragment",
+      "type": "object"
+    },
+    "CanonicalSpan": {
+      "additionalProperties": false,
+      "description": "An exact slice of the canonical document, not a raw-source span.",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "CanonicalSpan",
+      "type": "object"
+    },
+    "Passage": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_document_id": {
+          "pattern": "^canonical-document:v1:[0-9a-f]{64}$",
+          "title": "Canonical Document Id",
+          "type": "string"
+        },
+        "categories": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "char_end": {
+          "exclusiveMinimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "chunking_spec_id": {
+          "pattern": "^chunking-spec:v1:[0-9a-f]{64}$",
+          "title": "Chunking Spec Id",
+          "type": "string"
+        },
+        "document_id": {
+          "pattern": "^document:v1:[0-9a-f]{64}$",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "is_redirect": {
+          "default": false,
+          "title": "Is Redirect",
+          "type": "boolean"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "namespace": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Namespace",
+          "type": "integer"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "passage_id": {
+          "pattern": "^passage:v1:[0-9a-f]{64}$",
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "passage",
+          "default": "passage",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "revision_id": {
+          "pattern": "^revision:v1:[0-9a-f]{64}$",
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_path": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "text_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "passage_id",
+        "canonical_document_id",
+        "document_id",
+        "revision_id",
+        "chunking_spec_id",
+        "ordinal",
+        "char_start",
+        "char_end",
+        "text",
+        "text_sha256",
+        "title",
+        "language",
+        "namespace"
+      ],
+      "title": "Passage",
+      "type": "object"
+    },
+    "RenderedInput": {
+      "additionalProperties": false,
+      "description": "Exact prepared text and its tokenizer audit, ready for an encoder.",
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "content_tokens": {
+          "minimum": 0,
+          "title": "Content Tokens",
+          "type": "integer"
+        },
+        "input_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Input Ids",
+          "type": "array"
+        },
+        "input_spec_id": {
+          "title": "Input Spec Id",
+          "type": "string"
+        },
+        "metadata": {
+          "title": "Metadata",
+          "type": "string"
+        },
+        "metadata_tokens": {
+          "minimum": 0,
+          "title": "Metadata Tokens",
+          "type": "integer"
+        },
+        "metadata_truncated": {
+          "title": "Metadata Truncated",
+          "type": "boolean"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "query",
+            "passage"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        },
+        "special_tokens": {
+          "minimum": 0,
+          "title": "Special Tokens",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "token_count": {
+          "minimum": 0,
+          "title": "Token Count",
+          "type": "integer"
+        },
+        "tokenizer_spec": {
+          "$ref": "#/$defs/TokenizerSpec"
+        }
+      },
+      "required": [
+        "role",
+        "text",
+        "content",
+        "title",
+        "section_path",
+        "metadata",
+        "metadata_truncated",
+        "input_ids",
+        "content_tokens",
+        "metadata_tokens",
+        "token_count",
+        "special_tokens",
+        "input_spec_id",
+        "policy_id",
+        "tokenizer_spec"
+      ],
+      "title": "RenderedInput",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "An exact slice of the unmodified decoded wikitext source.",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    },
+    "TokenizerSpec": {
+      "additionalProperties": false,
+      "description": "Declared tokenizer identity and actual finite positional capacity.",
+      "properties": {
+        "model_max_length": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Model Max Length",
+          "type": "integer"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "model_max_length"
+      ],
+      "title": "TokenizerSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block_fragments": {
+      "items": {
+        "$ref": "#/$defs/BlockFragment"
+      },
+      "minItems": 1,
+      "title": "Block Fragments",
+      "type": "array"
+    },
+    "embedding_input": {
+      "$ref": "#/$defs/RenderedInput"
+    },
+    "next_passage_id": {
+      "anyOf": [
+        {
+          "pattern": "^passage:v1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Passage Id"
+    },
+    "overlap_with_previous_tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Overlap With Previous Tokens",
+      "type": "integer"
+    },
+    "passage": {
+      "$ref": "#/$defs/Passage"
+    },
+    "previous_passage_id": {
+      "anyOf": [
+        {
+          "pattern": "^passage:v1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Passage Id"
+    },
+    "quality_flags": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_url": {
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "passage",
+    "source_url",
+    "embedding_input",
+    "block_fragments"
+  ],
+  "title": "TraceablePassage",
+  "type": "object"
+}

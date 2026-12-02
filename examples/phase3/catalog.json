@@ -1,0 +1,128 @@
+{
+  "files": [
+    {
+      "path": "examples/phase3/documents-shard.json",
+      "sha256": "049556259fc66b020bae8efadc5d74ed3481fc3c14321a77ab939c831882aaf8",
+      "size_bytes": 1090
+    },
+    {
+      "path": "examples/phase3/embeddings-shard.json",
+      "sha256": "2d1a29c45ca4f01604c7fdb570ddd899737f518af0796f094e4de4295976f24b",
+      "size_bytes": 1454
+    },
+    {
+      "path": "examples/phase3/inventory.json",
+      "sha256": "34af39fef0db391fe13003040cb9b6618bc7599212ab1c7281fe87a56838fbd2",
+      "size_bytes": 2561
+    },
+    {
+      "path": "examples/phase3/passages-shard.json",
+      "sha256": "2413abaf73e32969987d5ffefd553ff5bd8e3a8f69e0d173bb23fd2af4dc21fd",
+      "size_bytes": 1089
+    },
+    {
+      "path": "examples/phase3/publication.json",
+      "sha256": "653a95da66059d99f9b1b49d72dee2e26da400c0d9189fbcc7a20a0b0cca91aa",
+      "size_bytes": 3465
+    },
+    {
+      "path": "examples/phase3/stage-receipt.json",
+      "sha256": "a6e6acb152214d60cb1d8bb8dc4b4fd63f51f8930ba69deba59a232ad855b73e",
+      "size_bytes": 7437
+    },
+    {
+      "path": "examples/phase3/storage-release.json",
+      "sha256": "ef55e2bb913b59dec086be641b534c6a94805e8e2e6ffc311c78cf66a962ac63",
+      "size_bytes": 5417
+    },
+    {
+      "path": "schemas/phase3/FilesystemObservation.schema.json",
+      "sha256": "7d8f0ec890819089b007526f942d4243ef4988d82c6ae83cf3e0fe25ebb4442c",
+      "size_bytes": 2184
+    },
+    {
+      "path": "schemas/phase3/InventoryProblem.schema.json",
+      "sha256": "3f5c0163216b680409f4cf45120aba2075a7458b808f7a83cc2d53829a9661cc",
+      "size_bytes": 463
+    },
+    {
+      "path": "schemas/phase3/InventoryReport.schema.json",
+      "sha256": "4908883ff84659462ecac5439ed975e977774c234e724e5074222e67d3ec68d9",
+      "size_bytes": 2564
+    },
+    {
+      "path": "schemas/phase3/MountRecord.schema.json",
+      "sha256": "2d789fde042b7238c639190cffffca8eee6085f5799c743ad4842ddafc64ce41",
+      "size_bytes": 1251
+    },
+    {
+      "path": "schemas/phase3/OracleVector.schema.json",
+      "sha256": "44d0be971fbcf940f2a6e2a0dde45fe3454305ce13396c160cf4909fb204d1ac",
+      "size_bytes": 695
+    },
+    {
+      "path": "schemas/phase3/PackageVersion.schema.json",
+      "sha256": "74322296737520452df4aab2a488bee0c2fe824c4c0f4c98faa4960e7aeec881",
+      "size_bytes": 464
+    },
+    {
+      "path": "schemas/phase3/PublicationResult.schema.json",
+      "sha256": "99a86403ebbeb4593f5b5a596d36c31ea3bba9f2c1e08990f871132e7e680af8",
+      "size_bytes": 3901
+    },
+    {
+      "path": "schemas/phase3/QualificationCheck.schema.json",
+      "sha256": "44cca87eda2b302b78e1f1e5db5cab8c29e0c3f2178042b344e600681dc66229",
+      "size_bytes": 1396
+    },
+    {
+      "path": "schemas/phase3/QualificationCount.schema.json",
+      "sha256": "cc71daf6e8e81e080fbf288399277b6228f5b4be9a6921fdc74c623fe86a5f76",
+      "size_bytes": 461
+    },
+    {
+      "path": "schemas/phase3/QualificationReport.schema.json",
+      "sha256": "40a63136022fd9fc872d30a646c845f3fef57f383cd73bfdef38b7c26f9e92ed",
+      "size_bytes": 9488
+    },
+    {
+      "path": "schemas/phase3/ReleaseVerification.schema.json",
+      "sha256": "a72dc8fc2264c6592fbe7e8adeb4b847d9bc91875cca48ddd323df2b7486bb35",
+      "size_bytes": 1963
+    },
+    {
+      "path": "schemas/phase3/RowMapping.schema.json",
+      "sha256": "5dbb990838d12f420e66a42ed0183f6d6db8f5a4fb1a1dd26fae485caba6fa1b",
+      "size_bytes": 1425
+    },
+    {
+      "path": "schemas/phase3/ShardDescriptor.schema.json",
+      "sha256": "e3395d945e0f697a3f2323fbb466364b987c730902c13ed147220e9297904c9e",
+      "size_bytes": 5617
+    },
+    {
+      "path": "schemas/phase3/SourceBinding.schema.json",
+      "sha256": "83d045ba5c8497a0a50383c20fc5a411e1b1877dbc44504d3414b57856ac0026",
+      "size_bytes": 2538
+    },
+    {
+      "path": "schemas/phase3/StorageOracle.schema.json",
+      "sha256": "df7b5797f687a7bf869bb8db8fc669f4e1f57200d4af953f82c1eeccbe18059e",
+      "size_bytes": 6614
+    },
+    {
+      "path": "schemas/phase3/StorageRelease.schema.json",
+      "sha256": "5d98f0787ec26e339bc42449558c1c7019753279b5cd15da0f12f98ff2397c09",
+      "size_bytes": 9488
+    },
+    {
+      "path": "schemas/phase3/VectorRowIds.schema.json",
+      "sha256": "721e291d94aa56e15a934b9c431cb7c82e843e7267cd3f9a9d7143e3c500265e",
+      "size_bytes": 703
+    }
+  ],
+  "oracle_rows": 6,
+  "records": 7,
+  "schema_version": 1,
+  "schemas": 17
+}

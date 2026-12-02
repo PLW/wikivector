@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "One vector row's local/global positions and exact passage provenance.",
+  "properties": {
+    "canonical_document_id": {
+      "pattern": "^canonical-document:v1:[0-9a-f]{64}$",
+      "title": "Canonical Document Id",
+      "type": "string"
+    },
+    "document_id": {
+      "pattern": "^document:v1:[0-9a-f]{64}$",
+      "title": "Document Id",
+      "type": "string"
+    },
+    "global_row_index": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Global Row Index",
+      "type": "integer"
+    },
+    "passage_id": {
+      "pattern": "^passage:v1:[0-9a-f]{64}$",
+      "title": "Passage Id",
+      "type": "string"
+    },
+    "revision_id": {
+      "pattern": "^revision:v1:[0-9a-f]{64}$",
+      "title": "Revision Id",
+      "type": "string"
+    },
+    "row_index": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Row Index",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "text_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Text Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "row_index",
+    "global_row_index",
+    "passage_id",
+    "document_id",
+    "revision_id",
+    "canonical_document_id",
+    "text_sha256"
+  ],
+  "title": "RowMapping",
+  "type": "object"
+}

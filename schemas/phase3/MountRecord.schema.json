@@ -1,0 +1,66 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "filesystem": {
+      "minLength": 1,
+      "title": "Filesystem",
+      "type": "string"
+    },
+    "major_minor": {
+      "pattern": "^[0-9]+:[0-9]+$",
+      "title": "Major Minor",
+      "type": "string"
+    },
+    "mount_id": {
+      "exclusiveMinimum": 0,
+      "title": "Mount Id",
+      "type": "integer"
+    },
+    "mount_options": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Mount Options",
+      "type": "array"
+    },
+    "mount_point": {
+      "minLength": 1,
+      "title": "Mount Point",
+      "type": "string"
+    },
+    "parent_id": {
+      "minimum": 0,
+      "title": "Parent Id",
+      "type": "integer"
+    },
+    "root": {
+      "minLength": 1,
+      "title": "Root",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mount_id",
+    "parent_id",
+    "major_minor",
+    "root",
+    "mount_point",
+    "filesystem",
+    "source",
+    "mount_options"
+  ],
+  "title": "MountRecord",
+  "type": "object"
+}

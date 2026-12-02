@@ -1,5 +1,7 @@
 extends: base.yaml
 target: h100
+storage:
+  namespace: prod
 hardware:
   gpu_name: H100
   gpu_memory_gib: 80

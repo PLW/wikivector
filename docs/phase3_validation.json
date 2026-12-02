@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "phase": 3,
+  "package_version": "0.4.0",
+  "validated_at": "2026-12-01T22:23:22.264354-08:00",
+  "timezone": "America/Los_Angeles",
+  "base_commit": "570b24c1b47aac9a00723fd38793fd77aaf2fca1",
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "installed_wheel": true,
+    "pythonpath_override": false,
+    "docker_available_locally": false,
+    "a10_h100_accessed": false
+  },
+  "unit_tests": {
+    "tests": 738,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "time": 19.346
+  },
+  "checks": {
+    "ruff": "pass",
+    "ruff_format_python_files": 71,
+    "strict_mypy_source_files": 27,
+    "bash_syntax_scripts": 17,
+    "installed_dependencies": "compatible",
+    "installed_distributions": 49,
+    "original_fixture_files_verified": 8,
+    "downloads_attempted": false,
+    "phase1_records": 25,
+    "phase1_schemas": 21,
+    "phase2_records": 18,
+    "phase2_schemas": 29,
+    "phase3_schemas": 17
+  },
+  "dependencies": {
+    "added": {
+      "pyarrow": "26.0.1"
+    },
+    "existing_pins_unchanged": true,
+    "requirements_lock_sha256": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300",
+    "actual_resolved": {
+      "annotated-types": "0.8.0",
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "filelock": "4.3.2",
+      "fsspec": "2026.9.0",
+      "hatchling": "1.29.0",
+      "hf-xet": "1.8.0",
+      "huggingface_hub": "0.36.2",
+      "hypothesis": "6.170.24",
+      "idna": "3.20",
+      "iniconfig": "2.3.1",
+      "Jinja2": "3.1.6",
+      "librt": "0.17.0",
+      "MarkupSafe": "3.0.4",
+      "mpmath": "1.3.0",
+      "mwparserfromhell": "0.7.2",
+      "mypy": "1.20.2",
+      "mypy_extensions": "1.2.0",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "packaging": "26.4",
+      "pathspec": "1.1.1",
+      "pluggy": "1.7.0",
+      "psycopg": "3.3.9",
+      "psycopg-binary": "3.3.9",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.4",
+      "pydantic_core": "2.50.5",
+      "Pygments": "2.21.0",
+      "pytest": "9.2.0",
+      "pytest-socket": "0.7.0",
+      "PyYAML": "6.0.4",
+      "regex": "2026.11.25",
+      "requests": "2.34.2",
+      "ruff": "0.17.6",
+      "safetensors": "0.8.0",
+      "setuptools": "81.0.0",
+      "sortedcontainers": "2.4.0",
+      "sympy": "1.14.0",
+      "tokenizers": "0.22.2",
+      "tqdm": "4.70.1",
+      "transformers": "4.57.6",
+      "trove-classifiers": "2026.9.21.13",
+      "types-PyYAML": "6.0.12.20261122",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "urllib3": "2.8.0",
+      "uv": "0.13.9",
+      "wikivector": "0.4.0"
+    }
+  },
+  "oracle": {
+    "release": {
+      "schema_version": 1,
+      "path": "releases/31d86a725236266426b9b5bfc3e7a8f94c0b867885d572a73389211fa3aacd54.json",
+      "sha256": "1a08534d46fe488253b5c01dee8245a1e564764e9cb5b5e4d1088edb9d226463",
+      "size_bytes": 4461,
+      "media_type": "application/json"
+    },
+    "stage_receipt": {
+      "schema_version": 1,
+      "path": "namespaces/dev/stages/34d83c87bdc5afbf1b6d45f452e1c44ec8e7388ab3a2e6381d8234f19526133f.json",
+      "sha256": "2207207ba98ae5939931c15c3e654d0cbff447847242f20a276975a43818eec6",
+      "size_bytes": 6194,
+      "media_type": "application/json"
+    },
+    "source_revisions": 2,
+    "documents": 2,
+    "passages": 6,
+    "vector_rows": 6,
+    "embedding_shards": 3,
+    "document_shards": 1,
+    "passage_shards": 3,
+    "files": 26,
+    "inventory_ok": true,
+    "unreferenced": 0,
+    "temporary": 0,
+    "vectors_are_handwritten": true,
+    "semantic_retrieval_measured": false
+  },
+  "qualification": {
+    "status": "pass",
+    "network_mount_qualified": false,
+    "target_filesystem": "ext4",
+    "scratch_filesystem": "tmpfs",
+    "cross_device_copy": "pass",
+    "actual_sigkill_cases": 10,
+    "concurrent_writer_cases": 2,
+    "report": "docs/phase3_local_qualification.json",
+    "scope": "single-client process interruption; not server power loss or independent host validation"
+  },
+  "doctor": {
+    "exit_code": 0,
+    "status": "warn",
+    "warnings": [
+      "storage_durability",
+      "model_cache"
+    ],
+    "cuda": "skip",
+    "services": "skip"
+  },
+  "target_deployment_gate": {
+    "status": "pending_on_user_host",
+    "command": "make WV_TARGET=a10 storage-check",
+    "requires_actual_network_mount": true
+  },
+  "ci": "GitHub Actions runs after publication; see pull request checks and phase3-cpu-reports artifact."
+}

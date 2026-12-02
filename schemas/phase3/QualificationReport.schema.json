@@ -1,0 +1,440 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "FilesystemObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "is_network": {
+          "title": "Is Network",
+          "type": "boolean"
+        },
+        "mount": {
+          "$ref": "#/$defs/MountRecord"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "st_dev": {
+          "minimum": 0,
+          "title": "St Dev",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "st_dev",
+        "mount",
+        "is_network"
+      ],
+      "title": "FilesystemObservation",
+      "type": "object"
+    },
+    "MountRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "filesystem": {
+          "minLength": 1,
+          "title": "Filesystem",
+          "type": "string"
+        },
+        "major_minor": {
+          "pattern": "^[0-9]+:[0-9]+$",
+          "title": "Major Minor",
+          "type": "string"
+        },
+        "mount_id": {
+          "exclusiveMinimum": 0,
+          "title": "Mount Id",
+          "type": "integer"
+        },
+        "mount_options": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Mount Options",
+          "type": "array"
+        },
+        "mount_point": {
+          "minLength": 1,
+          "title": "Mount Point",
+          "type": "string"
+        },
+        "parent_id": {
+          "minimum": 0,
+          "title": "Parent Id",
+          "type": "integer"
+        },
+        "root": {
+          "minLength": 1,
+          "title": "Root",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mount_id",
+        "parent_id",
+        "major_minor",
+        "root",
+        "mount_point",
+        "filesystem",
+        "source",
+        "mount_options"
+      ],
+      "title": "MountRecord",
+      "type": "object"
+    },
+    "PackageVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "PackageVersion",
+      "type": "object"
+    },
+    "QualificationCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QualificationCount"
+          },
+          "title": "Counts",
+          "type": "array"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "skip"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "message"
+      ],
+      "title": "QualificationCheck",
+      "type": "object"
+    },
+    "QualificationCount": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "QualificationCount",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_root": {
+      "minLength": 1,
+      "title": "Artifact Root",
+      "type": "string"
+    },
+    "cache_filesystem": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilesystemObservation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cache_root": {
+      "minLength": 1,
+      "title": "Cache Root",
+      "type": "string"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/QualificationCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "dependency_lock_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dependency Lock Sha256"
+    },
+    "image_digest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Image Digest"
+    },
+    "image_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Image Id"
+    },
+    "network_mount_qualified": {
+      "title": "Network Mount Qualified",
+      "type": "boolean"
+    },
+    "oracle_release": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "output_root": {
+      "minLength": 1,
+      "title": "Output Root",
+      "type": "string"
+    },
+    "platform": {
+      "minLength": 1,
+      "title": "Platform",
+      "type": "string"
+    },
+    "python_version": {
+      "minLength": 1,
+      "title": "Python Version",
+      "type": "string"
+    },
+    "qualification_id": {
+      "minLength": 1,
+      "title": "Qualification Id",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "storage_qualification",
+      "default": "storage_qualification",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "require_network_mount": {
+      "title": "Require Network Mount",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "const": "single-client process interruption; not server power loss or independent host validation",
+      "default": "single-client process interruption; not server power loss or independent host validation",
+      "title": "Scope",
+      "type": "string"
+    },
+    "scratch_root": {
+      "minLength": 1,
+      "title": "Scratch Root",
+      "type": "string"
+    },
+    "source_revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Revision"
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "store_root": {
+      "minLength": 1,
+      "title": "Store Root",
+      "type": "string"
+    },
+    "target_filesystem": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilesystemObservation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "versions": {
+      "items": {
+        "$ref": "#/$defs/PackageVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "qualification_id",
+    "recorded_at",
+    "status",
+    "require_network_mount",
+    "network_mount_qualified",
+    "artifact_root",
+    "cache_root",
+    "output_root",
+    "store_root",
+    "scratch_root",
+    "target_filesystem",
+    "cache_filesystem",
+    "checks",
+    "python_version",
+    "platform",
+    "versions"
+  ],
+  "title": "QualificationReport",
+  "type": "object"
+}

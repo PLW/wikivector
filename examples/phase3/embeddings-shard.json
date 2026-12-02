@@ -1,0 +1,37 @@
+{
+  "byte_order": "little",
+  "configuration_sha256": "3910b5029cb43662f547fc2a1368ac6b829395968f4eb1c6373a02d4d2ba4268",
+  "descriptor_id": "storage-shard:v1:e914493ba9fb973261e36ad4668ad2a339093fcc4a4ce6f68cbe578d02fa00a7",
+  "format_version": "1.0",
+  "manifest": {
+    "artifact": {
+      "media_type": "application/x-npy",
+      "path": "objects/sha256/56/5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "schema_version": 1,
+      "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "size_bytes": 152
+    },
+    "dimension": 3,
+    "embedding_space_id": "embedding-space:v1:d1fa3026e3a27f603143e370219f8ec44fce53988b92ed08168fb852970f2538",
+    "kind": "embeddings",
+    "passage_ids": {
+      "media_type": "application/vnd.apache.parquet",
+      "path": "objects/sha256/5e/5e2f20453d2a65edb4cf2c0befdf4581ea6aff23a62c2d54800ac662337faaff",
+      "schema_version": 1,
+      "sha256": "5e2f20453d2a65edb4cf2c0befdf4581ea6aff23a62c2d54800ac662337faaff",
+      "size_bytes": 4239
+    },
+    "record_type": "shard_manifest",
+    "row_count": 2,
+    "schema_version": 1,
+    "shard_id": "shard-manifest:v1:2d34ed11c1bf37d66d243443f9dce6401b1adfa0397b904080f903df020a3649",
+    "vector_dtype": "float32"
+  },
+  "mapping_format": "parquet",
+  "mapping_schema_version": 1,
+  "memory_order": "C",
+  "record_type": "storage_shard",
+  "row_start": 0,
+  "schema_version": 1,
+  "storage_format": "npy"
+}

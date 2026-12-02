@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "description": "The explicit vector row order supplied by the upstream encoder.",
+  "properties": {
+    "passage_ids": {
+      "items": {
+        "pattern": "^passage:v1:[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Passage Ids",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "vector_row_ids",
+      "default": "vector_row_ids",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "passage_ids"
+  ],
+  "title": "VectorRowIds",
+  "type": "object"
+}

@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "record_type": "storage_qualification",
+  "qualification_id": "21eb242673ae4c5ebd18f032a81801cf",
+  "recorded_at": "2026-12-02T06:21:31.110522Z",
+  "status": "pass",
+  "scope": "single-client process interruption; not server power loss or independent host validation",
+  "require_network_mount": false,
+  "network_mount_qualified": false,
+  "artifact_root": "/workspace/scratch/1f5d9b658077/phase3-installed-check/artifacts",
+  "cache_root": "/dev/shm/wikivector-phase3-installed-cache",
+  "output_root": "/workspace/scratch/1f5d9b658077/phase3-installed-check/artifacts/phase3-qualification/21eb242673ae4c5ebd18f032a81801cf",
+  "store_root": "/workspace/scratch/1f5d9b658077/phase3-installed-check/artifacts/phase3-qualification/21eb242673ae4c5ebd18f032a81801cf/store",
+  "scratch_root": "/dev/shm/wikivector-phase3-installed-cache/phase3-qualification/21eb242673ae4c5ebd18f032a81801cf",
+  "target_filesystem": {
+    "schema_version": 1,
+    "path": "/workspace/scratch/1f5d9b658077/phase3-installed-check/artifacts/phase3-qualification/21eb242673ae4c5ebd18f032a81801cf/store",
+    "st_dev": 65040,
+    "mount": {
+      "schema_version": 1,
+      "mount_id": 251,
+      "parent_id": 224,
+      "major_minor": "254:16",
+      "root": "/",
+      "mount_point": "/workspace",
+      "filesystem": "ext4",
+      "source": "/dev/vdb",
+      "mount_options": [
+        "rw",
+        "nosuid",
+        "nodev",
+        "relatime"
+      ]
+    },
+    "is_network": false
+  },
+  "cache_filesystem": {
+    "schema_version": 1,
+    "path": "/dev/shm/wikivector-phase3-installed-cache/phase3-qualification/21eb242673ae4c5ebd18f032a81801cf",
+    "st_dev": 38,
+    "mount": {
+      "schema_version": 1,
+      "mount_id": 270,
+      "parent_id": 255,
+      "major_minor": "0:38",
+      "root": "/",
+      "mount_point": "/dev/shm",
+      "filesystem": "tmpfs",
+      "source": "tmpfs",
+      "mount_options": [
+        "rw",
+        "nosuid",
+        "nodev",
+        "relatime"
+      ]
+    },
+    "is_network": false
+  },
+  "checks": [
+    {
+      "schema_version": 1,
+      "name": "target-mount",
+      "status": "pass",
+      "message": "Observed ext4 at /workspace; local-only qualification; this is not an NFS/Lambda Filesystem pass.",
+      "counts": []
+    },
+    {
+      "schema_version": 1,
+      "name": "cache-mount",
+      "status": "pass",
+      "message": "Observed tmpfs at /dev/shm. Cache uses a recognized local filesystem; SSD hardware remains a host deployment assertion.",
+      "counts": []
+    },
+    {
+      "schema_version": 1,
+      "name": "payload-after_target_copy",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "payload-after_file_fsync",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "payload-after_verify",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "payload-after_link",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "payload-after_directory_fsync",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "receipt-after_target_copy",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "receipt-after_file_fsync",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "receipt-after_verify",
+      "status": "pass",
+      "message": "SIGKILL left no accepted receipt; retries accepted exactly one verified output.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "receipt-after_link",
+      "status": "pass",
+      "message": "SIGKILL left a complete receipt with an uncertain acknowledgement; retries verified it.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "receipt-after_directory_fsync",
+      "status": "pass",
+      "message": "SIGKILL left a complete receipt with an uncertain acknowledgement; retries verified it.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_before_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_after_retry",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced_after_kill",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary_after_kill",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "concurrent-conflicting-writers",
+      "status": "pass",
+      "message": "Both writers reached the verified-file barrier before competing for one immutable key.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_writers",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "rejected_conflicts",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "final_keys",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "concurrent-identical-writers",
+      "status": "pass",
+      "message": "Both writers reached the verified-file barrier before competing for one immutable key.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_writers",
+          "value": 2
+        },
+        {
+          "schema_version": 1,
+          "name": "rejected_conflicts",
+          "value": 0
+        },
+        {
+          "schema_version": 1,
+          "name": "final_keys",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "cross-filesystem-copy",
+      "status": "pass",
+      "message": "Copied and verified from a different device; source retained.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "distinct_devices",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "bounded-cache",
+      "status": "pass",
+      "message": "Verified reads and eviction respected the SSD-cache payload budget; durable bytes remained intact.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "cache_max_bytes",
+          "value": 8
+        },
+        {
+          "schema_version": 1,
+          "name": "cached_bytes",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "independent-oracle-reader",
+      "status": "pass",
+      "message": "Six handwritten vectors resolve to the reviewed passage and source revision across three partitions; repeat publication is identical.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "vector_rows",
+          "value": 6
+        },
+        {
+          "schema_version": 1,
+          "name": "source_revisions",
+          "value": 2
+        },
+        {
+          "schema_version": 1,
+          "name": "embedding_shards",
+          "value": 3
+        },
+        {
+          "schema_version": 1,
+          "name": "accepted_stages",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "final-inventory",
+      "status": "pass",
+      "message": "Accepted manifests reconcile; interrupted temporary files and unreferenced objects remain separate and retained for inspection.",
+      "counts": [
+        {
+          "schema_version": 1,
+          "name": "accepted_stages",
+          "value": 11
+        },
+        {
+          "schema_version": 1,
+          "name": "releases",
+          "value": 1
+        },
+        {
+          "schema_version": 1,
+          "name": "files",
+          "value": 62
+        },
+        {
+          "schema_version": 1,
+          "name": "reachable",
+          "value": 47
+        },
+        {
+          "schema_version": 1,
+          "name": "unreferenced",
+          "value": 5
+        },
+        {
+          "schema_version": 1,
+          "name": "temporary",
+          "value": 10
+        }
+      ]
+    }
+  ],
+  "oracle_release": {
+    "schema_version": 1,
+    "path": "releases/31d86a725236266426b9b5bfc3e7a8f94c0b867885d572a73389211fa3aacd54.json",
+    "sha256": "1a08534d46fe488253b5c01dee8245a1e564764e9cb5b5e4d1088edb9d226463",
+    "size_bytes": 4461,
+    "media_type": "application/json"
+  },
+  "python_version": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "versions": [
+    {
+      "schema_version": 1,
+      "name": "numpy",
+      "version": "2.5.5"
+    },
+    {
+      "schema_version": 1,
+      "name": "pyarrow",
+      "version": "26.0.1"
+    },
+    {
+      "schema_version": 1,
+      "name": "pydantic",
+      "version": "2.14.4"
+    },
+    {
+      "schema_version": 1,
+      "name": "wikivector",
+      "version": "0.4.0"
+    }
+  ],
+  "image_id": null,
+  "image_digest": null,
+  "source_revision": null,
+  "dependency_lock_sha256": null
+}

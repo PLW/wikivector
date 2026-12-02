@@ -1,0 +1,31 @@
+{
+  "byte_order": null,
+  "configuration_sha256": "3910b5029cb43662f547fc2a1368ac6b829395968f4eb1c6373a02d4d2ba4268",
+  "descriptor_id": "storage-shard:v1:7b016fb33d535289f3ba5699162223d77c804437938a632fe55e1a74f01e06be",
+  "format_version": "2.6",
+  "manifest": {
+    "artifact": {
+      "media_type": "application/vnd.apache.parquet",
+      "path": "objects/sha256/58/58ab5a7968588a65080d1077c64e10ca5a9f6d1772fd12203dee722f46190737",
+      "schema_version": 1,
+      "sha256": "58ab5a7968588a65080d1077c64e10ca5a9f6d1772fd12203dee722f46190737",
+      "size_bytes": 8132
+    },
+    "dimension": null,
+    "embedding_space_id": null,
+    "kind": "passages",
+    "passage_ids": null,
+    "record_type": "shard_manifest",
+    "row_count": 2,
+    "schema_version": 1,
+    "shard_id": "shard-manifest:v1:ef2d92b9971df59b2a47d9b44338d1448a56e2a90d251fc3830237eafc97ebdd",
+    "vector_dtype": null
+  },
+  "mapping_format": null,
+  "mapping_schema_version": null,
+  "memory_order": null,
+  "record_type": "storage_shard",
+  "row_start": 0,
+  "schema_version": 1,
+  "storage_format": "parquet"
+}

@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "accepted_stages": {
+      "minimum": 1,
+      "title": "Accepted Stages",
+      "type": "integer"
+    },
+    "document_shards": {
+      "minimum": 0,
+      "title": "Document Shards",
+      "type": "integer"
+    },
+    "documents": {
+      "minimum": 0,
+      "title": "Documents",
+      "type": "integer"
+    },
+    "embedding_shards": {
+      "minimum": 1,
+      "title": "Embedding Shards",
+      "type": "integer"
+    },
+    "empty_documents": {
+      "minimum": 0,
+      "title": "Empty Documents",
+      "type": "integer"
+    },
+    "passage_shards": {
+      "minimum": 1,
+      "title": "Passage Shards",
+      "type": "integer"
+    },
+    "passages": {
+      "minimum": 0,
+      "title": "Passages",
+      "type": "integer"
+    },
+    "reachable_keys": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reachable Keys",
+      "type": "array"
+    },
+    "release_id": {
+      "minLength": 1,
+      "title": "Release Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_revisions": {
+      "minimum": 0,
+      "title": "Source Revisions",
+      "type": "integer"
+    },
+    "source_snapshots": {
+      "minimum": 1,
+      "title": "Source Snapshots",
+      "type": "integer"
+    },
+    "vector_rows": {
+      "minimum": 0,
+      "title": "Vector Rows",
+      "type": "integer"
+    },
+    "verified_artifacts": {
+      "minimum": 1,
+      "title": "Verified Artifacts",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "release_id",
+    "source_snapshots",
+    "source_revisions",
+    "documents",
+    "empty_documents",
+    "passages",
+    "vector_rows",
+    "document_shards",
+    "passage_shards",
+    "embedding_shards",
+    "accepted_stages",
+    "verified_artifacts",
+    "reachable_keys"
+  ],
+  "title": "ReleaseVerification",
+  "type": "object"
+}

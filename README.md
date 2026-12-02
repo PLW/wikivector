@@ -1,4 +1,4 @@
-# WikiVector — Phases 0, 1 and 2
+# WikiVector — Phases 0 through 3
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -6,8 +6,38 @@ configuration, infrastructure, fixtures, diagnostics and tests. Phase 1 adds
 strict v1 records, stable identities, query validation, shared metadata filters
 and source/encoder/artifact protocols. Phase 2 adds traceable wikitext parsing,
 tokenizer-aware passage construction, a verified JSONL source adapter, and an
-offline passage-build command. The production encoder, selector, vector store,
+offline passage-build command. Phase 3 adds immutable POSIX publication, aligned
+Parquet/NPY shards, stage receipts, verified releases and a bounded SSD cache.
+The production encoder, selector, vector serving index,
 API and full XML reader belong to later phases.
+
+## Phase 3 update: version 0.4.0
+
+Use branch `phase/03-immutable-artifacts`, based on the validated Phase 2 commit.
+The [Phase 3 guide](docs/PHASE3.md) explains the publication protocol, formats,
+retry rules, cross-region storage choices and deployment gate. Every command
+below runs **on the A10 host, from the checkout**; the wrappers run the shared
+container and print the corresponding host output locations.
+
+```bash
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 storage-demo
+make WV_TARGET=a10 storage-inventory
+make WV_TARGET=a10 storage-check
+```
+
+`storage-check` requires the actual NFS artifact mount and a separate local cache.
+For an `external-copy` working directory or CI, use `storage-check-local`; its
+report explicitly does not qualify Lambda network storage. These commands need
+no GPU, PostgreSQL, Qdrant, model weights or tokenizer download.
+
+The demo publishes **six handwritten oracle vectors** for the reviewed Phase 2
+passages. It exercises storage, row alignment and recovery; it does not generate
+semantic embeddings. Repeating it reuses the same accepted stage and release.
+Default container output is `/data/artifacts/store/`, corresponding to
+`<WV_ARTIFACT_HOST_PATH>/store/` on the host. Reports are separate from immutable
+objects; see [the validation record](docs/PHASE3_VALIDATION.md).
 
 ## Phase 2 update: version 0.3.0
 
@@ -216,7 +246,7 @@ A local image ID is available before publication; a registry digest is recorded
 when present. Source/lock provenance comes from the actual image labels, with
 current-checkout identity recorded separately. Commit the intended source in
 Git before a qualified build; an archive without Git records `unversioned`.
-`SOURCE_MANIFEST.sha256` inventories the delivered source archive.
+`SOURCE_MANIFEST.sha256` inventories the tracked deliverable files, excluding itself.
 
 ## 5. Offline fixtures and test policy
 

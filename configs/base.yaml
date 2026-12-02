@@ -19,3 +19,9 @@ services:
   postgres_dsn: postgresql://wikivector@postgres:5432/wikivector
   qdrant_url: http://qdrant:6333
   timeout_seconds: 3.0
+storage:
+  namespace: dev
+  store_subdir: store
+  cache_subdir: artifact-cache
+  cache_max_bytes: 21474836480
+  shard_rows: 65536

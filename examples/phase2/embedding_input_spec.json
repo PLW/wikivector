@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+  "query_prefix": "query: ",
+  "passage_prefix": "passage: ",
+  "include_title": true,
+  "include_section_path": true,
+  "separator": "\n",
+  "max_tokens": 512,
+  "truncation": "reject"
+}

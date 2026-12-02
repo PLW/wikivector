@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "record_type": "passage_build_receipt",
+  "package_version": "0.3.0",
+  "source_snapshot": {
+    "schema_version": 1,
+    "record_type": "source_snapshot",
+    "snapshot_id": "snapshot:v1:01badb48803b253773609d9de5c375670b72596bed454b154dff13f795d92e9a",
+    "wiki": "enwiki",
+    "name": "phase2-attributed-wikipedia-fixtures.v1",
+    "dump": {
+      "schema_version": 1,
+      "path": "source.jsonl",
+      "sha256": "94a5e653e3e3098e0861cee269deea4b79ea8c8392f76b76a86850aa2f87de2a",
+      "size_bytes": 352778,
+      "media_type": "application/x-ndjson"
+    }
+  },
+  "parser_spec": {
+    "schema_version": 1,
+    "implementation": "wikivector-mwparserfromhell",
+    "implementation_version": "phase2.v1",
+    "preserve_math": true,
+    "strip_templates": false,
+    "text_normalization": "unicode-nfc-lf"
+  },
+  "input_policy": {
+    "schema_version": 1,
+    "implementation_version": "wikivector.input.v2",
+    "metadata_policy": "unicode-token-prefix.v1",
+    "query_prefix": "query: ",
+    "passage_prefix": "passage: ",
+    "include_title": true,
+    "include_section_path": true,
+    "title_label": "Title: ",
+    "section_label": "Section: ",
+    "section_separator": " > ",
+    "separator": "\n",
+    "metadata_max_tokens": 96,
+    "max_tokens": 512,
+    "truncation": "reject"
+  },
+  "chunking_policy": {
+    "schema_version": 1,
+    "algorithm": "sentence-token-windows.v1",
+    "target_tokens": 384,
+    "overlap_tokens": 48,
+    "respect_section_boundaries": true
+  },
+  "chunking_spec": {
+    "schema_version": 1,
+    "implementation": "wikivector-sentence-token-windows",
+    "implementation_version": "sentence-token-windows.v1:2f1f68ff373ea0afb5675106e66f2af34a497824fdb3be4d223bff781b41991d",
+    "unit": "tokens",
+    "target_size": 384,
+    "overlap": 48,
+    "respect_section_boundaries": true,
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd"
+  },
+  "tokenizer_spec": {
+    "schema_version": 1,
+    "repository": "intfloat/e5-base-v2",
+    "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "model_max_length": 512
+  },
+  "documents": 4,
+  "empty_documents": 0,
+  "passages": 236,
+  "eligible_blocks": 644,
+  "covered_blocks": 644,
+  "excluded_blocks": 151,
+  "raw_exclusions": 1195,
+  "maximum_input_tokens": 406,
+  "quality_flags": [
+    {
+      "schema_version": 1,
+      "code": "media-not-rendered",
+      "count": 41
+    },
+    {
+      "schema_version": 1,
+      "code": "overlap_token_fallback",
+      "count": 36
+    },
+    {
+      "schema_version": 1,
+      "code": "sentence_split",
+      "count": 1
+    },
+    {
+      "schema_version": 1,
+      "code": "split_atomic_block",
+      "count": 28
+    },
+    {
+      "schema_version": 1,
+      "code": "unparsed-markup",
+      "count": 1
+    },
+    {
+      "schema_version": 1,
+      "code": "unsupported-tag",
+      "count": 1
+    },
+    {
+      "schema_version": 1,
+      "code": "unsupported-template",
+      "count": 599
+    }
+  ],
+  "artifacts": [
+    {
+      "schema_version": 1,
+      "path": "source/source.jsonl",
+      "sha256": "94a5e653e3e3098e0861cee269deea4b79ea8c8392f76b76a86850aa2f87de2a",
+      "size_bytes": 352778,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "schema_version": 1,
+      "path": "source-snapshot.json",
+      "sha256": "bf24c86dd6c7c7fdbb221873205f8ff81b604069f8e8231c6c0dfbaf16decac7",
+      "size_bytes": 451,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "documents.jsonl",
+      "sha256": "0c5150b8914a8e7add7d6ac33ae7ad3aeae3ef37954798eb42bc8d028ebd4ac7",
+      "size_bytes": 2532903,
+      "media_type": "application/x-ndjson"
+    },
+    {
+      "schema_version": 1,
+      "path": "passages.jsonl",
+      "sha256": "00e4a78e4d1d515bb72ef011c839b90d910ff34fc5356f0e3dddd9017dea4a90",
+      "size_bytes": 2739889,
+      "media_type": "application/x-ndjson"
+    }
+  ]
+}

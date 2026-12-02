@@ -1,0 +1,1372 @@
+{
+  "schema_version": 1,
+  "record_type": "chunked_document",
+  "parsed_document": {
+    "schema_version": 1,
+    "record_type": "parsed_document",
+    "source": {
+      "schema_version": 1,
+      "record_type": "source_revision",
+      "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+      "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+      "wiki": "fixturewiki",
+      "page_id": 1,
+      "source_revision_id": 10,
+      "content_sha256": "7f0d56775eb0641ec07b2e2cf57357593faa11f9d8ea212f58611983614c95fe",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "title": "Attention fixture",
+      "language": "en",
+      "namespace": 0,
+      "is_redirect": false
+    },
+    "raw_text": "'''Attention''' combines vectors with learned weights.\n\n== Definition ==\nA weight is a scalar. The score is <math>q^\\top k</math>.\n\n== Components ==\n* Queries describe requests.\n* Keys describe candidates.\n* Values contain content.\n\n=== Symbols ===\n{| class=\"wikitable\"\n! Symbol !! Meaning\n|-\n| Q || Queries\n|-\n| K || Keys\n|}\n{{FixtureUnsupported|note=retained for audit}}\n[[Category:Machine learning]]\n",
+    "parser_spec": {
+      "schema_version": 1,
+      "implementation": "wikivector-mwparserfromhell",
+      "implementation_version": "phase2.v1",
+      "preserve_math": true,
+      "strip_templates": false,
+      "text_normalization": "unicode-nfc-lf"
+    },
+    "document": {
+      "schema_version": 1,
+      "record_type": "canonical_document",
+      "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+      "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+      "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+      "parser_spec_id": "parser-spec:v1:043d25106b913598f59b5ea3aeda7081dc06e103db7e271abaaf1f1b6df36b5b",
+      "text": "Attention combines vectors with learned weights.\n\nDefinition\n\nA weight is a scalar. The score is \\(q^\\top k\\).\n\nComponents\n\n* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.\n\nSymbols\n\nSymbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+      "text_sha256": "d3225e9b521858752d57f73bfe7b928ebb7074e4d0c06a2a2a66821d7e0424ed",
+      "title": "Attention fixture",
+      "language": "en",
+      "namespace": 0,
+      "is_redirect": false,
+      "categories": [
+        "Machine learning"
+      ]
+    },
+    "sections": [
+      {
+        "schema_version": 1,
+        "section_id": "section:v1:0b71b54fb3a557ec6abdd7671492eb67434719e0399572ab2a93244ebe889d0b",
+        "ordinal": 0,
+        "level": 0,
+        "title": "",
+        "path": [],
+        "heading_source_span": null,
+        "parent_section_id": null,
+        "block_ids": [
+          "canonical-block:v1:9d9d9b33908df5a80eeb9f7c22d521180a5c7cadf1af97f7a488d8934728b01d"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "section_id": "section:v1:a0da9d305f2bfb7315164b77a25c9370c7aa088f2fbd5e80fb3282218a55df72",
+        "ordinal": 1,
+        "level": 2,
+        "title": "Definition",
+        "path": [
+          "Definition"
+        ],
+        "heading_source_span": {
+          "schema_version": 1,
+          "start": 56,
+          "end": 72,
+          "text": "== Definition =="
+        },
+        "parent_section_id": "section:v1:0b71b54fb3a557ec6abdd7671492eb67434719e0399572ab2a93244ebe889d0b",
+        "block_ids": [
+          "canonical-block:v1:7cff3bdd560c30b01883cf8643c788cc5080266aa257cd4dbd0b06762e9f1050",
+          "canonical-block:v1:f22610d81eed060af77bdc8c3ba6fe017efc8dbf8a965bd4fea3d0bebcebf363"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "ordinal": 2,
+        "level": 2,
+        "title": "Components",
+        "path": [
+          "Components"
+        ],
+        "heading_source_span": {
+          "schema_version": 1,
+          "start": 132,
+          "end": 148,
+          "text": "== Components =="
+        },
+        "parent_section_id": "section:v1:0b71b54fb3a557ec6abdd7671492eb67434719e0399572ab2a93244ebe889d0b",
+        "block_ids": [
+          "canonical-block:v1:03132e57d20830c0e59363bc4b5baa2e58a19f5cbc9afb9f0de77ddfe51a48a3",
+          "canonical-block:v1:cb3a6abc6e8aebcca3368f51e2fd04dd213ae9275afcf32062c4a5e89a7ad578",
+          "canonical-block:v1:8d556116f08b419c88dcca233e0498c604096356204c7140df5a91dae811956c",
+          "canonical-block:v1:2904d5b5b8e6dd9e372eb07c9db409f21fbefa063315ef5bd897b3282806cbac"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "section_id": "section:v1:39678acebdedaffbf791a751f72f58ef954260206c6ebca1e35bf97ea8d9aa95",
+        "ordinal": 3,
+        "level": 3,
+        "title": "Symbols",
+        "path": [
+          "Components",
+          "Symbols"
+        ],
+        "heading_source_span": {
+          "schema_version": 1,
+          "start": 233,
+          "end": 248,
+          "text": "=== Symbols ==="
+        },
+        "parent_section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "block_ids": [
+          "canonical-block:v1:8f35a8586b0c4c6fdf1e19951a1772bcc4535e0db892c492b1ee0c5e357f2f3d",
+          "canonical-block:v1:a1a6facc49c39b45bf80f1f4b3c5b62030df55d06b046cd0979b290fc7745dae",
+          "canonical-block:v1:ca3095d70b49b3192b3c09cdc37eb5ec099c6b7477b4765036f4cae2eaf34055",
+          "canonical-block:v1:e90f47981e346f220b0f6b26cd4d9f8ea2c5a0dd207db8c2136fa8a2b3f337cf"
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:9d9d9b33908df5a80eeb9f7c22d521180a5c7cadf1af97f7a488d8934728b01d",
+        "ordinal": 0,
+        "kind": "paragraph",
+        "section_id": "section:v1:0b71b54fb3a557ec6abdd7671492eb67434719e0399572ab2a93244ebe889d0b",
+        "section_path": [],
+        "span": {
+          "schema_version": 1,
+          "start": 0,
+          "end": 48,
+          "text": "Attention combines vectors with learned weights."
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 0,
+            "end": 54,
+            "text": "'''Attention''' combines vectors with learned weights."
+          },
+          {
+            "schema_version": 1,
+            "start": 0,
+            "end": 15,
+            "text": "'''Attention'''"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:7cff3bdd560c30b01883cf8643c788cc5080266aa257cd4dbd0b06762e9f1050",
+        "ordinal": 1,
+        "kind": "heading",
+        "section_id": "section:v1:a0da9d305f2bfb7315164b77a25c9370c7aa088f2fbd5e80fb3282218a55df72",
+        "section_path": [
+          "Definition"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 50,
+          "end": 60,
+          "text": "Definition"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 56,
+            "end": 72,
+            "text": "== Definition =="
+          }
+        ],
+        "eligible": false,
+        "exclusion_reason": "structural-heading",
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:f22610d81eed060af77bdc8c3ba6fe017efc8dbf8a965bd4fea3d0bebcebf363",
+        "ordinal": 2,
+        "kind": "paragraph",
+        "section_id": "section:v1:a0da9d305f2bfb7315164b77a25c9370c7aa088f2fbd5e80fb3282218a55df72",
+        "section_path": [
+          "Definition"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 62,
+          "end": 110,
+          "text": "A weight is a scalar. The score is \\(q^\\top k\\)."
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 72,
+            "end": 130,
+            "text": "\nA weight is a scalar. The score is <math>q^\\top k</math>."
+          },
+          {
+            "schema_version": 1,
+            "start": 108,
+            "end": 129,
+            "text": "<math>q^\\top k</math>"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:03132e57d20830c0e59363bc4b5baa2e58a19f5cbc9afb9f0de77ddfe51a48a3",
+        "ordinal": 3,
+        "kind": "heading",
+        "section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "section_path": [
+          "Components"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 112,
+          "end": 122,
+          "text": "Components"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 132,
+            "end": 148,
+            "text": "== Components =="
+          }
+        ],
+        "eligible": false,
+        "exclusion_reason": "structural-heading",
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:cb3a6abc6e8aebcca3368f51e2fd04dd213ae9275afcf32062c4a5e89a7ad578",
+        "ordinal": 4,
+        "kind": "list-item",
+        "section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "section_path": [
+          "Components"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 124,
+          "end": 152,
+          "text": "* Queries describe requests."
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 149,
+            "end": 177,
+            "text": "* Queries describe requests."
+          },
+          {
+            "schema_version": 1,
+            "start": 149,
+            "end": 150,
+            "text": "*"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": "*",
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:8d556116f08b419c88dcca233e0498c604096356204c7140df5a91dae811956c",
+        "ordinal": 5,
+        "kind": "list-item",
+        "section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "section_path": [
+          "Components"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 154,
+          "end": 181,
+          "text": "* Keys describe candidates."
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 178,
+            "end": 205,
+            "text": "* Keys describe candidates."
+          },
+          {
+            "schema_version": 1,
+            "start": 178,
+            "end": 179,
+            "text": "*"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": "*",
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:2904d5b5b8e6dd9e372eb07c9db409f21fbefa063315ef5bd897b3282806cbac",
+        "ordinal": 6,
+        "kind": "list-item",
+        "section_id": "section:v1:bbbcb8a96cbb82d30ed6f30d71ffb71d7532ae090621d0f79c9a23a68994546b",
+        "section_path": [
+          "Components"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 183,
+          "end": 208,
+          "text": "* Values contain content."
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 206,
+            "end": 231,
+            "text": "* Values contain content."
+          },
+          {
+            "schema_version": 1,
+            "start": 206,
+            "end": 207,
+            "text": "*"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": "*",
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:8f35a8586b0c4c6fdf1e19951a1772bcc4535e0db892c492b1ee0c5e357f2f3d",
+        "ordinal": 7,
+        "kind": "heading",
+        "section_id": "section:v1:39678acebdedaffbf791a751f72f58ef954260206c6ebca1e35bf97ea8d9aa95",
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 210,
+          "end": 217,
+          "text": "Symbols"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 233,
+            "end": 248,
+            "text": "=== Symbols ==="
+          }
+        ],
+        "eligible": false,
+        "exclusion_reason": "structural-heading",
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:a1a6facc49c39b45bf80f1f4b3c5b62030df55d06b046cd0979b290fc7745dae",
+        "ordinal": 8,
+        "kind": "table-row",
+        "section_id": "section:v1:39678acebdedaffbf791a751f72f58ef954260206c6ebca1e35bf97ea8d9aa95",
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 219,
+          "end": 247,
+          "text": "Symbol: Q | Meaning: Queries"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 270,
+            "end": 279,
+            "text": "! Symbol "
+          },
+          {
+            "schema_version": 1,
+            "start": 279,
+            "end": 290,
+            "text": "!! Meaning\n"
+          },
+          {
+            "schema_version": 1,
+            "start": 293,
+            "end": 297,
+            "text": "| Q "
+          },
+          {
+            "schema_version": 1,
+            "start": 297,
+            "end": 308,
+            "text": "|| Queries\n"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [
+          "Symbol",
+          "Meaning"
+        ],
+        "table_cells": [
+          "Q",
+          "Queries"
+        ],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:ca3095d70b49b3192b3c09cdc37eb5ec099c6b7477b4765036f4cae2eaf34055",
+        "ordinal": 9,
+        "kind": "table-row",
+        "section_id": "section:v1:39678acebdedaffbf791a751f72f58ef954260206c6ebca1e35bf97ea8d9aa95",
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 249,
+          "end": 274,
+          "text": "Symbol: K | Meaning: Keys"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 270,
+            "end": 279,
+            "text": "! Symbol "
+          },
+          {
+            "schema_version": 1,
+            "start": 279,
+            "end": 290,
+            "text": "!! Meaning\n"
+          },
+          {
+            "schema_version": 1,
+            "start": 311,
+            "end": 315,
+            "text": "| K "
+          },
+          {
+            "schema_version": 1,
+            "start": 315,
+            "end": 323,
+            "text": "|| Keys\n"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [
+          "Symbol",
+          "Meaning"
+        ],
+        "table_cells": [
+          "K",
+          "Keys"
+        ],
+        "list_marker": null,
+        "math_tex": null
+      },
+      {
+        "schema_version": 1,
+        "block_id": "canonical-block:v1:e90f47981e346f220b0f6b26cd4d9f8ea2c5a0dd207db8c2136fa8a2b3f337cf",
+        "ordinal": 10,
+        "kind": "paragraph",
+        "section_id": "section:v1:39678acebdedaffbf791a751f72f58ef954260206c6ebca1e35bf97ea8d9aa95",
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "span": {
+          "schema_version": 1,
+          "start": 276,
+          "end": 322,
+          "text": "{{FixtureUnsupported|note=retained for audit}}"
+        },
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 325,
+            "end": 403,
+            "text": "\n{{FixtureUnsupported|note=retained for audit}}\n[[Category:Machine learning]]\n"
+          },
+          {
+            "schema_version": 1,
+            "start": 326,
+            "end": 372,
+            "text": "{{FixtureUnsupported|note=retained for audit}}"
+          },
+          {
+            "schema_version": 1,
+            "start": 373,
+            "end": 402,
+            "text": "[[Category:Machine learning]]"
+          }
+        ],
+        "eligible": true,
+        "exclusion_reason": null,
+        "table_headers": [],
+        "table_cells": [],
+        "list_marker": null,
+        "math_tex": null
+      }
+    ],
+    "quality_flags": [
+      {
+        "schema_version": 1,
+        "code": "unsupported-template",
+        "message": "Template was not expanded; its complete literal source is retained",
+        "source_spans": [
+          {
+            "schema_version": 1,
+            "start": 326,
+            "end": 372,
+            "text": "{{FixtureUnsupported|note=retained for audit}}"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 54,
+          "end": 56,
+          "text": "\n\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "structural-heading",
+        "source_span": {
+          "schema_version": 1,
+          "start": 56,
+          "end": 72,
+          "text": "== Definition =="
+        },
+        "canonical_span": {
+          "schema_version": 1,
+          "start": 50,
+          "end": 60,
+          "text": "Definition"
+        }
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 130,
+          "end": 132,
+          "text": "\n\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "structural-heading",
+        "source_span": {
+          "schema_version": 1,
+          "start": 132,
+          "end": 148,
+          "text": "== Components =="
+        },
+        "canonical_span": {
+          "schema_version": 1,
+          "start": 112,
+          "end": 122,
+          "text": "Components"
+        }
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 231,
+          "end": 233,
+          "text": "\n\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 148,
+          "end": 149,
+          "text": "\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 177,
+          "end": 178,
+          "text": "\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 205,
+          "end": 206,
+          "text": "\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "structural-heading",
+        "source_span": {
+          "schema_version": 1,
+          "start": 233,
+          "end": 248,
+          "text": "=== Symbols ==="
+        },
+        "canonical_span": {
+          "schema_version": 1,
+          "start": 210,
+          "end": 217,
+          "text": "Symbols"
+        }
+      },
+      {
+        "schema_version": 1,
+        "reason": "whitespace-separator",
+        "source_span": {
+          "schema_version": 1,
+          "start": 248,
+          "end": 249,
+          "text": "\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "table-layout",
+        "source_span": {
+          "schema_version": 1,
+          "start": 249,
+          "end": 270,
+          "text": "{| class=\"wikitable\"\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "table-layout",
+        "source_span": {
+          "schema_version": 1,
+          "start": 323,
+          "end": 325,
+          "text": "|}"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "table-layout",
+        "source_span": {
+          "schema_version": 1,
+          "start": 290,
+          "end": 293,
+          "text": "|-\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "table-layout",
+        "source_span": {
+          "schema_version": 1,
+          "start": 308,
+          "end": 311,
+          "text": "|-\n"
+        },
+        "canonical_span": null
+      },
+      {
+        "schema_version": 1,
+        "reason": "category-assignment",
+        "source_span": {
+          "schema_version": 1,
+          "start": 373,
+          "end": 402,
+          "text": "[[Category:Machine learning]]"
+        },
+        "canonical_span": null
+      }
+    ]
+  },
+  "chunking_policy": {
+    "schema_version": 1,
+    "algorithm": "sentence-token-windows.v1",
+    "target_tokens": 384,
+    "overlap_tokens": 48,
+    "respect_section_boundaries": true
+  },
+  "chunking_spec": {
+    "schema_version": 1,
+    "implementation": "wikivector-sentence-token-windows",
+    "implementation_version": "sentence-token-windows.v1:2f1f68ff373ea0afb5675106e66f2af34a497824fdb3be4d223bff781b41991d",
+    "unit": "tokens",
+    "target_size": 384,
+    "overlap": 48,
+    "respect_section_boundaries": true,
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd"
+  },
+  "input_policy": {
+    "schema_version": 1,
+    "implementation_version": "wikivector.input.v2",
+    "metadata_policy": "unicode-token-prefix.v1",
+    "query_prefix": "query: ",
+    "passage_prefix": "passage: ",
+    "include_title": true,
+    "include_section_path": true,
+    "title_label": "Title: ",
+    "section_label": "Section: ",
+    "section_separator": " > ",
+    "separator": "\n",
+    "metadata_max_tokens": 96,
+    "max_tokens": 512,
+    "truncation": "reject"
+  },
+  "tokenizer_spec": {
+    "schema_version": 1,
+    "repository": "intfloat/e5-base-v2",
+    "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "model_max_length": 512
+  },
+  "passages": [
+    {
+      "schema_version": 1,
+      "passage": {
+        "schema_version": 1,
+        "record_type": "passage",
+        "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "ordinal": 0,
+        "char_start": 0,
+        "char_end": 48,
+        "text": "Attention combines vectors with learned weights.",
+        "text_sha256": "df27776fc963f966ce6d42519e2f979f01ca5f67c35ecbdcbd91292b77991726",
+        "title": "Attention fixture",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false,
+        "section_path": [],
+        "categories": [
+          "Machine learning"
+        ]
+      },
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "embedding_input": {
+        "schema_version": 1,
+        "role": "passage",
+        "text": "passage: Title: Attention fixture\nAttention combines vectors with learned weights.",
+        "content": "Attention combines vectors with learned weights.",
+        "title": "Attention fixture",
+        "section_path": [],
+        "metadata": "Title: Attention fixture\n",
+        "metadata_truncated": false,
+        "input_ids": [
+          101,
+          6019,
+          1024,
+          2516,
+          1024,
+          3086,
+          15083,
+          3086,
+          13585,
+          19019,
+          2007,
+          4342,
+          15871,
+          1012,
+          102
+        ],
+        "content_tokens": 7,
+        "metadata_tokens": 4,
+        "token_count": 15,
+        "special_tokens": 2,
+        "input_spec_id": "input-spec:v1:a2ba36b383db152b050e6f4212f7486b96417640e1bad749f9ebb56acab39fd7",
+        "policy_id": "input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+        "tokenizer_spec": {
+          "schema_version": 1,
+          "repository": "intfloat/e5-base-v2",
+          "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "model_max_length": 512
+        }
+      },
+      "block_fragments": [
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:9d9d9b33908df5a80eeb9f7c22d521180a5c7cadf1af97f7a488d8934728b01d",
+          "span": {
+            "schema_version": 1,
+            "start": 0,
+            "end": 48,
+            "text": "Attention combines vectors with learned weights."
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 0,
+              "end": 54,
+              "text": "'''Attention''' combines vectors with learned weights."
+            },
+            {
+              "schema_version": 1,
+              "start": 0,
+              "end": 15,
+              "text": "'''Attention'''"
+            }
+          ]
+        }
+      ],
+      "previous_passage_id": null,
+      "next_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+      "overlap_with_previous_tokens": 0,
+      "quality_flags": []
+    },
+    {
+      "schema_version": 1,
+      "passage": {
+        "schema_version": 1,
+        "record_type": "passage",
+        "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "ordinal": 1,
+        "char_start": 62,
+        "char_end": 110,
+        "text": "A weight is a scalar. The score is \\(q^\\top k\\).",
+        "text_sha256": "f9969054a42946f862c2e861b805dddb19b8211fd32dc6eb4085011443a25b6a",
+        "title": "Attention fixture",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false,
+        "section_path": [
+          "Definition"
+        ],
+        "categories": [
+          "Machine learning"
+        ]
+      },
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "embedding_input": {
+        "schema_version": 1,
+        "role": "passage",
+        "text": "passage: Title: Attention fixture\nSection: Definition\nA weight is a scalar. The score is \\(q^\\top k\\).",
+        "content": "A weight is a scalar. The score is \\(q^\\top k\\).",
+        "title": "Attention fixture",
+        "section_path": [
+          "Definition"
+        ],
+        "metadata": "Title: Attention fixture\nSection: Definition\n",
+        "metadata_truncated": false,
+        "input_ids": [
+          101,
+          6019,
+          1024,
+          2516,
+          1024,
+          3086,
+          15083,
+          2930,
+          1024,
+          6210,
+          1037,
+          3635,
+          2003,
+          1037,
+          26743,
+          2099,
+          1012,
+          1996,
+          3556,
+          2003,
+          1032,
+          1006,
+          1053,
+          1034,
+          1032,
+          2327,
+          1047,
+          1032,
+          1007,
+          1012,
+          102
+        ],
+        "content_tokens": 20,
+        "metadata_tokens": 7,
+        "token_count": 31,
+        "special_tokens": 2,
+        "input_spec_id": "input-spec:v1:a2ba36b383db152b050e6f4212f7486b96417640e1bad749f9ebb56acab39fd7",
+        "policy_id": "input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+        "tokenizer_spec": {
+          "schema_version": 1,
+          "repository": "intfloat/e5-base-v2",
+          "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "model_max_length": 512
+        }
+      },
+      "block_fragments": [
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:f22610d81eed060af77bdc8c3ba6fe017efc8dbf8a965bd4fea3d0bebcebf363",
+          "span": {
+            "schema_version": 1,
+            "start": 62,
+            "end": 110,
+            "text": "A weight is a scalar. The score is \\(q^\\top k\\)."
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 72,
+              "end": 130,
+              "text": "\nA weight is a scalar. The score is <math>q^\\top k</math>."
+            },
+            {
+              "schema_version": 1,
+              "start": 108,
+              "end": 129,
+              "text": "<math>q^\\top k</math>"
+            }
+          ]
+        }
+      ],
+      "previous_passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+      "next_passage_id": "passage:v1:fa934073e0f07b30323596e0d26f3769f7aa6d4f1487e7df130990755f0dfae2",
+      "overlap_with_previous_tokens": 0,
+      "quality_flags": []
+    },
+    {
+      "schema_version": 1,
+      "passage": {
+        "schema_version": 1,
+        "record_type": "passage",
+        "passage_id": "passage:v1:fa934073e0f07b30323596e0d26f3769f7aa6d4f1487e7df130990755f0dfae2",
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "ordinal": 2,
+        "char_start": 124,
+        "char_end": 208,
+        "text": "* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.",
+        "text_sha256": "eb8a537ffacf1417b474dcc65445d31c4ef4e538144f081b036b4d0f03e5fc35",
+        "title": "Attention fixture",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false,
+        "section_path": [
+          "Components"
+        ],
+        "categories": [
+          "Machine learning"
+        ]
+      },
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "embedding_input": {
+        "schema_version": 1,
+        "role": "passage",
+        "text": "passage: Title: Attention fixture\nSection: Components\n* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.",
+        "content": "* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.",
+        "title": "Attention fixture",
+        "section_path": [
+          "Components"
+        ],
+        "metadata": "Title: Attention fixture\nSection: Components\n",
+        "metadata_truncated": false,
+        "input_ids": [
+          101,
+          6019,
+          1024,
+          2516,
+          1024,
+          3086,
+          15083,
+          2930,
+          1024,
+          6177,
+          1008,
+          10861,
+          5134,
+          6235,
+          11186,
+          1012,
+          1008,
+          6309,
+          6235,
+          5347,
+          1012,
+          1008,
+          5300,
+          5383,
+          4180,
+          1012,
+          102
+        ],
+        "content_tokens": 16,
+        "metadata_tokens": 7,
+        "token_count": 27,
+        "special_tokens": 2,
+        "input_spec_id": "input-spec:v1:a2ba36b383db152b050e6f4212f7486b96417640e1bad749f9ebb56acab39fd7",
+        "policy_id": "input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+        "tokenizer_spec": {
+          "schema_version": 1,
+          "repository": "intfloat/e5-base-v2",
+          "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "model_max_length": 512
+        }
+      },
+      "block_fragments": [
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:cb3a6abc6e8aebcca3368f51e2fd04dd213ae9275afcf32062c4a5e89a7ad578",
+          "span": {
+            "schema_version": 1,
+            "start": 124,
+            "end": 152,
+            "text": "* Queries describe requests."
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 149,
+              "end": 177,
+              "text": "* Queries describe requests."
+            },
+            {
+              "schema_version": 1,
+              "start": 149,
+              "end": 150,
+              "text": "*"
+            }
+          ]
+        },
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:8d556116f08b419c88dcca233e0498c604096356204c7140df5a91dae811956c",
+          "span": {
+            "schema_version": 1,
+            "start": 154,
+            "end": 181,
+            "text": "* Keys describe candidates."
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 178,
+              "end": 205,
+              "text": "* Keys describe candidates."
+            },
+            {
+              "schema_version": 1,
+              "start": 178,
+              "end": 179,
+              "text": "*"
+            }
+          ]
+        },
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:2904d5b5b8e6dd9e372eb07c9db409f21fbefa063315ef5bd897b3282806cbac",
+          "span": {
+            "schema_version": 1,
+            "start": 183,
+            "end": 208,
+            "text": "* Values contain content."
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 206,
+              "end": 231,
+              "text": "* Values contain content."
+            },
+            {
+              "schema_version": 1,
+              "start": 206,
+              "end": 207,
+              "text": "*"
+            }
+          ]
+        }
+      ],
+      "previous_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+      "next_passage_id": "passage:v1:a0c05749f3f0762f095dbf38ddadc161425e3af7f8104584a70b161134b5bc82",
+      "overlap_with_previous_tokens": 0,
+      "quality_flags": []
+    },
+    {
+      "schema_version": 1,
+      "passage": {
+        "schema_version": 1,
+        "record_type": "passage",
+        "passage_id": "passage:v1:a0c05749f3f0762f095dbf38ddadc161425e3af7f8104584a70b161134b5bc82",
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "ordinal": 3,
+        "char_start": 219,
+        "char_end": 322,
+        "text": "Symbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+        "text_sha256": "083008e2d1d406e717a5e081e2ea8e6ee7c780c6b81e95b21270749e11e920f2",
+        "title": "Attention fixture",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false,
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "categories": [
+          "Machine learning"
+        ]
+      },
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "embedding_input": {
+        "schema_version": 1,
+        "role": "passage",
+        "text": "passage: Title: Attention fixture\nSection: Components > Symbols\nSymbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+        "content": "Symbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+        "title": "Attention fixture",
+        "section_path": [
+          "Components",
+          "Symbols"
+        ],
+        "metadata": "Title: Attention fixture\nSection: Components > Symbols\n",
+        "metadata_truncated": false,
+        "input_ids": [
+          101,
+          6019,
+          1024,
+          2516,
+          1024,
+          3086,
+          15083,
+          2930,
+          1024,
+          6177,
+          1028,
+          9255,
+          6454,
+          1024,
+          1053,
+          1064,
+          3574,
+          1024,
+          10861,
+          5134,
+          6454,
+          1024,
+          1047,
+          1064,
+          3574,
+          1024,
+          6309,
+          1063,
+          1063,
+          15083,
+          4609,
+          6342,
+          9397,
+          15613,
+          1064,
+          3602,
+          1027,
+          6025,
+          2005,
+          15727,
+          1065,
+          1065,
+          102
+        ],
+        "content_tokens": 30,
+        "metadata_tokens": 9,
+        "token_count": 43,
+        "special_tokens": 2,
+        "input_spec_id": "input-spec:v1:a2ba36b383db152b050e6f4212f7486b96417640e1bad749f9ebb56acab39fd7",
+        "policy_id": "input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+        "tokenizer_spec": {
+          "schema_version": 1,
+          "repository": "intfloat/e5-base-v2",
+          "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "model_max_length": 512
+        }
+      },
+      "block_fragments": [
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:a1a6facc49c39b45bf80f1f4b3c5b62030df55d06b046cd0979b290fc7745dae",
+          "span": {
+            "schema_version": 1,
+            "start": 219,
+            "end": 247,
+            "text": "Symbol: Q | Meaning: Queries"
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 270,
+              "end": 279,
+              "text": "! Symbol "
+            },
+            {
+              "schema_version": 1,
+              "start": 279,
+              "end": 290,
+              "text": "!! Meaning\n"
+            },
+            {
+              "schema_version": 1,
+              "start": 293,
+              "end": 297,
+              "text": "| Q "
+            },
+            {
+              "schema_version": 1,
+              "start": 297,
+              "end": 308,
+              "text": "|| Queries\n"
+            }
+          ]
+        },
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:ca3095d70b49b3192b3c09cdc37eb5ec099c6b7477b4765036f4cae2eaf34055",
+          "span": {
+            "schema_version": 1,
+            "start": 249,
+            "end": 274,
+            "text": "Symbol: K | Meaning: Keys"
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 270,
+              "end": 279,
+              "text": "! Symbol "
+            },
+            {
+              "schema_version": 1,
+              "start": 279,
+              "end": 290,
+              "text": "!! Meaning\n"
+            },
+            {
+              "schema_version": 1,
+              "start": 311,
+              "end": 315,
+              "text": "| K "
+            },
+            {
+              "schema_version": 1,
+              "start": 315,
+              "end": 323,
+              "text": "|| Keys\n"
+            }
+          ]
+        },
+        {
+          "schema_version": 1,
+          "block_id": "canonical-block:v1:e90f47981e346f220b0f6b26cd4d9f8ea2c5a0dd207db8c2136fa8a2b3f337cf",
+          "span": {
+            "schema_version": 1,
+            "start": 276,
+            "end": 322,
+            "text": "{{FixtureUnsupported|note=retained for audit}}"
+          },
+          "source_spans": [
+            {
+              "schema_version": 1,
+              "start": 325,
+              "end": 403,
+              "text": "\n{{FixtureUnsupported|note=retained for audit}}\n[[Category:Machine learning]]\n"
+            },
+            {
+              "schema_version": 1,
+              "start": 326,
+              "end": 372,
+              "text": "{{FixtureUnsupported|note=retained for audit}}"
+            },
+            {
+              "schema_version": 1,
+              "start": 373,
+              "end": 402,
+              "text": "[[Category:Machine learning]]"
+            }
+          ]
+        }
+      ],
+      "previous_passage_id": "passage:v1:fa934073e0f07b30323596e0d26f3769f7aa6d4f1487e7df130990755f0dfae2",
+      "next_passage_id": null,
+      "overlap_with_previous_tokens": 0,
+      "quality_flags": []
+    }
+  ]
+}

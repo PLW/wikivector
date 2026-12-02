@@ -22,4 +22,4 @@ uv pip compile pyproject.toml \
   --custom-compile-command 'bash scripts/lock.sh' \
   --output-file "$WV_LOCK_TEMP"
 mv -- "$WV_LOCK_TEMP" requirements.lock
-printf '%s\n' 'Review requirements.lock, rebuild the shared image, and run the Phase 0 checks.'
+printf '%s\n' 'Review requirements.lock, rebuild the shared image, and run the offline and cached-tokenizer checks.'

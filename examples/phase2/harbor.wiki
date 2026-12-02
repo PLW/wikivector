@@ -1,0 +1,7 @@
+'''Harbor''' shelters boats from rough water.
+
+== Facilities ==
+A quay is a landing place. Cafés may overlook the water.
+
+* A breakwater reduces waves.
+* A lighthouse marks the approach.

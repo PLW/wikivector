@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "attribution": {
+      "minLength": 1,
+      "title": "Attribution",
+      "type": "string"
+    },
+    "history_url": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "History Url"
+    },
+    "license": {
+      "minLength": 1,
+      "title": "License",
+      "type": "string"
+    },
+    "license_url": {
+      "minLength": 1,
+      "title": "License Url",
+      "type": "string"
+    },
+    "modifications": {
+      "default": "None: original decoded wikitext.",
+      "minLength": 1,
+      "title": "Modifications",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "attribution",
+    "license",
+    "license_url"
+  ],
+  "title": "SourceAttribution",
+  "type": "object"
+}

@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "record_type": "phase2_reviewed_expectations",
+  "note": "Hand-authored expectations reviewed against the two original synthetic wikitext files and the pinned E5 tokenizer. Regeneration never rewrites this file. These examples demonstrate provenance and input accounting, not semantic retrieval quality.",
+  "cases": [
+    {
+      "name": "attention",
+      "title": "Attention fixture",
+      "source_url": "https://example.invalid/wiki/attention?oldid=10",
+      "canonical_text": "Attention combines vectors with learned weights.\n\nDefinition\n\nA weight is a scalar. The score is \\(q^\\top k\\).\n\nComponents\n\n* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.\n\nSymbols\n\nSymbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+      "block_kinds": ["paragraph", "heading", "paragraph", "heading", "list-item", "list-item", "list-item", "heading", "table-row", "table-row", "paragraph"],
+      "section_paths": [[], ["Definition"], ["Components"], ["Components", "Symbols"]],
+      "reviewed_raw_spans": [
+        {"start": 0, "end": 54, "text": "'''Attention''' combines vectors with learned weights."},
+        {"start": 56, "end": 72, "text": "== Definition =="},
+        {"start": 108, "end": 129, "text": "<math>q^\\top k</math>"},
+        {"start": 270, "end": 279, "text": "! Symbol "},
+        {"start": 326, "end": 372, "text": "{{FixtureUnsupported|note=retained for audit}}"}
+      ],
+      "quality_flag_codes": ["unsupported-template"],
+      "passages": [
+        {
+          "text": "Attention combines vectors with learned weights.",
+          "metadata": "Title: Attention fixture\n",
+          "section_path": [],
+          "canonical_start": 0,
+          "canonical_end": 48,
+          "content_tokens": 7,
+          "metadata_tokens": 4,
+          "special_tokens": 2,
+          "full_input_tokens": 15
+        },
+        {
+          "text": "A weight is a scalar. The score is \\(q^\\top k\\).",
+          "metadata": "Title: Attention fixture\nSection: Definition\n",
+          "section_path": ["Definition"],
+          "canonical_start": 62,
+          "canonical_end": 110,
+          "content_tokens": 20,
+          "metadata_tokens": 7,
+          "special_tokens": 2,
+          "full_input_tokens": 31
+        },
+        {
+          "text": "* Queries describe requests.\n\n* Keys describe candidates.\n\n* Values contain content.",
+          "metadata": "Title: Attention fixture\nSection: Components\n",
+          "section_path": ["Components"],
+          "canonical_start": 124,
+          "canonical_end": 208,
+          "content_tokens": 16,
+          "metadata_tokens": 7,
+          "special_tokens": 2,
+          "full_input_tokens": 27
+        },
+        {
+          "text": "Symbol: Q | Meaning: Queries\n\nSymbol: K | Meaning: Keys\n\n{{FixtureUnsupported|note=retained for audit}}",
+          "metadata": "Title: Attention fixture\nSection: Components > Symbols\n",
+          "section_path": ["Components", "Symbols"],
+          "canonical_start": 219,
+          "canonical_end": 322,
+          "content_tokens": 30,
+          "metadata_tokens": 9,
+          "special_tokens": 2,
+          "full_input_tokens": 43
+        }
+      ]
+    },
+    {
+      "name": "harbor",
+      "title": "Harbor fixture",
+      "source_url": "https://example.invalid/wiki/harbor?oldid=20",
+      "canonical_text": "Harbor shelters boats from rough water.\n\nFacilities\n\nA quay is a landing place. Cafés may overlook the water.\n\n* A breakwater reduces waves.\n\n* A lighthouse marks the approach.",
+      "block_kinds": ["paragraph", "heading", "paragraph", "list-item", "list-item"],
+      "section_paths": [[], ["Facilities"]],
+      "reviewed_raw_spans": [
+        {"start": 0, "end": 45, "text": "'''Harbor''' shelters boats from rough water."},
+        {"start": 47, "end": 63, "text": "== Facilities =="},
+        {"start": 63, "end": 120, "text": "\nA quay is a landing place. Cafés may overlook the water."}
+      ],
+      "quality_flag_codes": [],
+      "passages": [
+        {
+          "text": "Harbor shelters boats from rough water.",
+          "metadata": "Title: Harbor fixture\n",
+          "section_path": [],
+          "canonical_start": 0,
+          "canonical_end": 39,
+          "content_tokens": 7,
+          "metadata_tokens": 4,
+          "special_tokens": 2,
+          "full_input_tokens": 15
+        },
+        {
+          "text": "A quay is a landing place. Cafés may overlook the water.\n\n* A breakwater reduces waves.\n\n* A lighthouse marks the approach.",
+          "metadata": "Title: Harbor fixture\nSection: Facilities\n",
+          "section_path": ["Facilities"],
+          "canonical_start": 53,
+          "canonical_end": 176,
+          "content_tokens": 27,
+          "metadata_tokens": 7,
+          "special_tokens": 2,
+          "full_input_tokens": 38
+        }
+      ]
+    }
+  ],
+  "query_text": "attention mechanisms",
+  "query_rendered_text": "query: attention mechanisms",
+  "query_input_ids": [101, 23032, 1024, 3086, 10595, 102],
+  "query_content_tokens": 2,
+  "query_special_tokens": 2
+}

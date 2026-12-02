@@ -1,4 +1,4 @@
-"""Small command line interface; later phases add explicit pipeline commands."""
+"""Explicit environment inspection and traceable passage construction."""
 
 from __future__ import annotations
 
@@ -79,11 +79,79 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument(
         "--output", type=Path, help="Also atomically save the JSON report at this path"
     )
+    passages = commands.add_parser(
+        "passages",
+        help="Build traceable passages from a pinned JSONL source using a cached tokenizer",
+    )
+    passages.add_argument("--source-root", type=Path, required=True)
+    passages.add_argument("--snapshot", type=Path, required=True, help="SourceSnapshot JSON record")
+    passages.add_argument(
+        "--output", type=Path, required=True, help="New directory; never overwritten"
+    )
+    passages.add_argument("--config", type=Path)
+    passages.add_argument("--cache-dir", type=Path, help="Override the configured tokenizer cache")
+    passages.add_argument("--input-policy", type=Path)
+    passages.add_argument("--chunking-policy", type=Path)
+    passages.add_argument("--parser-spec", type=Path)
+    passages.add_argument("--json", action="store_true", dest="as_json")
     return parser
+
+
+def _passages(arguments: argparse.Namespace) -> int:
+    # Keep parser/tokenizer/pipeline imports independent of basic CPU/GPU doctor.
+    from wikivector.config import load_record
+    from wikivector.contracts import ParserSpec, SourceSnapshot
+    from wikivector.embedding.input import EmbeddingInputBuilder, InputPolicy
+    from wikivector.embedding.tokenization import PinnedTokenizer
+    from wikivector.pipeline import build_passages
+    from wikivector.source.chunk import ChunkingPolicy
+
+    try:
+        config = load_config(arguments.config)
+        if config.model.revision is None:
+            raise ValueError("Pin model.revision before constructing passages")
+        cache = arguments.cache_dir or config.paths.cache_root / config.model.cache_subdir
+        tokenizer = PinnedTokenizer.from_cache(
+            cache, repository=config.model.repository, revision=config.model.revision
+        )
+        snapshot = load_record(arguments.snapshot, SourceSnapshot)
+        input_policy = (
+            load_record(arguments.input_policy, InputPolicy) if arguments.input_policy else None
+        )
+        chunking_policy = (
+            load_record(arguments.chunking_policy, ChunkingPolicy)
+            if arguments.chunking_policy
+            else None
+        )
+        parser_spec = (
+            load_record(arguments.parser_spec, ParserSpec) if arguments.parser_spec else None
+        )
+        receipt = build_passages(
+            source_root=arguments.source_root,
+            snapshot=snapshot,
+            builder=EmbeddingInputBuilder(tokenizer, input_policy),
+            output=arguments.output,
+            chunking_policy=chunking_policy,
+            parser_spec=parser_spec,
+        )
+    except (ConfigError, ValueError, OSError) as error:
+        print(f"Passage build failed: {error}", file=sys.stderr)
+        return 2
+    if arguments.as_json:
+        print(receipt.model_dump_json(indent=2))
+    else:
+        print(
+            f"Built {receipt.passages} passages from {receipt.documents} documents; "
+            f"covered {receipt.covered_blocks}/{receipt.eligible_blocks} eligible blocks."
+        )
+        print(f"Receipt: {arguments.output / 'run.json'}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
+    if arguments.command == "passages":
+        return _passages(arguments)
     device = cast(Device, arguments.device)
     try:
         config = load_config(arguments.config)

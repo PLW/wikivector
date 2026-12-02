@@ -1,11 +1,42 @@
-# WikiVector — Phases 0 and 1
+# WikiVector — Phases 0, 1 and 2
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
 configuration, infrastructure, fixtures, diagnostics and tests. Phase 1 adds
 strict v1 records, stable identities, query validation, shared metadata filters
-and source/encoder/artifact protocols. The parser, production encoder, selector,
-API and job workers belong to later phases.
+and source/encoder/artifact protocols. Phase 2 adds traceable wikitext parsing,
+tokenizer-aware passage construction, a verified JSONL source adapter, and an
+offline passage-build command. The production encoder, selector, vector store,
+API and full XML reader belong to later phases.
+
+## Phase 2 update: version 0.3.0
+
+Phase 2 is the third implementation milestone: **construct traceable passages**.
+Use the Git branch/PR for this change; the Phase 1 contracts remain readable and
+their golden schemas/examples are unchanged. See the [Phase 2 guide](docs/PHASE2.md)
+for the Git update sequence, output contracts, parsing policies and A10/H100 commands.
+
+```bash
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 tokenizer-fetch
+make WV_TARGET=a10 tokenizer-check
+make WV_TARGET=a10 passages-demo RUN_NAME=phase2-review1
+```
+
+The first check is offline and needs no tokenizer cache. `tokenizer-fetch` is a
+separate, explicit network operation for **five pinned tokenizer/config files**;
+it never requests model weights. `tokenizer-check` and `passages-demo` run inside
+the same packaged image with network disabled, without a GPU or services.
+
+Passage builds preserve source revisions, raw and canonical Unicode spans,
+section paths, complete input token counts, overlap and neighbor links. Default
+targets are 384 content tokens, up to 48 overlap tokens, and at most 96 metadata
+tokens; admission always rechecks the complete input against the 512-token
+capacity. Unsupported templates remain raw with explicit audit flags.
+
+[Phase 2 validation](docs/PHASE2_VALIDATION.md) distinguishes locally observed
+results from the Docker/A10/H100 checks that must run on the deployment host.
 
 ## Phase 1 update: version 0.2.0
 

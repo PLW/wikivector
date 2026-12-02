@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "algorithm": {
+      "const": "sentence-token-windows.v1",
+      "default": "sentence-token-windows.v1",
+      "title": "Algorithm",
+      "type": "string"
+    },
+    "overlap_tokens": {
+      "default": 48,
+      "minimum": 0,
+      "title": "Overlap Tokens",
+      "type": "integer"
+    },
+    "respect_section_boundaries": {
+      "const": true,
+      "default": true,
+      "title": "Respect Section Boundaries",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "target_tokens": {
+      "default": 384,
+      "exclusiveMinimum": 0,
+      "title": "Target Tokens",
+      "type": "integer"
+    }
+  },
+  "title": "ChunkingPolicy",
+  "type": "object"
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "implementation_version": "wikivector.input.v2",
+  "metadata_policy": "unicode-token-prefix.v1",
+  "query_prefix": "query: ",
+  "passage_prefix": "passage: ",
+  "include_title": true,
+  "include_section_path": true,
+  "title_label": "Title: ",
+  "section_label": "Section: ",
+  "section_separator": " > ",
+  "separator": "\n",
+  "metadata_max_tokens": 96,
+  "max_tokens": 512,
+  "truncation": "reject"
+}

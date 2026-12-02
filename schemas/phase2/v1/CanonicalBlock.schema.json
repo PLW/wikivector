@@ -1,0 +1,195 @@
+{
+  "$defs": {
+    "CanonicalSpan": {
+      "additionalProperties": false,
+      "description": "An exact slice of the canonical document, not a raw-source span.",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "CanonicalSpan",
+      "type": "object"
+    },
+    "SourceSpan": {
+      "additionalProperties": false,
+      "description": "An exact slice of the unmodified decoded wikitext source.",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "SourceSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "block_id": {
+      "minLength": 1,
+      "title": "Block Id",
+      "type": "string"
+    },
+    "eligible": {
+      "default": true,
+      "title": "Eligible",
+      "type": "boolean"
+    },
+    "exclusion_reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exclusion Reason"
+    },
+    "kind": {
+      "enum": [
+        "heading",
+        "paragraph",
+        "math",
+        "list-item",
+        "definition",
+        "table-row",
+        "raw"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "list_marker": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "List Marker"
+    },
+    "math_tex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Math Tex"
+    },
+    "ordinal": {
+      "minimum": 0,
+      "title": "Ordinal",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "section_id": {
+      "minLength": 1,
+      "title": "Section Id",
+      "type": "string"
+    },
+    "section_path": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Section Path",
+      "type": "array"
+    },
+    "source_spans": {
+      "items": {
+        "$ref": "#/$defs/SourceSpan"
+      },
+      "minItems": 1,
+      "title": "Source Spans",
+      "type": "array"
+    },
+    "span": {
+      "$ref": "#/$defs/CanonicalSpan"
+    },
+    "table_cells": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Table Cells",
+      "type": "array"
+    },
+    "table_headers": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Table Headers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "block_id",
+    "ordinal",
+    "kind",
+    "section_id",
+    "span",
+    "source_spans"
+  ],
+  "title": "CanonicalBlock",
+  "type": "object"
+}

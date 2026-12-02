@@ -60,4 +60,4 @@ def test_cli_version_does_not_load_configuration(capsys: pytest.CaptureFixture[s
     with pytest.raises(SystemExit) as exit_info:
         main(["--version"])
     assert exit_info.value.code == 0
-    assert capsys.readouterr().out.strip() == "wikivector 0.2.0"
+    assert capsys.readouterr().out.strip() == "wikivector 0.3.0"

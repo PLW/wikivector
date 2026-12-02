@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "record_type": "source_snapshot",
+  "snapshot_id": "snapshot:v1:60306c21966074c8d88ac251522927670dff22ee1a03e29d9e8c8ee9b00fc80f",
+  "wiki": "fixturewiki",
+  "name": "phase2-reviewed-synthetic-v1",
+  "dump": {
+    "schema_version": 1,
+    "path": "source.jsonl",
+    "sha256": "35e4db0399ecd5d89a428e0ff3ee623a0754974bd70f55a62d89d506adc7235c",
+    "size_bytes": 2401,
+    "media_type": "application/x-ndjson"
+  }
+}

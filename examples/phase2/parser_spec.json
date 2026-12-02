@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "implementation": "wikivector-mwparserfromhell",
+  "implementation_version": "phase2.v1",
+  "preserve_math": true,
+  "strip_templates": false,
+  "text_normalization": "unicode-nfc-lf"
+}

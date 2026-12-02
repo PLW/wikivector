@@ -1,0 +1,33 @@
+name: wikivector-cached-tokenizer
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tokenizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare temporary CPU storage
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase2"
+      - name: Build the shared CUDA-capable image
+        run: make dev-build
+      - name: Explicitly fetch pinned tokenizer assets without weights
+        run: make tokenizer-fetch
+      - name: Run actual-tokenizer integration with network disabled
+        run: make tokenizer-check
+      - name: Build passages from the attributed Wikipedia fixtures
+        run: make passages-demo RUN_NAME=ci-fixtures
+      - name: Preserve tokenizer and passage receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-tokenizer-reports
+          path: |
+            ${{ runner.temp }}/wikivector-phase2/reports/*.json
+            ${{ runner.temp }}/wikivector-phase2/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase2/artifacts/phase2/ci-fixtures/passages/run.json
+          if-no-files-found: ignore

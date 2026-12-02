@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "phase": 2,
+  "package_version": "0.3.0",
+  "validation_date": "2026-11-30",
+  "baseline": {
+    "repository": "PLW/wikivector",
+    "branch": "phase/01-contracts",
+    "commit": "807f3c49899bb676f3c9dc9d63c5be42e1c7ccb0"
+  },
+  "environment": {
+    "system": "Linux",
+    "architecture": "x86_64",
+    "python": "3.12.14",
+    "installation": "normal wheel; no PYTHONPATH override",
+    "distributions": {
+      "annotated-types": "0.8.0",
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "filelock": "4.3.2",
+      "fsspec": "2026.9.0",
+      "hatchling": "1.29.0",
+      "hf-xet": "1.8.0",
+      "huggingface_hub": "0.36.2",
+      "hypothesis": "6.170.24",
+      "idna": "3.20",
+      "iniconfig": "2.3.1",
+      "Jinja2": "3.1.6",
+      "librt": "0.17.0",
+      "MarkupSafe": "3.0.4",
+      "mpmath": "1.3.0",
+      "mwparserfromhell": "0.7.2",
+      "mypy": "1.20.2",
+      "mypy_extensions": "1.2.0",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "packaging": "26.4",
+      "pathspec": "1.1.1",
+      "pluggy": "1.7.0",
+      "psycopg": "3.3.9",
+      "psycopg-binary": "3.3.9",
+      "pydantic": "2.14.4",
+      "pydantic_core": "2.50.5",
+      "Pygments": "2.21.0",
+      "pytest": "9.2.0",
+      "pytest-socket": "0.7.0",
+      "PyYAML": "6.0.4",
+      "regex": "2026.11.25",
+      "requests": "2.34.2",
+      "ruff": "0.17.6",
+      "safetensors": "0.8.0",
+      "setuptools": "81.0.0",
+      "sortedcontainers": "2.4.0",
+      "sympy": "1.14.0",
+      "tokenizers": "0.22.2",
+      "tqdm": "4.70.1",
+      "transformers": "4.57.6",
+      "trove-classifiers": "2026.9.21.13",
+      "types-PyYAML": "6.0.12.20261122",
+      "typing-inspection": "0.4.5",
+      "typing_extensions": "4.16.0",
+      "urllib3": "2.8.0",
+      "uv": "0.13.9",
+      "wikivector": "0.3.0"
+    },
+    "cuda_packages_installed": false,
+    "docker_available": false,
+    "image_digest": null,
+    "driver": null
+  },
+  "checks": {
+    "installed_package_unit_tests": {
+      "status": "pass",
+      "passed": 512,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "strict_markers": true,
+      "sockets_disabled": true
+    },
+    "actual_tokenizer_integration": {
+      "status": "pass",
+      "passed": 14,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sockets_disabled": true,
+      "downloads_during_tests": false,
+      "weights_loaded": false
+    },
+    "ruff": {
+      "status": "pass",
+      "python_files": 54
+    },
+    "mypy": {
+      "status": "pass",
+      "checked_files": 19
+    },
+    "bash_syntax": {
+      "status": "pass",
+      "scripts": 14
+    },
+    "phase1_examples": {
+      "status": "pass",
+      "records": 25,
+      "schemas": 21,
+      "verified_artifacts": 9
+    },
+    "phase2_examples": {
+      "status": "pass",
+      "json_records": 18,
+      "schemas": 29,
+      "verified_artifacts": 18,
+      "documents": 2,
+      "passages": 6,
+      "covered_blocks": 12
+    },
+    "original_fixture_manifest": {
+      "status": "pass",
+      "files": 8,
+      "downloads": 0
+    },
+    "installed_dependency_compatibility": {
+      "status": "pass",
+      "distributions": 48
+    },
+    "cpu_doctor": {
+      "status": "warn",
+      "exit_code": 0,
+      "expected_warnings": [
+        "storage_durability",
+        "model_cache"
+      ],
+      "cuda": "skip",
+      "services": "skip"
+    },
+    "wikipedia_fixture_pipeline": {
+      "status": "pass",
+      "documents": 4,
+      "passages": 236,
+      "eligible_blocks": 644,
+      "covered_blocks": 644,
+      "maximum_input_tokens": 406,
+      "receipt": "phase2_fixture_run.json"
+    },
+    "docker_image_and_container_tests": {
+      "status": "not-run",
+      "reason": "Docker is not installed in the implementation environment"
+    },
+    "a10_h100_gpu_preflight": {
+      "status": "not-run",
+      "reason": "Requires the target host and its NVIDIA driver/container runtime"
+    }
+  },
+  "tokenizer": {
+    "schema_version": 1,
+    "repository": "intfloat/e5-base-v2",
+    "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "files": [
+      {
+        "schema_version": 1,
+        "path": "config.json",
+        "size_bytes": 650,
+        "sha256": "01cc39aa39538a8179aa131c8a16adc03b506c92009f091502e4eb0c702f5f78"
+      },
+      {
+        "schema_version": 1,
+        "path": "tokenizer.json",
+        "size_bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      {
+        "schema_version": 1,
+        "path": "tokenizer_config.json",
+        "size_bytes": 314,
+        "sha256": "ae83fa6ca0333117ff12606020af925d648667ef70d92ff7f27d781ba0ca4544"
+      },
+      {
+        "schema_version": 1,
+        "path": "special_tokens_map.json",
+        "size_bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "schema_version": 1,
+        "path": "vocab.txt",
+        "size_bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      }
+    ],
+    "usable_capacity": 512,
+    "weights_requested": false
+  },
+  "requirements_lock_sha256": "1b3aa91dbe9255bb1f09115e7661a19626d3d82c67df6890716d7f64ba8e6ca9",
+  "wheel_sha256": "656f9305a7177015a4b03770dbce71042ae6683bc4c61931520552208a3dab22",
+  "not_executed": [
+    "full Wikipedia XML ingestion",
+    "encoder inference",
+    "semantic retrieval evaluation",
+    "live PostgreSQL/Qdrant",
+    "external archive restore",
+    "fine-tuning"
+  ],
+  "validation_timezone": "America/Los_Angeles"
+}

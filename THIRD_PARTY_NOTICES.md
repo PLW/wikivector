@@ -4,6 +4,9 @@ Original project code is licensed under the MIT license in `LICENSE`.
 Original hand-authored fixture data is provided under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as recorded in
 `tests/fixtures/manifest.json`.
+The additional synthetic Phase 2 wikitext and review examples in
+`examples/phase2/` are project-authored MIT fixtures; their source JSONL records
+preserve that attribution explicitly.
 
 The four complete Wikipedia wikitext snapshots in `tests/fixtures/wikipedia/`
 are attributed to Wikipedia contributors and retain their

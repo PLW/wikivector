@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "Declared tokenizer identity and actual finite positional capacity.",
+  "properties": {
+    "model_max_length": {
+      "exclusiveMinimum": 0,
+      "maximum": 2147483647,
+      "title": "Model Max Length",
+      "type": "integer"
+    },
+    "repository": {
+      "minLength": 1,
+      "title": "Repository",
+      "type": "string"
+    },
+    "revision": {
+      "pattern": "^[0-9a-f]{40}$",
+      "title": "Revision",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "repository",
+    "revision",
+    "model_max_length"
+  ],
+  "title": "TokenizerSpec",
+  "type": "object"
+}

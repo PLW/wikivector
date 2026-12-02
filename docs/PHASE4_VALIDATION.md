@@ -80,6 +80,10 @@ A10/H100, executes the installed-package checks with networking disabled, runs
 the Phase 3 local interruption qualification and storage inventory, then executes
 the seven-case selection CLI twice with different batching and part sizes.
 
+The image gives Hypothesis an explicit writable `/tmp/hypothesis` cache, alongside
+the existing temporary Ruff/mypy/pytest caches. This resolves the first CI run's
+warning about the read-only `/app/.hypothesis` default without changing test logic.
+
 The workflow uploads `phase4-cpu-reports`, containing the image identity, resolved
 environment versions, test reports, storage reports, both selection reports and
 the synthetic selection artifacts. The observed run URL, conclusion and image

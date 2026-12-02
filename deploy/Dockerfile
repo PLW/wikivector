@@ -18,6 +18,7 @@ ENV PYTHONUNBUFFERED=1 \
     XDG_CACHE_HOME=/tmp/cache \
     RUFF_CACHE_DIR=/tmp/ruff \
     MYPY_CACHE_DIR=/tmp/mypy \
+    HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \
     WV_CONFIG=/app/configs/a10.yaml \
     WV_ARTIFACT_ROOT=/data/artifacts \
     WV_CACHE_ROOT=/data/cache \

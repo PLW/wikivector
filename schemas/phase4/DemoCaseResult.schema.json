@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "compared_pairs": {
+      "minimum": 0,
+      "title": "Compared Pairs",
+      "type": "integer"
+    },
+    "input_rows": {
+      "minimum": 0,
+      "title": "Input Rows",
+      "type": "integer"
+    },
+    "manifest": {
+      "$ref": "#/$defs/ArtifactRef"
+    },
+    "name": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_occurrences": {
+      "minimum": 0,
+      "title": "Selected Occurrences",
+      "type": "integer"
+    },
+    "selected_passages": {
+      "minimum": 0,
+      "title": "Selected Passages",
+      "type": "integer"
+    },
+    "selection_id": {
+      "minLength": 1,
+      "title": "Selection Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "input_rows",
+    "selected_passages",
+    "selected_occurrences",
+    "compared_pairs",
+    "selection_id",
+    "manifest"
+  ],
+  "title": "DemoCaseResult",
+  "type": "object"
+}

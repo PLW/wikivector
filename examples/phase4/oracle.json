@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "record_type": "selection_oracle",
+  "purpose": "synthetic arithmetic oracle; no semantic retrieval claim",
+  "dimension": 4,
+  "passages": [
+    {"name": "attention", "title": "Synthetic attention", "text": "Synthetic useful passage about attention: α and weighted values.", "category": "Machine learning", "vector": [1.0, 0.0, 0.0, 0.0]},
+    {"name": "language", "title": "Synthetic language models", "text": "Synthetic useful passage about language models.", "category": "Machine learning", "vector": [0.0, 1.0, 0.0, 0.0]},
+    {"name": "shared_boundary", "title": "Synthetic supporting mathematics", "text": "Synthetic supporting passage at both query boundaries.", "category": "Mathematics", "vector": [0.5, 0.5, 0.5, 0.5]},
+    {"name": "harbor", "title": "Synthetic harbor", "text": "Synthetic unrelated passage about a harbor and boats.", "category": "Harbors", "vector": [0.0, 0.0, 1.0, 0.0]},
+    {"name": "opposite", "title": "Synthetic opposite direction", "text": "Synthetic unrelated passage opposite the first query.", "category": "Unrelated", "vector": [-1.0, 0.0, 0.0, 0.0]},
+    {"name": "one_boundary", "title": "Synthetic linear algebra", "text": "Synthetic supporting passage at only the first boundary.", "category": "Mathematics", "vector": [0.5, -0.5, 0.5, 0.5]}
+  ],
+  "phrases": [
+    {"phrase_id": "q_attention", "text": "Synthetic attention arithmetic", "vector": [1.0, 0.0, 0.0, 0.0]},
+    {"phrase_id": "q_language", "text": "Synthetic language arithmetic", "vector": [0.0, 1.0, 0.0, 0.0]},
+    {"phrase_id": "q_opposite", "text": "Synthetic negative direction", "vector": [-1.0, 0.0, 0.0, 0.0]},
+    {"phrase_id": "q_empty", "text": "Synthetic empty result", "vector": [0.0, 0.0, 0.0, 1.0]},
+    {"phrase_id": "A", "text": "Higher score below its own threshold", "vector": [0.92, 0.39191836, 0.0, 0.0]},
+    {"phrase_id": "B", "text": "Lower score exceeding its own threshold", "vector": [0.87, 0.49305172, 0.0, 0.0]}
+  ],
+  "cases": [
+    {
+      "name": "inclusive_union",
+      "thresholds": [{"phrase_id": "q_attention", "threshold": 0.5}, {"phrase_id": "q_language", "threshold": 0.5}],
+      "expected": [
+        {"name": "attention", "matches": [{"phrase_id": "q_attention", "score": 1.0}], "best_phrase_id": "q_attention", "best_score": 1.0},
+        {"name": "language", "matches": [{"phrase_id": "q_language", "score": 1.0}], "best_phrase_id": "q_language", "best_score": 1.0},
+        {"name": "shared_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}, {"phrase_id": "q_language", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5},
+        {"name": "one_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5}
+      ]
+    },
+    {
+      "name": "different_thresholds",
+      "thresholds": [{"phrase_id": "q_attention", "threshold": 1.0}, {"phrase_id": "q_language", "threshold": 0.5}],
+      "expected": [
+        {"name": "attention", "matches": [{"phrase_id": "q_attention", "score": 1.0}], "best_phrase_id": "q_attention", "best_score": 1.0},
+        {"name": "language", "matches": [{"phrase_id": "q_language", "score": 1.0}], "best_phrase_id": "q_language", "best_score": 1.0},
+        {"name": "shared_boundary", "matches": [{"phrase_id": "q_language", "score": 0.5}], "best_phrase_id": "q_language", "best_score": 0.5}
+      ]
+    },
+    {
+      "name": "empty_result",
+      "thresholds": [{"phrase_id": "q_empty", "threshold": 1.0}],
+      "expected": []
+    },
+    {
+      "name": "all_match",
+      "thresholds": [{"phrase_id": "q_attention", "threshold": -1.0}],
+      "expected": [
+        {"name": "attention", "matches": [{"phrase_id": "q_attention", "score": 1.0}], "best_phrase_id": "q_attention", "best_score": 1.0},
+        {"name": "language", "matches": [{"phrase_id": "q_attention", "score": 0.0}], "best_phrase_id": "q_attention", "best_score": 0.0},
+        {"name": "shared_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5},
+        {"name": "harbor", "matches": [{"phrase_id": "q_attention", "score": 0.0}], "best_phrase_id": "q_attention", "best_score": 0.0},
+        {"name": "opposite", "matches": [{"phrase_id": "q_attention", "score": -1.0}], "best_phrase_id": "q_attention", "best_score": -1.0},
+        {"name": "one_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5}
+      ]
+    },
+    {
+      "name": "zero_boundary",
+      "thresholds": [{"phrase_id": "q_attention", "threshold": 0.0}],
+      "expected": [
+        {"name": "attention", "matches": [{"phrase_id": "q_attention", "score": 1.0}], "best_phrase_id": "q_attention", "best_score": 1.0},
+        {"name": "language", "matches": [{"phrase_id": "q_attention", "score": 0.0}], "best_phrase_id": "q_attention", "best_score": 0.0},
+        {"name": "shared_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5},
+        {"name": "harbor", "matches": [{"phrase_id": "q_attention", "score": 0.0}], "best_phrase_id": "q_attention", "best_score": 0.0},
+        {"name": "one_boundary", "matches": [{"phrase_id": "q_attention", "score": 0.5}], "best_phrase_id": "q_attention", "best_score": 0.5}
+      ]
+    },
+    {
+      "name": "negative_direction",
+      "thresholds": [{"phrase_id": "q_opposite", "threshold": 1.0}],
+      "expected": [
+        {"name": "opposite", "matches": [{"phrase_id": "q_opposite", "score": 1.0}], "best_phrase_id": "q_opposite", "best_score": 1.0}
+      ]
+    },
+    {
+      "name": "best_qualifying_regression",
+      "thresholds": [{"phrase_id": "A", "threshold": 0.95}, {"phrase_id": "B", "threshold": 0.85}],
+      "expected": [
+        {"name": "attention", "matches": [{"phrase_id": "B", "score": 0.8700000047683716}], "best_phrase_id": "B", "best_score": 0.8700000047683716}
+      ]
+    }
+  ]
+}

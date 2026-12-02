@@ -1,0 +1,69 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "completion": {
+      "const": "complete",
+      "default": "complete",
+      "title": "Completion",
+      "type": "string"
+    },
+    "export_id": {
+      "pattern": "^selection-export:v1:[0-9a-f]{64}$",
+      "title": "Export Id",
+      "type": "string"
+    },
+    "jsonl_parts": {
+      "minimum": 1,
+      "title": "Jsonl Parts",
+      "type": "integer"
+    },
+    "member_count": {
+      "minimum": 0,
+      "title": "Member Count",
+      "type": "integer"
+    },
+    "members_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Members Sha256",
+      "type": "string"
+    },
+    "occurrence_count": {
+      "minimum": 0,
+      "title": "Occurrence Count",
+      "type": "integer"
+    },
+    "parquet_parts": {
+      "minimum": 1,
+      "title": "Parquet Parts",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection_id": {
+      "pattern": "^selection-result:v1:[0-9a-f]{64}$",
+      "title": "Selection Id",
+      "type": "string"
+    },
+    "verified_artifacts": {
+      "minimum": 4,
+      "title": "Verified Artifacts",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "export_id",
+    "selection_id",
+    "member_count",
+    "occurrence_count",
+    "members_sha256",
+    "jsonl_parts",
+    "parquet_parts",
+    "verified_artifacts"
+  ],
+  "title": "ExportVerification",
+  "type": "object"
+}

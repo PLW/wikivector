@@ -73,7 +73,9 @@ def build_examples() -> dict[Path, bytes]:
         )
     with tempfile.TemporaryDirectory(prefix="wikivector-phase3-examples-") as temporary:
         root = Path(temporary)
-        run, vectors, ids, spec = prepare_oracle_inputs(REPO / "examples", root / "inputs")
+        run, vectors, ids, spec = prepare_oracle_inputs(
+            REPO / "examples", root / "inputs", receipt_package_version="0.4.0"
+        )
         store = FilesystemArtifactStore(root / "store")
         result = publish_passage_run(
             store,

@@ -1,0 +1,12 @@
+{
+  "completion": "complete",
+  "export_id": "selection-export:v1:fb5fc81de71a77228e2cd16e198c68fb5b1d15cba053f03a3269f7a15d488f03",
+  "jsonl_parts": 2,
+  "member_count": 4,
+  "members_sha256": "8176cbebd93c35d26b5f089bcac5ce22b6d84c6758d492c0ffafd600a967993d",
+  "occurrence_count": 4,
+  "parquet_parts": 2,
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:65ebb4477eb54c2db37d02cca23db206bf719287849ec36ada6d1c378ea25079",
+  "verified_artifacts": 6
+}

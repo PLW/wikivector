@@ -1,0 +1,503 @@
+{
+  "bindings": [
+    {
+      "documents": null,
+      "kind": "synthetic",
+      "release": null,
+      "row_count": 6,
+      "schema_version": 1,
+      "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+      "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62",
+      "traceable_passages": null
+    }
+  ],
+  "completeness": "exhaustive-for-inputs",
+  "coverage": {
+    "blocks": [
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 0,
+        "row_stop": 2,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 2,
+        "row_stop": 4,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 4,
+        "row_stop": 6,
+        "schema_version": 1
+      }
+    ],
+    "eligible_rows": 6,
+    "filtered_rows": 0,
+    "phrase_count": 1,
+    "schema_version": 1,
+    "total_rows": 6
+  },
+  "input_sha256": "6b72672a1fbc81065f912e25bbf9561ed9d2d5a5eb72a975f4fce9ce6d94d84a",
+  "members": [
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": 0.0,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": 0.0,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "b47dd18d97ab6326f6f202fef867a336eb91ed64ffcc71b195c2561584ce7be7",
+            "document_id": "document:v1:661a7792a077a901c78dcc78a1365a7865b134ac040c4357d7f986ab9e813b23",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 4,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:bee7a97a46e1d838798123066c7080063d453a7c579470367811cd6ca7ff8733",
+            "schema_version": 1,
+            "source_revision_id": 4004,
+            "source_url": "https://example.org/wiki/harbor?oldid=4004",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic harbor",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 3,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:c7dec147d3870435ded616e7001a2a80659d2d033051c5fbc27fcb520fddef01",
+        "categories": [
+          "Harbors"
+        ],
+        "char_end": 53,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:661a7792a077a901c78dcc78a1365a7865b134ac040c4357d7f986ab9e813b23",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:1f7495ec74e065c5681b14a433c5d60cd879eed2ac5d58a8faa3f0864f3b49a7",
+        "record_type": "passage",
+        "revision_id": "revision:v1:bee7a97a46e1d838798123066c7080063d453a7c579470367811cd6ca7ff8733",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic unrelated passage about a harbor and boats.",
+        "text_sha256": "b47dd18d97ab6326f6f202fef867a336eb91ed64ffcc71b195c2561584ce7be7",
+        "title": "Synthetic harbor"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": 0.5,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": 0.5,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "5310af5cd07db5597ced4d4fb0630939053d6aad041ccffa213b1a7f06dffccd",
+            "document_id": "document:v1:983db78e3336b4152efd0146d553493283164575eda8d1f193bf94f88d550de5",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 6,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:15548d2d8788d9e60cbb26b67344fb32f1a33879a86210fa5706bc326c5b15c3",
+            "schema_version": 1,
+            "source_revision_id": 4006,
+            "source_url": "https://example.org/wiki/one_boundary?oldid=4006",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic linear algebra",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 5,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:0e06ea21db9d044fba12e1b64e665239027978ca9a5449e040a7d2ac8c04a04e",
+        "categories": [
+          "Mathematics"
+        ],
+        "char_end": 56,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:983db78e3336b4152efd0146d553493283164575eda8d1f193bf94f88d550de5",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:36e02c5d8ba261f5c1e6205ec1d6579e5d302722da36652958081ae6eb4671e2",
+        "record_type": "passage",
+        "revision_id": "revision:v1:15548d2d8788d9e60cbb26b67344fb32f1a33879a86210fa5706bc326c5b15c3",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic supporting passage at only the first boundary.",
+        "text_sha256": "5310af5cd07db5597ced4d4fb0630939053d6aad041ccffa213b1a7f06dffccd",
+        "title": "Synthetic linear algebra"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": -1.0,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": -1.0,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "73fbd0cbfbc62e366875be98bf6f242ebf7526dbde86cd7ff2f8e75fe157d219",
+            "document_id": "document:v1:8b23e60b853a41e65b04abb9abbd48e1b23d808ed866a800f0d22fda04300e99",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 5,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:b61980b377171c5f03e9f8bed02f68aba3b1484455e36c6927bdb57462b18310",
+            "schema_version": 1,
+            "source_revision_id": 4005,
+            "source_url": "https://example.org/wiki/opposite?oldid=4005",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic opposite direction",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 4,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:16433a3bebfb134bab222cf75fde53d2cef2f57832551d0ddde8afc9465171fc",
+        "categories": [
+          "Unrelated"
+        ],
+        "char_end": 53,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:8b23e60b853a41e65b04abb9abbd48e1b23d808ed866a800f0d22fda04300e99",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:3a180bd640f584ac122fdb518e5b42248d46cd0cc9a16cbf19af04a0025e59a0",
+        "record_type": "passage",
+        "revision_id": "revision:v1:b61980b377171c5f03e9f8bed02f68aba3b1484455e36c6927bdb57462b18310",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic unrelated passage opposite the first query.",
+        "text_sha256": "73fbd0cbfbc62e366875be98bf6f242ebf7526dbde86cd7ff2f8e75fe157d219",
+        "title": "Synthetic opposite direction"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": 1.0,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": 1.0,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "18f8de2ac3ae18cff341d7dc37368ab144734988b227927adc511d956b990368",
+            "document_id": "document:v1:825ece3935fef7fc2060bf020e8c10e9403e86e8818caefb381b699dab411be0",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 1,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:4b46171bd5d44904cebb51d61d4763a15c2067a949912edb867430edc8933456",
+            "schema_version": 1,
+            "source_revision_id": 4001,
+            "source_url": "https://example.org/wiki/attention?oldid=4001",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic attention",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 0,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:a0e9d3cf4808b0bd3507b89c8e5645db2b58e68ced01138e744bf53465472658",
+        "categories": [
+          "Machine learning"
+        ],
+        "char_end": 64,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:825ece3935fef7fc2060bf020e8c10e9403e86e8818caefb381b699dab411be0",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:598ad4b25ac0f8276bd3780894c45dd84156e622380d1cdff041cca30025b9d5",
+        "record_type": "passage",
+        "revision_id": "revision:v1:4b46171bd5d44904cebb51d61d4763a15c2067a949912edb867430edc8933456",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic useful passage about attention: α and weighted values.",
+        "text_sha256": "18f8de2ac3ae18cff341d7dc37368ab144734988b227927adc511d956b990368",
+        "title": "Synthetic attention"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": 0.5,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": 0.5,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "74b5ee3c4a4e2bb8cbec790d6304752286b7b4e1bbda40d21083fd69a2e7c289",
+            "document_id": "document:v1:cf805256c6bdde77890a7616de77b3e721c4422205288bd9c2834385f6548d10",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 3,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:90d5c27a73b476c9e76b5f5c5b3f2e5d2d90092aacee722bc69e9915b8d7f056",
+            "schema_version": 1,
+            "source_revision_id": 4003,
+            "source_url": "https://example.org/wiki/shared_boundary?oldid=4003",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic supporting mathematics",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 2,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:d28ee4a8438a33bd1606d95d9486ea03d7133df8bf7acd342255942a14f87f48",
+        "categories": [
+          "Mathematics"
+        ],
+        "char_end": 54,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:cf805256c6bdde77890a7616de77b3e721c4422205288bd9c2834385f6548d10",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:66d9b3acb78e1246d1277520a62ae6e722ab9915376c214e4920b1235b5e997e",
+        "record_type": "passage",
+        "revision_id": "revision:v1:90d5c27a73b476c9e76b5f5c5b3f2e5d2d90092aacee722bc69e9915b8d7f056",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic supporting passage at both query boundaries.",
+        "text_sha256": "74b5ee3c4a4e2bb8cbec790d6304752286b7b4e1bbda40d21083fd69a2e7c289",
+        "title": "Synthetic supporting mathematics"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "q_attention",
+      "best_score": 0.0,
+      "matches": [
+        {
+          "phrase_id": "q_attention",
+          "schema_version": 1,
+          "score": 0.0,
+          "threshold": -1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "2a924885d4582853a6033eb02f6d5cb268b05ff2fdbdafb9362ee29a966550b6",
+            "document_id": "document:v1:972f5fb551286a3eb137c062324d4f58d5af36cd64fa4866cc21a8534b48545b",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 2,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:235a90a1aa49f8e8a9937c36dd4caba74d56edad9c5033fb7d6c32efafb05f35",
+            "schema_version": 1,
+            "source_revision_id": 4002,
+            "source_url": "https://example.org/wiki/language?oldid=4002",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic language models",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 1,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:963f7e7c3b845f3f4abff68edbf2adfad6fa91c4169c6ccbd0ffd65ea5bd5cd5",
+        "categories": [
+          "Machine learning"
+        ],
+        "char_end": 47,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:972f5fb551286a3eb137c062324d4f58d5af36cd64fa4866cc21a8534b48545b",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:91c6a5b70b27c28f20b12c7443193227e94b6b38e1aea699ef285d6b49101347",
+        "record_type": "passage",
+        "revision_id": "revision:v1:235a90a1aa49f8e8a9937c36dd4caba74d56edad9c5033fb7d6c32efafb05f35",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic useful passage about language models.",
+        "text_sha256": "2a924885d4582853a6033eb02f6d5cb268b05ff2fdbdafb9362ee29a966550b6",
+        "title": "Synthetic language models"
+      },
+      "schema_version": 1
+    }
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "query": {
+    "query": {
+      "combination": "any",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 4,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.handwritten.selection-oracle.v1",
+        "input": {
+          "implementation_version": "1",
+          "include_section_path": false,
+          "include_title": false,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "right"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/selection-oracle",
+        "model_revision": "4444444444444444444444444444444444444444",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "wikivector/selection-oracle",
+        "tokenizer_revision": "4444444444444444444444444444444444444444",
+        "vector_dtype": "float32"
+      },
+      "filters": {
+        "all": [],
+        "schema_version": 1
+      },
+      "phrases": [
+        {
+          "phrase_id": "q_attention",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Synthetic attention arithmetic",
+          "threshold": -1.0
+        }
+      ],
+      "query_id": "phase4-all_match",
+      "record_type": "query_spec",
+      "schema_version": 1,
+      "score_comparison": "gte"
+    },
+    "record_type": "resolved_query",
+    "resolved_thresholds": [
+      {
+        "phrase_id": "q_attention",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": -1.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "selection_result",
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:bcec69877cd0c680809d7267d5c59311914da14856bdb0cd3b86d17656cd4126",
+  "selection_mode": "exact"
+}

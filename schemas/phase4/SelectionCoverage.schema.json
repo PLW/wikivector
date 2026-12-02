@@ -1,0 +1,132 @@
+{
+  "$defs": {
+    "BatchCoverage": {
+      "additionalProperties": false,
+      "description": "One fully processed phrase interval within one passage block.",
+      "properties": {
+        "compared_rows": {
+          "minimum": 0,
+          "title": "Compared Rows",
+          "type": "integer"
+        },
+        "phrase_start": {
+          "minimum": 0,
+          "title": "Phrase Start",
+          "type": "integer"
+        },
+        "phrase_stop": {
+          "exclusiveMinimum": 0,
+          "title": "Phrase Stop",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "phrase_start",
+        "phrase_stop",
+        "compared_rows"
+      ],
+      "title": "BatchCoverage",
+      "type": "object"
+    },
+    "BlockCoverage": {
+      "additionalProperties": false,
+      "description": "Input row positions, including explicitly accounted filter exclusions.",
+      "properties": {
+        "batches": {
+          "items": {
+            "$ref": "#/$defs/BatchCoverage"
+          },
+          "minItems": 1,
+          "title": "Batches",
+          "type": "array"
+        },
+        "eligible_rows": {
+          "minimum": 0,
+          "title": "Eligible Rows",
+          "type": "integer"
+        },
+        "filtered_rows": {
+          "minimum": 0,
+          "title": "Filtered Rows",
+          "type": "integer"
+        },
+        "row_start": {
+          "minimum": 0,
+          "title": "Row Start",
+          "type": "integer"
+        },
+        "row_stop": {
+          "exclusiveMinimum": 0,
+          "title": "Row Stop",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "row_start",
+        "row_stop",
+        "eligible_rows",
+        "filtered_rows",
+        "batches"
+      ],
+      "title": "BlockCoverage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/BlockCoverage"
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "eligible_rows": {
+      "minimum": 0,
+      "title": "Eligible Rows",
+      "type": "integer"
+    },
+    "filtered_rows": {
+      "minimum": 0,
+      "title": "Filtered Rows",
+      "type": "integer"
+    },
+    "phrase_count": {
+      "minimum": 1,
+      "title": "Phrase Count",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "total_rows": {
+      "minimum": 0,
+      "title": "Total Rows",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total_rows",
+    "eligible_rows",
+    "filtered_rows",
+    "phrase_count",
+    "blocks"
+  ],
+  "title": "SelectionCoverage",
+  "type": "object"
+}

@@ -35,9 +35,13 @@ class StorageOracle(Record):
 
 
 def prepare_oracle_inputs(
-    examples_root: Path, directory: Path
+    examples_root: Path, directory: Path, *, receipt_package_version: str | None = None
 ) -> tuple[Path, Path, Path, EmbeddingSpec]:
-    """Materialize the reviewed six-row oracle as a complete Phase 2 run."""
+    """Materialize the reviewed six-row oracle as a complete Phase 2 run.
+
+    The historical golden-example gate pins its original receipt version.
+    Normal demo/publication calls record the current installed package version.
+    """
     oracle = load_record(examples_root / "phase3" / "storage_oracle.json", StorageOracle)
     if oracle.embedding.encoder_kind != "test-fake" or oracle.embedding.dimension != 3:
         raise ValueError("storage oracle must use its declared three-dimensional test space")
@@ -83,7 +87,7 @@ def prepare_oracle_inputs(
     blocks = tuple(block for chunk in chunks for block in chunk.parsed_document.blocks)
     first = chunks[0]
     receipt = PassageBuildReceipt(
-        package_version=__version__,
+        package_version=__version__ if receipt_package_version is None else receipt_package_version,
         source_snapshot=snapshot,
         parser_spec=first.parsed_document.parser_spec,
         input_policy=first.input_policy,

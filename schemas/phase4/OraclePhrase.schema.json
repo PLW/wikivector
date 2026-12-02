@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "phrase_id": {
+      "minLength": 1,
+      "title": "Phrase Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "vector": {
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "title": "Vector",
+      "type": "array"
+    }
+  },
+  "required": [
+    "phrase_id",
+    "text",
+    "vector"
+  ],
+  "title": "OraclePhrase",
+  "type": "object"
+}

@@ -1,0 +1,64 @@
+{
+  "artifact": {
+    "media_type": "application/json",
+    "path": "manifests/9e7a87c81fcfd1ff516dd4f18b01e719f5360d23eb29a845fc35774369dbe1aa.json",
+    "schema_version": 1,
+    "sha256": "3f238fd3eef784f0a90fcd0c4e39e6cab3c2a6b62ac22000a6ea95c0a53c2622",
+    "size_bytes": 1623
+  },
+  "manifest": {
+    "completion": "complete",
+    "export_id": "selection-export:v1:9e7a87c81fcfd1ff516dd4f18b01e719f5360d23eb29a845fc35774369dbe1aa",
+    "member_count": 0,
+    "members_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "occurrence_count": 0,
+    "part_rows": 2,
+    "parts": [
+      {
+        "artifact": {
+          "media_type": "application/x-ndjson",
+          "path": "objects/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "schema_version": 1,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size_bytes": 0
+        },
+        "first_passage_id": null,
+        "format": "jsonl",
+        "last_passage_id": null,
+        "members_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "part_index": 0,
+        "row_count": 0,
+        "row_start": 0,
+        "schema_version": 1
+      },
+      {
+        "artifact": {
+          "media_type": "application/vnd.apache.parquet",
+          "path": "objects/sha256/3e/3ec8f018a7e6910b4cb28dec4aa9c27f1082445b2d6ca638851af52730fb6f98",
+          "schema_version": 1,
+          "sha256": "3ec8f018a7e6910b4cb28dec4aa9c27f1082445b2d6ca638851af52730fb6f98",
+          "size_bytes": 3138
+        },
+        "first_passage_id": null,
+        "format": "parquet",
+        "last_passage_id": null,
+        "members_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "part_index": 0,
+        "row_count": 0,
+        "row_start": 0,
+        "schema_version": 1
+      }
+    ],
+    "record_type": "selection_export_manifest",
+    "result": {
+      "media_type": "application/json",
+      "path": "objects/sha256/c5/c5072dd7c71cd1197a66ef39869ec86bc7b4c5421bd854005f72431d88c344d4",
+      "schema_version": 1,
+      "sha256": "c5072dd7c71cd1197a66ef39869ec86bc7b4c5421bd854005f72431d88c344d4",
+      "size_bytes": 2476
+    },
+    "schema_version": 1,
+    "selection_id": "selection-result:v1:e86da856baa69a469d07e483a062e037dcae33bbfabadae1d6851fc4fead2301"
+  },
+  "schema_version": 1
+}

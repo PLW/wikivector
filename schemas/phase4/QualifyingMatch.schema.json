@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "phrase_id": {
+      "minLength": 1,
+      "title": "Phrase Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "score": {
+      "ge": -1.0,
+      "le": 1.0,
+      "title": "Score",
+      "type": "number"
+    },
+    "threshold": {
+      "ge": -1.0,
+      "le": 1.0,
+      "title": "Threshold",
+      "type": "number"
+    }
+  },
+  "required": [
+    "phrase_id",
+    "score",
+    "threshold"
+  ],
+  "title": "QualifyingMatch",
+  "type": "object"
+}

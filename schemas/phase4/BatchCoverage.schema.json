@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "One fully processed phrase interval within one passage block.",
+  "properties": {
+    "compared_rows": {
+      "minimum": 0,
+      "title": "Compared Rows",
+      "type": "integer"
+    },
+    "phrase_start": {
+      "minimum": 0,
+      "title": "Phrase Start",
+      "type": "integer"
+    },
+    "phrase_stop": {
+      "exclusiveMinimum": 0,
+      "title": "Phrase Stop",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "phrase_start",
+    "phrase_stop",
+    "compared_rows"
+  ],
+  "title": "BatchCoverage",
+  "type": "object"
+}

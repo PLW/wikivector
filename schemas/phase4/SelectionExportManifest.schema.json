@@ -1,0 +1,202 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ExportFormat": {
+      "enum": [
+        "jsonl",
+        "parquet"
+      ],
+      "type": "string"
+    },
+    "ExportPart": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "first_passage_id": {
+          "anyOf": [
+            {
+              "pattern": "^passage:v1:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Passage Id"
+        },
+        "format": {
+          "$ref": "#/$defs/ExportFormat"
+        },
+        "last_passage_id": {
+          "anyOf": [
+            {
+              "pattern": "^passage:v1:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Passage Id"
+        },
+        "members_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Members Sha256",
+          "type": "string"
+        },
+        "part_index": {
+          "minimum": 0,
+          "title": "Part Index",
+          "type": "integer"
+        },
+        "row_count": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Row Count",
+          "type": "integer"
+        },
+        "row_start": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Row Start",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "format",
+        "part_index",
+        "row_start",
+        "row_count",
+        "first_passage_id",
+        "last_passage_id",
+        "members_sha256",
+        "artifact"
+      ],
+      "title": "ExportPart",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "completion": {
+      "const": "complete",
+      "default": "complete",
+      "title": "Completion",
+      "type": "string"
+    },
+    "export_id": {
+      "pattern": "^selection-export:v1:[0-9a-f]{64}$",
+      "title": "Export Id",
+      "type": "string"
+    },
+    "member_count": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Member Count",
+      "type": "integer"
+    },
+    "members_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Members Sha256",
+      "type": "string"
+    },
+    "occurrence_count": {
+      "minimum": 0,
+      "title": "Occurrence Count",
+      "type": "integer"
+    },
+    "part_rows": {
+      "maximum": 9223372036854775807,
+      "minimum": 1,
+      "title": "Part Rows",
+      "type": "integer"
+    },
+    "parts": {
+      "items": {
+        "$ref": "#/$defs/ExportPart"
+      },
+      "minItems": 2,
+      "title": "Parts",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "selection_export_manifest",
+      "default": "selection_export_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "result": {
+      "$ref": "#/$defs/ArtifactRef"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection_id": {
+      "pattern": "^selection-result:v1:[0-9a-f]{64}$",
+      "title": "Selection Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "export_id",
+    "selection_id",
+    "result",
+    "member_count",
+    "occurrence_count",
+    "members_sha256",
+    "part_rows",
+    "parts"
+  ],
+  "title": "SelectionExportManifest",
+  "type": "object"
+}

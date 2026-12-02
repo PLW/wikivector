@@ -132,6 +132,47 @@ def build_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Exercise a local filesystem; does not qualify a Lambda network mount",
             )
+    selection = commands.add_parser(
+        "selection", help="Select the exhaustive topical union from precomputed vectors"
+    )
+    selection_operations = selection.add_subparsers(dest="selection_command", required=True)
+    for name, help_text in (
+        ("run", "Select a bounded synthetic-vector dataset and publish both export formats"),
+        ("demo", "Verify and export the hand-reviewed synthetic selection oracle"),
+        ("release", "Select from verified Phase 3 releases with precomputed query vectors"),
+        ("verify", "Verify a complete standalone selection export"),
+        ("page", "Read an ordered page after verifying the complete selection export"),
+    ):
+        command = selection_operations.add_parser(name, help=help_text)
+        command.add_argument(
+            "--output", type=Path, required=True, help="Standalone selection export store directory"
+        )
+        command.add_argument("--json", action="store_true", dest="as_json")
+        command.add_argument("--report", type=Path, help="Save a report outside immutable stores")
+        if name in {"run", "demo", "release"}:
+            command.add_argument("--passage-block-size", type=int, default=256)
+            command.add_argument("--phrase-batch-size", type=int, default=32)
+            command.add_argument("--part-rows", type=int, default=1000)
+        if name in {"run", "release"}:
+            command.add_argument("--max-rows", type=int, default=1_000_000)
+        if name == "run":
+            command.add_argument("--input", type=Path, required=True, help="SelectionDataset JSON")
+            command.add_argument("--engine", choices=("reference", "blocked"), default="blocked")
+        elif name == "demo":
+            command.add_argument("--oracle", type=Path, default=Path("examples/phase4/oracle.json"))
+        elif name == "release":
+            command.add_argument("--store-root", type=Path, required=True)
+            command.add_argument("--release-key", action="append", required=True)
+            command.add_argument("--query", type=Path, required=True, help="QuerySpec JSON")
+            command.add_argument("--query-vectors", type=Path, required=True, help="Float32 NPY")
+            command.add_argument("--query-vector-ids", type=Path, required=True)
+            command.add_argument("--threshold-policy", type=Path, action="append", default=[])
+        else:
+            command.add_argument("--manifest-key", required=True, help="manifests/<hash>.json key")
+            if name == "page":
+                command.add_argument("--cursor", type=Path, help="SelectionCursor JSON")
+                command.add_argument("--limit", type=int, default=100)
+                command.add_argument("--format", choices=("jsonl", "parquet"), default="jsonl")
     return parser
 
 
@@ -300,6 +341,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _passages(arguments)
     if arguments.command == "storage":
         return _storage(arguments)
+    if arguments.command == "selection":
+        from wikivector.selection.cli import run_selection
+
+        return run_selection(arguments)
     device = cast(Device, arguments.device)
     try:
         config = load_config(arguments.config)

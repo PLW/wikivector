@@ -1,0 +1,255 @@
+{
+  "batch_invariant_selection_ids": true,
+  "installed_cli": true,
+  "runs": [
+    {
+      "cases": [
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/fb5fc81de71a77228e2cd16e198c68fb5b1d15cba053f03a3269f7a15d488f03.json",
+            "schema_version": 1,
+            "sha256": "49399076c14a0bd6f4e8157dd9d6317c882b24925f56918949694fd192bca4f3",
+            "size_bytes": 3157
+          },
+          "name": "inclusive_union",
+          "schema_version": 1,
+          "selected_occurrences": 4,
+          "selected_passages": 4,
+          "selection_id": "selection-result:v1:65ebb4477eb54c2db37d02cca23db206bf719287849ec36ada6d1c378ea25079"
+        },
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/1f7850708860356c1ff3a0f7289af41cf1efb9573751f827a054725a6fa4017e.json",
+            "schema_version": 1,
+            "sha256": "0e5d50b35de8a7d53895baf938680b6a1e41071a463cd96109c262b1c4a2861a",
+            "size_bytes": 3156
+          },
+          "name": "different_thresholds",
+          "schema_version": 1,
+          "selected_occurrences": 3,
+          "selected_passages": 3,
+          "selection_id": "selection-result:v1:75e3206cb73dcde92aa140004f7c85ecaa01c94e79fc83efd5ba89d0271f4016"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/9e7a87c81fcfd1ff516dd4f18b01e719f5360d23eb29a845fc35774369dbe1aa.json",
+            "schema_version": 1,
+            "sha256": "3f238fd3eef784f0a90fcd0c4e39e6cab3c2a6b62ac22000a6ea95c0a53c2622",
+            "size_bytes": 1623
+          },
+          "name": "empty_result",
+          "schema_version": 1,
+          "selected_occurrences": 0,
+          "selected_passages": 0,
+          "selection_id": "selection-result:v1:e86da856baa69a469d07e483a062e037dcae33bbfabadae1d6851fc4fead2301"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/7231202e7394ded2f77d41a85525f259b3e6f68481afee4e21e207d4d73e5ae4.json",
+            "schema_version": 1,
+            "sha256": "6e724decfa51a4a63dda4542b31dc82731ef093e1f2ae7e03536e0ad23872ed9",
+            "size_bytes": 4394
+          },
+          "name": "all_match",
+          "schema_version": 1,
+          "selected_occurrences": 6,
+          "selected_passages": 6,
+          "selection_id": "selection-result:v1:bcec69877cd0c680809d7267d5c59311914da14856bdb0cd3b86d17656cd4126"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/2e4ba3d8df8994aa41eccba76e7152bf887e06e03c5372ead85911ba408cfe36.json",
+            "schema_version": 1,
+            "sha256": "33a6d3cdfd9b7c085db72f813b5d012ddca9e1398ce3abc6d8b217cd81f8d3fb",
+            "size_bytes": 4394
+          },
+          "name": "zero_boundary",
+          "schema_version": 1,
+          "selected_occurrences": 5,
+          "selected_passages": 5,
+          "selection_id": "selection-result:v1:7c011c55a4bc5f3f59526adef08e79625e1d513fa582a2c6a420a8daa629ab67"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/e91e16e9d40e821ccaf6b3c065ac5b8f1f84c4c6f3a7714739f24764476b7721.json",
+            "schema_version": 1,
+            "sha256": "6d702887aa519ee45b4ba2a4b30ef29f44d73193b15b0ac81411ca277a49e506",
+            "size_bytes": 1919
+          },
+          "name": "negative_direction",
+          "schema_version": 1,
+          "selected_occurrences": 1,
+          "selected_passages": 1,
+          "selection_id": "selection-result:v1:c20a315eb2ae904f9a012a9b0ba0ed62462ae73eeae5e810933980f29b12dab1"
+        },
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/bae29248cdffe8c048eca77bcaf0b954e1f7add3541c87e23ab52588ab13610f.json",
+            "schema_version": 1,
+            "sha256": "9984edaab6dfacfcfa31e89a2ef11e74534da16b76fcb41f2dc95df1e9e277f1",
+            "size_bytes": 1919
+          },
+          "name": "best_qualifying_regression",
+          "schema_version": 1,
+          "selected_occurrences": 1,
+          "selected_passages": 1,
+          "selection_id": "selection-result:v1:a544f3a90e12cb00bab95a50d1ebfa31d3ddb02044fa2b5c9f7334a961d271f5"
+        }
+      ],
+      "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+      "part_rows": 2,
+      "passage_block_size": 2,
+      "passed": true,
+      "phrase_batch_size": 1,
+      "purpose": "synthetic arithmetic oracle; no semantic retrieval claim",
+      "record_type": "selection_demo_report",
+      "schema_version": 1
+    },
+    {
+      "cases": [
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/fb595a99da3fe8eb10ef9d892ca5a17fdfd2af31cf9a7264900e017d45676deb.json",
+            "schema_version": 1,
+            "sha256": "0c988f059947771e137b57ff9bc396d9d4f238d0fba6f07af49de9950a097ffc",
+            "size_bytes": 3157
+          },
+          "name": "inclusive_union",
+          "schema_version": 1,
+          "selected_occurrences": 4,
+          "selected_passages": 4,
+          "selection_id": "selection-result:v1:65ebb4477eb54c2db37d02cca23db206bf719287849ec36ada6d1c378ea25079"
+        },
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/e3b4f3c235df6a405c98f9227ecc3539dc247fa91f755a86ff69a74a6d768fcc.json",
+            "schema_version": 1,
+            "sha256": "c85753c83c91b50308477ac47c9aa7d7dc4972b412e851f9f7e253cdb6c8d789",
+            "size_bytes": 1919
+          },
+          "name": "different_thresholds",
+          "schema_version": 1,
+          "selected_occurrences": 3,
+          "selected_passages": 3,
+          "selection_id": "selection-result:v1:75e3206cb73dcde92aa140004f7c85ecaa01c94e79fc83efd5ba89d0271f4016"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/9c1970646017968b9b6b346a0d6e69a83546b5047212757b9b7d0c15d66dc9df.json",
+            "schema_version": 1,
+            "sha256": "ce50cc1c10aa863c366d127b3f724f207a2b2ffeda03e6f7a9df50920bd78a1a",
+            "size_bytes": 1623
+          },
+          "name": "empty_result",
+          "schema_version": 1,
+          "selected_occurrences": 0,
+          "selected_passages": 0,
+          "selection_id": "selection-result:v1:e86da856baa69a469d07e483a062e037dcae33bbfabadae1d6851fc4fead2301"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/0be98a673a1a4cd7a26fd0e929b5f8e0e06b4a82fa47cbbbb12844869024598c.json",
+            "schema_version": 1,
+            "sha256": "7d54e47c53cccfc65bad921e236aa00fbbc894501bde558d62f3332385937448",
+            "size_bytes": 3157
+          },
+          "name": "all_match",
+          "schema_version": 1,
+          "selected_occurrences": 6,
+          "selected_passages": 6,
+          "selection_id": "selection-result:v1:bcec69877cd0c680809d7267d5c59311914da14856bdb0cd3b86d17656cd4126"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/c42d042e6a2cb53e5d64493cfd813109f7da5c212a6dcda57e97546deecd447d.json",
+            "schema_version": 1,
+            "sha256": "7ca3aee9a3a96d4a6f545a19e9161a206ef1125fb36a8a08aef3bea3bac08396",
+            "size_bytes": 3157
+          },
+          "name": "zero_boundary",
+          "schema_version": 1,
+          "selected_occurrences": 5,
+          "selected_passages": 5,
+          "selection_id": "selection-result:v1:7c011c55a4bc5f3f59526adef08e79625e1d513fa582a2c6a420a8daa629ab67"
+        },
+        {
+          "compared_pairs": 6,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/90ab5230b1adea959031620d02a0773889cafe59cee9e4cb1af8a3ea472ae5d5.json",
+            "schema_version": 1,
+            "sha256": "b229c8c4bd58ee899a41c644a2c3f163606e78acb3e68faa1d8747c1426095c3",
+            "size_bytes": 1919
+          },
+          "name": "negative_direction",
+          "schema_version": 1,
+          "selected_occurrences": 1,
+          "selected_passages": 1,
+          "selection_id": "selection-result:v1:c20a315eb2ae904f9a012a9b0ba0ed62462ae73eeae5e810933980f29b12dab1"
+        },
+        {
+          "compared_pairs": 12,
+          "input_rows": 6,
+          "manifest": {
+            "media_type": "application/json",
+            "path": "manifests/6727dda74533761025dec41daa5e37a493a5da3e1a468f7b530da63cade6cbf8.json",
+            "schema_version": 1,
+            "sha256": "83b923c25c8cb3316b8dec2373c65acbd0179e2c2bd947957f4a441a61c3af1c",
+            "size_bytes": 1919
+          },
+          "name": "best_qualifying_regression",
+          "schema_version": 1,
+          "selected_occurrences": 1,
+          "selected_passages": 1,
+          "selection_id": "selection-result:v1:a544f3a90e12cb00bab95a50d1ebfa31d3ddb02044fa2b5c9f7334a961d271f5"
+        }
+      ],
+      "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+      "part_rows": 3,
+      "passage_block_size": 5,
+      "passed": true,
+      "phrase_batch_size": 3,
+      "purpose": "synthetic arithmetic oracle; no semantic retrieval claim",
+      "record_type": "selection_demo_report",
+      "schema_version": 1
+    }
+  ],
+  "schema_version": 1
+}

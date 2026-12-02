@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "passage_id": {
+      "pattern": "^passage:v1:[0-9a-f]{64}$",
+      "title": "Passage Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "vector": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Vector",
+      "type": "array"
+    }
+  },
+  "required": [
+    "passage_id",
+    "vector"
+  ],
+  "title": "OracleVector",
+  "type": "object"
+}

@@ -9,6 +9,8 @@ from wikivector.contracts import ArtifactRef, SourceSnapshot
 from wikivector.embedding.tokenization import Tokenizer
 from wikivector.protocols import ArtifactStore, Encoder, Source, SourceItem
 from wikivector.source.fixtures import JsonlSource
+from wikivector.storage.base import ReadableArtifactStore
+from wikivector.storage.fs import FilesystemArtifactStore
 
 
 class UnimplementedSource:
@@ -29,3 +31,10 @@ source: Source = UnimplementedSource()
 artifacts: ArtifactStore = UnimplementedArtifacts()
 jsonl_source: Source = JsonlSource(Path("tests/fixtures"))
 tokenizer: Tokenizer = CodepointTokenizer()
+
+
+def filesystem_protocols(
+    store: FilesystemArtifactStore,
+) -> tuple[ArtifactStore, ReadableArtifactStore]:
+    """Static structural conformance without creating a filesystem root."""
+    return store, store

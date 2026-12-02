@@ -18,19 +18,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare explicit temporary CI storage
-        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase2"
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase3"
       - name: Validate host without a GPU requirement
         run: make host-check-cpu
       - name: Build the shared CUDA-capable image
         run: make dev-build
       - name: Run packaged checks without network, model weights or services
         run: make check
+      - name: Qualify local publication and process interruption in the same image
+        run: make storage-check-local
+      - name: Publish and reconcile the handwritten storage oracle
+        run: |
+          make storage-demo
+          make storage-inventory
       - name: Preserve reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase2-cpu-reports
+          name: phase3-cpu-reports
           path: |
-            ${{ runner.temp }}/wikivector-phase2/reports/*.json
-            ${{ runner.temp }}/wikivector-phase2/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase3/reports/*.json
+            ${{ runner.temp }}/wikivector-phase3/reports/*.xml
           if-no-files-found: ignore

@@ -1,5 +1,21 @@
 # Storage across GPU regions
 
+## Phase 3 implementation
+
+Version 0.4.0 implements the POSIX artifact store described in
+[Phase 3](PHASE3.md): target-side temporary files, guarded immutable publication,
+Parquet/NPY shards, receipts, shared releases, a bounded local cache, and verified
+inventory. `external-copy` remains supported for staging, while
+`make storage-check` qualifies an attached NFS mount. `make storage-check-local`
+exercises local semantics and explicitly leaves the network durability gate open.
+
+Logical keys and manifests remain independent of their root. A complete copied
+store can be independently verified at its new root. There is still **no direct
+object-store adapter or automatic transfer scheduler** in this increment.
+Region-separated A10/H100 instances can retain their established external-copy
+workflow; attaching a local SSD path does not turn it into durable NFS storage.
+The version 0.1.1 notes below describe the earlier bootstrap behavior.
+
 ## Decision and scope
 
 GPU-local working storage and the durable archive are separate roles. Either

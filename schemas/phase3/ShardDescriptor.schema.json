@@ -1,0 +1,257 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ShardManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimension"
+        },
+        "embedding_space_id": {
+          "anyOf": [
+            {
+              "pattern": "^embedding-space:v1:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Embedding Space Id"
+        },
+        "kind": {
+          "enum": [
+            "documents",
+            "passages",
+            "embeddings"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "passage_ids": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "record_type": {
+          "const": "shard_manifest",
+          "default": "shard_manifest",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "row_count": {
+          "exclusiveMinimum": 0,
+          "title": "Row Count",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "shard_id": {
+          "pattern": "^shard-manifest:v1:[0-9a-f]{64}$",
+          "title": "Shard Id",
+          "type": "string"
+        },
+        "vector_dtype": {
+          "anyOf": [
+            {
+              "enum": [
+                "float32",
+                "float16"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vector Dtype"
+        }
+      },
+      "required": [
+        "shard_id",
+        "kind",
+        "artifact",
+        "row_count"
+      ],
+      "title": "ShardManifest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Immutable physical layout and configuration for one logical shard.",
+  "properties": {
+    "byte_order": {
+      "anyOf": [
+        {
+          "const": "little",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Byte Order"
+    },
+    "configuration_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Configuration Sha256",
+      "type": "string"
+    },
+    "descriptor_id": {
+      "pattern": "^storage-shard:v1:[0-9a-f]{64}$",
+      "title": "Descriptor Id",
+      "type": "string"
+    },
+    "format_version": {
+      "enum": [
+        "2.6",
+        "1.0"
+      ],
+      "title": "Format Version",
+      "type": "string"
+    },
+    "manifest": {
+      "$ref": "#/$defs/ShardManifest"
+    },
+    "mapping_format": {
+      "anyOf": [
+        {
+          "const": "parquet",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mapping Format"
+    },
+    "mapping_schema_version": {
+      "anyOf": [
+        {
+          "const": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mapping Schema Version"
+    },
+    "memory_order": {
+      "anyOf": [
+        {
+          "const": "C",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Memory Order"
+    },
+    "record_type": {
+      "const": "storage_shard",
+      "default": "storage_shard",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "row_start": {
+      "default": 0,
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Row Start",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "storage_format": {
+      "enum": [
+        "parquet",
+        "npy"
+      ],
+      "title": "Storage Format",
+      "type": "string"
+    }
+  },
+  "required": [
+    "descriptor_id",
+    "manifest",
+    "configuration_sha256",
+    "storage_format",
+    "format_version"
+  ],
+  "title": "ShardDescriptor",
+  "type": "object"
+}

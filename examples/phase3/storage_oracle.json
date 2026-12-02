@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "record_type": "storage_oracle",
+  "purpose": "storage alignment only; no semantic retrieval claim",
+  "embedding": {
+    "schema_version": 1,
+    "model_repository": "wikivector/storage-oracle",
+    "model_revision": "bbd4a57c9ee94e5670837f89359a70640b8d3c6a",
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.handwritten.storage-oracle.v1",
+    "dimension": 3,
+    "pooling": "none",
+    "normalize": true,
+    "compute_dtype": "float32",
+    "vector_dtype": "float32",
+    "metric": "cosine",
+    "cosine_min": -1.0,
+    "cosine_max": 1.0,
+    "input": {
+      "schema_version": 1,
+      "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+      "query_prefix": "query: ",
+      "passage_prefix": "passage: ",
+      "include_title": true,
+      "include_section_path": true,
+      "separator": "\n",
+      "max_tokens": 512,
+      "truncation": "reject"
+    },
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd"
+  },
+  "rows": [
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+      "vector": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+      "vector": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:fa934073e0f07b30323596e0d26f3769f7aa6d4f1487e7df130990755f0dfae2",
+      "vector": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:a0c05749f3f0762f095dbf38ddadc161425e3af7f8104584a70b161134b5bc82",
+      "vector": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:86bc4af51df0d28e6ac969f1904e751c538e68c90fdcf363152db716ed184d2e",
+      "vector": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "schema_version": 1,
+      "passage_id": "passage:v1:d10633e56d0b0de61701abe071513c634e1ea9b8274bab969faf612d1ba83142",
+      "vector": [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    }
+  ]
+}

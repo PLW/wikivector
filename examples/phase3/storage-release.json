@@ -1,0 +1,141 @@
+{
+  "configuration_sha256": "3910b5029cb43662f547fc2a1368ac6b829395968f4eb1c6373a02d4d2ba4268",
+  "documents": {
+    "media_type": "application/x-ndjson",
+    "path": "objects/sha256/48/48771ed3c926a69f761748fa651010373b09a9602e576a0a2bf6f48d4885508a",
+    "schema_version": 1,
+    "sha256": "48771ed3c926a69f761748fa651010373b09a9602e576a0a2bf6f48d4885508a",
+    "size_bytes": 21307
+  },
+  "embedding": {
+    "compute_dtype": "float32",
+    "cosine_max": 1.0,
+    "cosine_min": -1.0,
+    "dimension": 3,
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.handwritten.storage-oracle.v1",
+    "input": {
+      "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+      "include_section_path": true,
+      "include_title": true,
+      "max_tokens": 512,
+      "passage_prefix": "passage: ",
+      "query_prefix": "query: ",
+      "schema_version": 1,
+      "separator": "\n",
+      "truncation": "reject"
+    },
+    "metric": "cosine",
+    "model_repository": "wikivector/storage-oracle",
+    "model_revision": "bbd4a57c9ee94e5670837f89359a70640b8d3c6a",
+    "normalize": true,
+    "pooling": "none",
+    "schema_version": 1,
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "vector_dtype": "float32"
+  },
+  "record_type": "storage_release",
+  "release_id": "storage-release:v1:31d86a725236266426b9b5bfc3e7a8f94c0b867885d572a73389211fa3aacd54",
+  "schema_version": 1,
+  "shards": [
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/50/50dcecfbc12bbc9d1411fdc08dd96f441e1ebd137565decb547c7a335dfea577",
+      "schema_version": 1,
+      "sha256": "50dcecfbc12bbc9d1411fdc08dd96f441e1ebd137565decb547c7a335dfea577",
+      "size_bytes": 933
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/01/01311feefbd3baba0478ee9aea1647c785508cc91afa2b5698002d5e929c0271",
+      "schema_version": 1,
+      "sha256": "01311feefbd3baba0478ee9aea1647c785508cc91afa2b5698002d5e929c0271",
+      "size_bytes": 932
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/9d/9d33f804870d4018ad4f625a5e39f83b5e855ba02179806c7099dca51766bcde",
+      "schema_version": 1,
+      "sha256": "9d33f804870d4018ad4f625a5e39f83b5e855ba02179806c7099dca51766bcde",
+      "size_bytes": 1252
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/cb/cb9efd17d499fca116fd322ffb84bac37a6c1e850fa4d8ce78340a5652b7036e",
+      "schema_version": 1,
+      "sha256": "cb9efd17d499fca116fd322ffb84bac37a6c1e850fa4d8ce78340a5652b7036e",
+      "size_bytes": 932
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/11/11a4e3e7166c2177e1aa451ef75bce7aa5cb1a70c0502eb798d807a066e5c143",
+      "schema_version": 1,
+      "sha256": "11a4e3e7166c2177e1aa451ef75bce7aa5cb1a70c0502eb798d807a066e5c143",
+      "size_bytes": 1252
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/05/057e38089a4c960986f43798533c54e011324057c988adce3714d89b739bf120",
+      "schema_version": 1,
+      "sha256": "057e38089a4c960986f43798533c54e011324057c988adce3714d89b739bf120",
+      "size_bytes": 932
+    },
+    {
+      "media_type": "application/json",
+      "path": "objects/sha256/de/defb37d5f546ca7b106a340d03c1c4f904702e769a7dd3e624da5d87382c7f5a",
+      "schema_version": 1,
+      "sha256": "defb37d5f546ca7b106a340d03c1c4f904702e769a7dd3e624da5d87382c7f5a",
+      "size_bytes": 1252
+    }
+  ],
+  "source_receipt": {
+    "media_type": "application/json",
+    "path": "objects/sha256/fd/fd69f4ec3cf75d454e0e461710713243bde4a1df58823871289de03999c10791",
+    "schema_version": 1,
+    "sha256": "fd69f4ec3cf75d454e0e461710713243bde4a1df58823871289de03999c10791",
+    "size_bytes": 3380
+  },
+  "sources": [
+    {
+      "artifact": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/35/35e4db0399ecd5d89a428e0ff3ee623a0754974bd70f55a62d89d506adc7235c",
+        "schema_version": 1,
+        "sha256": "35e4db0399ecd5d89a428e0ff3ee623a0754974bd70f55a62d89d506adc7235c",
+        "size_bytes": 2401
+      },
+      "schema_version": 1,
+      "snapshot": {
+        "dump": {
+          "media_type": "application/x-ndjson",
+          "path": "source.jsonl",
+          "schema_version": 1,
+          "sha256": "35e4db0399ecd5d89a428e0ff3ee623a0754974bd70f55a62d89d506adc7235c",
+          "size_bytes": 2401
+        },
+        "name": "phase2-reviewed-synthetic-v1",
+        "record_type": "source_snapshot",
+        "schema_version": 1,
+        "snapshot_id": "snapshot:v1:60306c21966074c8d88ac251522927670dff22ee1a03e29d9e8c8ee9b00fc80f",
+        "wiki": "fixturewiki"
+      }
+    }
+  ],
+  "stage_receipts": [
+    {
+      "media_type": "application/json",
+      "path": "namespaces/dev/stages/34d83c87bdc5afbf1b6d45f452e1c44ec8e7388ab3a2e6381d8234f19526133f.json",
+      "schema_version": 1,
+      "sha256": "2207207ba98ae5939931c15c3e654d0cbff447847242f20a276975a43818eec6",
+      "size_bytes": 6194
+    }
+  ],
+  "traceable_passages": {
+    "media_type": "application/x-ndjson",
+    "path": "objects/sha256/60/601e02752e993e053e37662050cabcd73a2e49c83d278a7c4877fd909642aa9e",
+    "schema_version": 1,
+    "sha256": "601e02752e993e053e37662050cabcd73a2e49c83d278a7c4877fd909642aa9e",
+    "size_bytes": 17999
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "InventoryProblem": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "message"
+      ],
+      "title": "InventoryProblem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Read-only reconciliation. Unreferenced objects are not deleted here.\n\nAny problem makes the inventory unsuitable for garbage collection. This\navoids classifying objects hidden behind a corrupt manifest as safe to drop.\nConcurrent writers can add files after the enumeration: run reconciliation\nwith publishers quiescent before acting on a future cleanup plan.",
+  "properties": {
+    "accepted_stages": {
+      "minimum": 0,
+      "title": "Accepted Stages",
+      "type": "integer"
+    },
+    "corrupt": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Corrupt",
+      "type": "array"
+    },
+    "missing": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+    },
+    "ok": {
+      "title": "Ok",
+      "type": "boolean"
+    },
+    "problems": {
+      "items": {
+        "$ref": "#/$defs/InventoryProblem"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "reachable": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reachable",
+      "type": "array"
+    },
+    "releases": {
+      "minimum": 0,
+      "title": "Releases",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "temporary": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Temporary",
+      "type": "array"
+    },
+    "total_files": {
+      "minimum": 0,
+      "title": "Total Files",
+      "type": "integer"
+    },
+    "unreferenced": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unreferenced",
+      "type": "array"
+    }
+  },
+  "required": [
+    "ok",
+    "accepted_stages",
+    "releases",
+    "total_files",
+    "reachable",
+    "unreferenced",
+    "temporary",
+    "missing",
+    "corrupt",
+    "problems"
+  ],
+  "title": "InventoryReport",
+  "type": "object"
+}

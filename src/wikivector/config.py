@@ -114,6 +114,30 @@ class ModelConfig(FrozenModel):
         return value
 
 
+class StorageConfig(FrozenModel):
+    """POSIX archive layout and a separately bounded disposable SSD cache."""
+
+    namespace: Literal["dev", "prod"] = "dev"
+    store_subdir: str = "store"
+    cache_subdir: str = "artifact-cache"
+    cache_max_bytes: int = Field(default=20 * 1024**3, gt=0)
+    shard_rows: int = Field(default=65_536, ge=1, le=1_000_000)
+
+    @field_validator("store_subdir", "cache_subdir")
+    @classmethod
+    def clean_storage_directory(cls, value: str) -> str:
+        if (
+            not value.strip()
+            or value.startswith("/")
+            or ":" in value
+            or "\\" in value
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+            or any(ord(character) < 32 for character in value)
+        ):
+            raise ValueError("must be a clean relative POSIX directory")
+        return value
+
+
 class ServicesConfig(FrozenModel):
     postgres_dsn: SecretStr = SecretStr("postgresql://wikivector@postgres:5432/wikivector")
     qdrant_url: str = "http://qdrant:6333"
@@ -153,6 +177,7 @@ class AppConfig(FrozenModel):
     hardware: HardwareBudget
     runtime: RuntimeConfig = RuntimeConfig()
     model: ModelConfig = ModelConfig()
+    storage: StorageConfig = StorageConfig()
     services: ServicesConfig = ServicesConfig()
 
     @field_validator("schema_version", mode="before")

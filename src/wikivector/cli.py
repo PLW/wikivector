@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
+from pydantic import BaseModel
+
 from wikivector import __version__
 from wikivector.config import ConfigError, load_config
 from wikivector.doctor import CheckResult, Device, DoctorReport, make_report, run_doctor
@@ -94,7 +96,151 @@ def build_parser() -> argparse.ArgumentParser:
     passages.add_argument("--chunking-policy", type=Path)
     passages.add_argument("--parser-spec", type=Path)
     passages.add_argument("--json", action="store_true", dest="as_json")
+    storage = commands.add_parser("storage", help="Publish and verify immutable artifacts")
+    operations = storage.add_subparsers(dest="storage_command", required=True)
+    for name, help_text in (
+        ("publish", "Publish a Phase 2 run plus explicitly aligned, precomputed vectors"),
+        ("verify", "Independently verify every source, passage, mapping and vector row"),
+        ("inventory", "Reconcile receipts, releases, orphan objects and interrupted attempts"),
+        ("demo", "Publish the six-row handwritten storage oracle; no semantic vector claims"),
+        ("qualify", "Exercise publication and process interruption on the actual mounted path"),
+    ):
+        command = operations.add_parser(name, help=help_text)
+        command.add_argument("--config", type=Path)
+        command.add_argument("--store-root", type=Path, help="Override the configured store root")
+        command.add_argument("--cache-root", type=Path, help="Override the disposable cache root")
+        command.add_argument("--json", action="store_true", dest="as_json")
+        command.add_argument("--output", type=Path, help="Save a readable report outside the store")
+        if name in {"publish", "demo"}:
+            command.add_argument("--partition-rows", type=int)
+            if name == "publish":
+                command.add_argument("--namespace", choices=("dev", "prod"))
+                command.add_argument("--passage-run", type=Path, required=True)
+                command.add_argument("--vectors", type=Path, required=True)
+                command.add_argument("--vector-ids", type=Path, required=True)
+                command.add_argument("--embedding-spec", type=Path, required=True)
+            else:
+                command.add_argument("--examples-dir", type=Path, default=Path("examples"))
+        elif name == "verify":
+            command.add_argument(
+                "--release-key", required=True, help="Relative releases/...json key"
+            )
+        elif name == "qualify":
+            command.add_argument("--examples-dir", type=Path, default=Path("examples"))
+            command.add_argument(
+                "--allow-local",
+                action="store_true",
+                help="Exercise a local filesystem; does not qualify a Lambda network mount",
+            )
     return parser
+
+
+def _storage(arguments: argparse.Namespace) -> int:
+    # Storage dependencies stay lazy: doctor never imports Arrow or reads releases.
+    from wikivector.config import load_record
+    from wikivector.contracts import EmbeddingSpec
+    from wikivector.storage.base import ref_for_file
+    from wikivector.storage.fs import BoundedArtifactCache, FilesystemArtifactStore
+    from wikivector.storage.manifests import ReleaseReader, reconcile_inventory
+
+    try:
+        config = load_config(arguments.config)
+        operation = arguments.storage_command
+        root = arguments.store_root or (
+            config.paths.artifact_root
+            if operation == "qualify"
+            else config.paths.artifact_root / config.storage.store_subdir
+        )
+        cache_root = (
+            arguments.cache_root
+            or config.paths.cache_root / config.storage.cache_subdir / config.storage.namespace
+        )
+        if not root.is_absolute() or not cache_root.is_absolute():
+            raise ValueError("store and cache roots must be absolute filesystem paths")
+        if arguments.output is not None and arguments.output.resolve().is_relative_to(
+            root.resolve()
+        ):
+            raise ValueError("reports must be outside the immutable store root")
+        if operation in {"verify", "inventory"} and not root.is_dir():
+            raise ValueError("store root does not exist; select the existing artifact store")
+        store = FilesystemArtifactStore(root)
+        failed = False
+        report: BaseModel
+        if operation == "qualify":
+            from wikivector.storage.qualification import qualify_storage
+
+            report = qualify_storage(
+                root,
+                cache_root,
+                require_network_mount=not arguments.allow_local,
+                examples_root=arguments.examples_dir,
+            )
+            failed = report.status != "pass"
+        elif operation == "inventory":
+            report = reconcile_inventory(store)
+            failed = not report.ok
+        elif operation == "verify":
+            # Resolve through the store's safe key policy before reading a root manifest.
+            from wikivector.storage.base import validate_key
+
+            key = validate_key(arguments.release_key)
+            if not key.startswith("releases/") or not key.endswith(".json"):
+                raise ValueError("select an immutable releases/<identity>.json key")
+            reference = ref_for_file(root / key, key, "application/json")
+            cache = BoundedArtifactCache(store, cache_root, config.storage.cache_max_bytes)
+            report = ReleaseReader(store, cache=cache).verify(reference)
+        else:
+            from wikivector.storage.importer import publish_passage_run
+
+            scratch = config.paths.cache_root / "phase3-work" / config.storage.namespace
+            scratch.mkdir(parents=True, exist_ok=True)
+            if operation == "demo":
+                from wikivector.storage.demo import prepare_oracle_inputs
+
+                with tempfile.TemporaryDirectory(prefix="oracle-", dir=scratch) as temporary:
+                    run, vectors, ids, embedding = prepare_oracle_inputs(
+                        arguments.examples_dir, Path(temporary) / "inputs"
+                    )
+                    report = publish_passage_run(
+                        store,
+                        run_root=run,
+                        vectors_path=vectors,
+                        vector_ids_path=ids,
+                        embedding=embedding,
+                        namespace="dev",
+                        partition_rows=(
+                            2 if arguments.partition_rows is None else arguments.partition_rows
+                        ),
+                        scratch_root=scratch,
+                    )
+            else:
+                report = publish_passage_run(
+                    store,
+                    run_root=arguments.passage_run,
+                    vectors_path=arguments.vectors,
+                    vector_ids_path=arguments.vector_ids,
+                    embedding=load_record(arguments.embedding_spec, EmbeddingSpec),
+                    namespace=arguments.namespace or config.storage.namespace,
+                    partition_rows=(
+                        config.storage.shard_rows
+                        if arguments.partition_rows is None
+                        else arguments.partition_rows
+                    ),
+                    scratch_root=scratch,
+                )
+        rendered = report.model_dump_json(indent=2)
+        if arguments.output is not None:
+            _write_report(arguments.output, rendered)
+        if arguments.as_json:
+            print(rendered)
+        else:
+            print(f"Storage {operation}: {'FAIL' if failed else 'PASS'}")
+            print(f"Store root (this environment): {root}")
+            print(rendered)
+        return 1 if failed else 0
+    except (ConfigError, ValueError, OSError) as error:
+        print(f"Storage operation failed: {error}", file=sys.stderr)
+        return 2
 
 
 def _passages(arguments: argparse.Namespace) -> int:
@@ -152,6 +298,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     if arguments.command == "passages":
         return _passages(arguments)
+    if arguments.command == "storage":
+        return _storage(arguments)
     device = cast(Device, arguments.device)
     try:
         config = load_config(arguments.config)

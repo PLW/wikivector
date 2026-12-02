@@ -4,13 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wikivector"
-version = "0.3.0"
-description = "Wikipedia passage store: traceable parsing, token-safe passage construction and versioned identities"
+version = "0.4.0"
+description = "Wikipedia passage store: immutable artifacts, aligned Parquet/NPY shards and verified releases"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
 dependencies = [
   "numpy>=2.3,<3",
+  "pyarrow==26.0.1",
   "pydantic>=2.12,<3",
   "PyYAML>=6.0.3,<7",
   "huggingface-hub==0.36.2",
@@ -72,4 +73,8 @@ python_version = "3.12"
 files = ["src/wikivector", "tests/typecheck_protocols.py"]
 strict = true
 warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
 

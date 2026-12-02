@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "record_type": "source_snapshot",
+  "snapshot_id": "snapshot:v1:703ecf7b348c1c4bd75c96f2d4c6ed021650f4a3bd77d8dc692060a8d99ee667",
+  "wiki": "fixturewiki",
+  "name": "fixture-snapshot-a",
+  "dump": {
+    "schema_version": 1,
+    "path": "payloads/sources.jsonl",
+    "sha256": "0b5b34a4dcaa267b743123baca2029fd3719cb92a47f9c855595e177ec491ed3",
+    "size_bytes": 1093,
+    "media_type": "application/x-ndjson"
+  }
+}

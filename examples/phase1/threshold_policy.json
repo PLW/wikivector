@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "policy_id": "fixture-only",
+  "version": 1,
+  "embedding_space_id": "embedding-space:v1:af7e9e7abf0e787937a98de0558a9d91b90c9bfd8c2a383c6f542e0c302085e8",
+  "threshold": 0.1
+}

@@ -1,0 +1,32 @@
+name: wikivector-cpu
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare explicit temporary CI storage
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase0"
+      - name: Validate host without a GPU requirement
+        run: make host-check-cpu
+      - name: Build the shared CUDA-capable image
+        run: make dev-build
+      - name: Run packaged checks without network, model weights or services
+        run: make check
+      - name: Preserve reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase0-cpu-reports
+          path: |
+            ${{ runner.temp }}/wikivector-phase0/reports/*.json
+            ${{ runner.temp }}/wikivector-phase0/reports/*.xml
+          if-no-files-found: ignore

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model_repository": "wikivector/test-shake256",
+  "model_revision": "7d79fb8318c2dc733f03030548153777c15f9046",
+  "tokenizer_repository": "wikivector/test-utf8",
+  "tokenizer_revision": "0500b711a4dce2ce6c54f26b730f8e18b6504c31",
+  "encoder_kind": "test-fake",
+  "implementation_version": "wikivector.fake.shake256.v1",
+  "dimension": 8,
+  "pooling": "none",
+  "normalize": true,
+  "compute_dtype": "float32",
+  "vector_dtype": "float32",
+  "metric": "cosine",
+  "cosine_min": -1.0,
+  "cosine_max": 1.0,
+  "input": {
+    "schema_version": 1,
+    "implementation_version": "wikivector.fake.utf8.v1",
+    "query_prefix": "query: ",
+    "passage_prefix": "passage: ",
+    "include_title": false,
+    "include_section_path": false,
+    "separator": "\n",
+    "max_tokens": 2147483647,
+    "truncation": "reject"
+  }
+}

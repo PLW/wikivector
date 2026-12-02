@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "record_type": "release",
+  "release_id": "release:v1:a451b0238b91b39972442e9579cb3777eaec31b7ddd2b17b532e125088fc6a51",
+  "snapshot_ids": [
+    "snapshot:v1:703ecf7b348c1c4bd75c96f2d4c6ed021650f4a3bd77d8dc692060a8d99ee667"
+  ],
+  "embedding": {
+    "schema_version": 1,
+    "model_repository": "wikivector/test-shake256",
+    "model_revision": "7d79fb8318c2dc733f03030548153777c15f9046",
+    "tokenizer_repository": "wikivector/test-utf8",
+    "tokenizer_revision": "0500b711a4dce2ce6c54f26b730f8e18b6504c31",
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.fake.shake256.v1",
+    "dimension": 8,
+    "pooling": "none",
+    "normalize": true,
+    "compute_dtype": "float32",
+    "vector_dtype": "float32",
+    "metric": "cosine",
+    "cosine_min": -1.0,
+    "cosine_max": 1.0,
+    "input": {
+      "schema_version": 1,
+      "implementation_version": "wikivector.fake.utf8.v1",
+      "query_prefix": "query: ",
+      "passage_prefix": "passage: ",
+      "include_title": false,
+      "include_section_path": false,
+      "separator": "\n",
+      "max_tokens": 2147483647,
+      "truncation": "reject"
+    }
+  },
+  "canonical_shards": [
+    {
+      "schema_version": 1,
+      "path": "document_shard.json",
+      "sha256": "5542fd22e87b3e81c014084980d3d24a69386dccdc5060d523471b520f09152e",
+      "size_bytes": 533,
+      "media_type": "application/json",
+      "shard_id": "shard-manifest:v1:d364468f96a698b7ff7268640db7efae87e2d19edf92f8cd645018c088082efd"
+    },
+    {
+      "schema_version": 1,
+      "path": "passage_shard.json",
+      "sha256": "d355b084c50691876f54f77e5eadc6f42004475ed045e4a3ee9a28b4f3b482d1",
+      "size_bytes": 531,
+      "media_type": "application/json",
+      "shard_id": "shard-manifest:v1:5138467adc21b91fb575bb4b8e866876c5e2c50a59157bec6741abab5e8d3187"
+    }
+  ],
+  "embedding_shards": [
+    {
+      "schema_version": 1,
+      "path": "embedding_shard.json",
+      "sha256": "2ab0e2e366a0f4d08a9f5c9daba94a12601c820af9a1764e1e5fe88c6e646f51",
+      "size_bytes": 811,
+      "media_type": "application/json",
+      "shard_id": "shard-manifest:v1:0cefe29213b015b62611f047e257b6ac35aa3505991283b82253294960b101de"
+    }
+  ],
+  "stage_receipt_ids": [
+    "stage-receipt:v1:180260dec6ed1f7328ed749d89c8ee462e0376871e98f770d27b551c6ecd028a"
+  ]
+}

@@ -1,9 +1,35 @@
-# WikiVector — Phase 0
+# WikiVector — Phases 0 and 1
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
-configuration, infrastructure, fixtures, diagnostics and tests. The parser,
-production encoder, selector, API and job workers belong to later phases.
+configuration, infrastructure, fixtures, diagnostics and tests. Phase 1 adds
+strict v1 records, stable identities, query validation, shared metadata filters
+and source/encoder/artifact protocols. The parser, production encoder, selector,
+API and job workers belong to later phases.
+
+## Phase 1 update: version 0.2.0
+
+On an already qualified A10, update the source files while retaining the private
+`deploy/a10.env` and existing working data. The distribution excludes private
+environment files, caches, service data and reports. Then run:
+
+```bash
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+```
+
+`make check` now includes the reviewed contract-example gate. For that gate alone:
+
+```bash
+make WV_TARGET=a10 contracts-check
+```
+
+The existing shared dependency lock, hardware profiles, storage choices and
+Compose service layout are retained. No extra database or model download is
+required. [Phase 1 guide](docs/PHASE1.md) explains the module/API boundaries,
+compatibility decisions, examples and upgrade workflow. See also
+[record contracts](docs/CONTRACTS.md), [identities](docs/IDENTITY.md),
+[filters](docs/FILTERS.md), and [Phase 1 validation](docs/PHASE1_VALIDATION.md).
 
 ## Shared runtime
 
@@ -24,7 +50,7 @@ image without a GPU reservation.
 
 ## 1. Choose how artifacts persist
 
-Version 0.1.1 supports two explicit storage modes on either A10 or H100:
+The environment supports two explicit storage modes on either A10 or H100:
 
 - **`external-copy`**: compute uses a local SSD working directory. Completed
   artifacts must be copied and verified in an external archive, such as an

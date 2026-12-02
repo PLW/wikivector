@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "record_type": "shard_manifest",
+  "shard_id": "shard-manifest:v1:0cefe29213b015b62611f047e257b6ac35aa3505991283b82253294960b101de",
+  "kind": "embeddings",
+  "artifact": {
+    "schema_version": 1,
+    "path": "payloads/vectors.npy",
+    "sha256": "bbd811588bb166dd78459dbed910d35eed7768f50f6009d202e18e4cc4b15090",
+    "size_bytes": 192,
+    "media_type": "application/x-npy"
+  },
+  "row_count": 2,
+  "embedding_space_id": "embedding-space:v1:af7e9e7abf0e787937a98de0558a9d91b90c9bfd8c2a383c6f542e0c302085e8",
+  "dimension": 8,
+  "vector_dtype": "float32",
+  "passage_ids": {
+    "schema_version": 1,
+    "path": "payloads/passage_ids.txt",
+    "sha256": "a7bb8fbc97b78a5ebeb65978d67268a9d594c4de8893a4c52119498f5b43c8cd",
+    "size_bytes": 152,
+    "media_type": "text/plain"
+  }
+}

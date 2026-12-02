@@ -1,0 +1,213 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ResolvedThreshold": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": {
+          "minLength": 1,
+          "title": "Phrase Id",
+          "type": "string"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "threshold": {
+          "ge": -1.0,
+          "le": 1.0,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phrase_id",
+        "threshold"
+      ],
+      "title": "ResolvedThreshold",
+      "type": "object"
+    },
+    "ThresholdPolicyRef": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "minLength": 1,
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "version"
+      ],
+      "title": "ThresholdPolicyRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "completeness": {
+      "enum": [
+        "exhaustive-for-release",
+        "candidate-only"
+      ],
+      "title": "Completeness",
+      "type": "string"
+    },
+    "embedding_space_id": {
+      "pattern": "^embedding-space:v1:[0-9a-f]{64}$",
+      "title": "Embedding Space Id",
+      "type": "string"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "minItems": 1,
+      "title": "Outputs",
+      "type": "array"
+    },
+    "query_spec_id": {
+      "pattern": "^query-spec:v1:[0-9a-f]{64}$",
+      "title": "Query Spec Id",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "selection_manifest",
+      "default": "selection_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "release_id": {
+      "pattern": "^release:v1:[0-9a-f]{64}$",
+      "title": "Release Id",
+      "type": "string"
+    },
+    "resolved_query_id": {
+      "pattern": "^resolved-query:v1:[0-9a-f]{64}$",
+      "title": "Resolved Query Id",
+      "type": "string"
+    },
+    "resolved_thresholds": {
+      "items": {
+        "$ref": "#/$defs/ResolvedThreshold"
+      },
+      "minItems": 1,
+      "title": "Resolved Thresholds",
+      "type": "array"
+    },
+    "scanned_passages": {
+      "minimum": 0,
+      "title": "Scanned Passages",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_passages": {
+      "minimum": 0,
+      "title": "Selected Passages",
+      "type": "integer"
+    },
+    "selection_id": {
+      "pattern": "^selection:v1:[0-9a-f]{64}$",
+      "title": "Selection Id",
+      "type": "string"
+    },
+    "selection_mode": {
+      "enum": [
+        "exact",
+        "ann"
+      ],
+      "title": "Selection Mode",
+      "type": "string"
+    },
+    "total_passages": {
+      "minimum": 0,
+      "title": "Total Passages",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "selection_id",
+    "release_id",
+    "query_spec_id",
+    "resolved_query_id",
+    "embedding_space_id",
+    "resolved_thresholds",
+    "selection_mode",
+    "completeness",
+    "total_passages",
+    "scanned_passages",
+    "selected_passages",
+    "outputs"
+  ],
+  "title": "SelectionManifest",
+  "type": "object"
+}

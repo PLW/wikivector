@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "path": "embedding_shard.json",
+  "sha256": "2ab0e2e366a0f4d08a9f5c9daba94a12601c820af9a1764e1e5fe88c6e646f51",
+  "size_bytes": 811,
+  "media_type": "application/json",
+  "shard_id": "shard-manifest:v1:0cefe29213b015b62611f047e257b6ac35aa3505991283b82253294960b101de"
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "implementation": "fixture-identity",
+  "implementation_version": "1",
+  "preserve_math": true,
+  "strip_templates": false,
+  "text_normalization": "verbatim"
+}

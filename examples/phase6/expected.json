@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "purpose": "Hand-reviewed ingestion and selection plumbing; no semantic retrieval claim",
+  "source_pages": 7,
+  "successful": 3,
+  "excluded": 4,
+  "failed": 0,
+  "passages": 2,
+  "successful_page_ids": [1, 2, 6],
+  "excluded_reasons": ["namespace_excluded", "redirect_excluded", "duplicate_revision", "deleted_text"],
+  "passage_vectors": {
+    "A vector has coordinates.": [1.0, 0.0, 0.0],
+    "A harbor shelters vessels.": [0.0, 1.0, 0.0]
+  },
+  "query": {
+    "phrase_id": "vector",
+    "text": "vector definition",
+    "threshold": 0.95,
+    "vector": [1.0, 0.0, 0.0]
+  },
+  "selected_texts": ["A vector has coordinates."],
+  "best_qualifying_score": 1.0,
+  "exact_revision_url": "https://example.org/w/index.php?oldid=101"
+}

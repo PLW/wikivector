@@ -1,0 +1,61 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "completed_files": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Completed Files",
+      "type": "integer"
+    },
+    "excluded": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Excluded",
+      "type": "integer"
+    },
+    "failed": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Failed",
+      "type": "integer"
+    },
+    "incomplete_files": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Incomplete Files",
+      "type": "integer"
+    },
+    "pages": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Pages",
+      "type": "integer"
+    },
+    "passages": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Passages",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stream_errors": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Stream Errors",
+      "type": "integer"
+    },
+    "successful": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Successful",
+      "type": "integer"
+    }
+  },
+  "title": "DumpCounts",
+  "type": "object"
+}

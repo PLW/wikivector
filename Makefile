@@ -19,18 +19,30 @@ SHARD_ROWS ?= 65536
 REPLAY_PASSAGE_BLOCK_SIZE ?= 127
 REPLAY_PHRASE_BATCH_SIZE ?= 2
 REPLAY_EXPORT_PART_ROWS ?= 500
+DUMP_SOURCE_NAME ?= sample-v1
+DUMP_RUN_NAME ?= phase6-review1
+DUMP_PASSAGE_DEVICE ?= cuda
+DUMP_BATCH_RECORDS ?= 8
+DUMP_BATCH_SOURCE_BYTES ?= 8388608
+DUMP_BATCH_ARTIFACT_BYTES ?= 67108864
+DUMP_BATCH_PASSAGES ?= 4096
+DUMP_PARTITION_ROWS ?= 2048
+DUMP_CPU_THREADS ?= 4
+DUMP_MAX_BATCHES ?=
 
 .PHONY: help init init-scratch host-check host-check-cpu dev-build config-check lint typecheck test-unit check contracts-check doctor gpu-doctor services-up services-down service-doctor model-fetch fixtures-verify lock image-info
 .PHONY: tokenizer-fetch tokenizer-check passages-demo passage-examples-check
 .PHONY: storage-check storage-check-local storage-demo storage-inventory storage-examples-check
 .PHONY: selection-examples-check selection-demo
 .PHONY: workflow-examples-check model-runtime-check model-check model-gpu-check smoke-fetch smoke-cli smoke-replay
+.PHONY: dump-examples-check dump-fetch dump-sample-verify dump-pilot dump-verify dump-recovery-check
 
 help:
 	@printf '%s\n' 'WikiVector commands (WV_TARGET=a10 or h100):' '  make init ARTIFACT_ROOT=/lambda/nfs/NAME/wikivector/a10 [STATE_ROOT=/ssd/work]' '  make init STORAGE_MODE=external-copy ARTIFACT_ROOT=/absolute/local/path  external copy remains unverified' '  make host-check         inspect host Docker/Compose/NVIDIA' '  make dev-build          build the one shared application image' '  make check              Ruff, format, mypy, fixtures, contracts, offline tests, CPU doctor' '  make contracts-check    verify frozen schemas, example links and checksums' '  make gpu-doctor         host/container GPU qualification; no model downloads' '  make image-info         record local image ID and available registry digest' '  make services-up        optional PostgreSQL/Qdrant startup and readiness' '  make services-down      stop optional services; retain data' '  make service-doctor     optional service checks' '  make tokenizer-fetch    explicit download of five pinned tokenizer files; no weights' '  make tokenizer-check    cached real-tokenizer integration, network disabled' '  make passages-demo RUN_NAME=review1  build the four attributed article fixtures' '  make storage-check      qualify the actual NFS mount with process interruption tests' '  make storage-check-local  run the same checks locally; no NFS qualification claim' '  make storage-demo       publish six manually specified vectors in dev' '  make storage-inventory  reconcile committed and unreferenced files without deleting' '  make model-fetch        explicit network-enabled model download' '  make lock               regenerate the dependency lock (explicit network operation)' '  make init-scratch SCRATCH_ROOT=/absolute/path  CPU CI only; not persistent'
 
 	@printf '%s\n' '  make selection-examples-check  verify exact selection schemas and handwritten oracle' '  make selection-demo SELECTION_RUN_NAME=phase4-review1  run and export all seven arithmetic cases'
 	@printf '%s\n' '  make workflow-examples-check  verify workflow schemas and offline application examples' '  make model-runtime-check  verify CPU encoder-library imports; no model weights needed' '  make model-check        run cached real E5 integration on CPU; no downloads' '  make model-gpu-check    run cached E5 CUDA/CPU comparison tests; no downloads' '  make smoke-fetch        explicitly download and verify 24 pinned Wikipedia revisions' '  make smoke-cli          encode on GPU, publish, select on CPU, export, and replay saved vectors' '  make smoke-replay       verify and replay an existing smoke result without a model'
+	@printf '%s\n' '  make dump-examples-check  verify offline dump/recovery schemas and examples' '  make dump-fetch         explicitly fetch pinned real-dump ranges, indexes and provenance (about 14 MiB)' '  make dump-sample-verify  regenerate and verify cached pilot/stress XML without network' '  make dump-pilot         ingest the disjoint pilot and stress sources with durable recovery' '  make dump-verify        independently reconcile source counts, receipts and vector rows' '  make dump-recovery-check  qualify process interruption and local-state reconstruction using cached E5'
 
 init:
 	bash scripts/01_init_environment.sh --target "$(WV_TARGET)" --storage-mode "$(STORAGE_MODE)" --artifact-root "$(ARTIFACT_ROOT)" $(if $(STATE_ROOT),--state-root "$(STATE_ROOT)",)
@@ -76,6 +88,24 @@ selection-examples-check:
 
 workflow-examples-check:
 	bash scripts/03_check.sh "$(WV_TARGET)" workflow
+
+dump-examples-check:
+	bash scripts/03_check.sh "$(WV_TARGET)" dump
+
+dump-fetch:
+	bash scripts/18_dump_fetch.sh "$(WV_TARGET)" "$(DUMP_SOURCE_NAME)" fetch
+
+dump-sample-verify:
+	bash scripts/18_dump_fetch.sh "$(WV_TARGET)" "$(DUMP_SOURCE_NAME)" verify
+
+dump-pilot:
+	bash scripts/19_dump_pilot.sh "$(WV_TARGET)" "$(DUMP_RUN_NAME)" "$(DUMP_SOURCE_NAME)" "$(DUMP_PASSAGE_DEVICE)" "$(DUMP_BATCH_RECORDS)" "$(EMBEDDING_BATCH_SIZE)" "$(DUMP_PARTITION_ROWS)" "$(DUMP_CPU_THREADS)" "$(DUMP_BATCH_SOURCE_BYTES)" "$(DUMP_BATCH_ARTIFACT_BYTES)" "$(DUMP_BATCH_PASSAGES)" "$(DUMP_MAX_BATCHES)"
+
+dump-verify:
+	bash scripts/20_dump_verify.sh "$(WV_TARGET)" "$(DUMP_RUN_NAME)"
+
+dump-recovery-check:
+	bash scripts/21_dump_recovery_check.sh "$(WV_TARGET)" "$(DUMP_RUN_NAME)" "$(DUMP_SOURCE_NAME)" "$(DUMP_PASSAGE_DEVICE)" "$(DUMP_BATCH_RECORDS)" "$(EMBEDDING_BATCH_SIZE)" "$(DUMP_CPU_THREADS)"
 
 selection-demo:
 	bash scripts/13_selection_demo.sh "$(WV_TARGET)" "$(SELECTION_RUN_NAME)" "$(PASSAGE_BLOCK_SIZE)" "$(PHRASE_BATCH_SIZE)" "$(EXPORT_PART_ROWS)"

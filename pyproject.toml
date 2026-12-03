@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wikivector"
-version = "0.6.0"
-description = "Wikipedia passage store: pinned E5 inference and reproducible source-to-selection workflows"
+version = "0.7.0"
+description = "Wikipedia passage store: bounded dump ingestion and durable stage recovery"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"

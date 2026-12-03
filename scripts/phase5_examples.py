@@ -15,6 +15,7 @@ import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
 from pydantic import BaseModel
 
@@ -167,7 +168,14 @@ def build_examples() -> dict[Path, bytes]:
     generated[EXAMPLES / "query.json"] = _json(
         plan.bind(e5_specification()).model_dump(mode="json")
     )
-    with tempfile.TemporaryDirectory(prefix="wikivector-phase5-examples-") as directory:
+    # These legacy examples bind Phase 5's original stage implementation version.
+    # Keep their reviewed identities stable when a later package adds modules.
+    # Runtime workflows still record the actual installed package version.
+    with (
+        tempfile.TemporaryDirectory(prefix="wikivector-phase5-examples-") as directory,
+        patch("wikivector.pipeline.__version__", "0.6.0"),
+        patch("wikivector.workflow.__version__", "0.6.0"),
+    ):
         root = Path(directory)
         texts = ("A vector has coordinates.", "A harbor shelters vessels.", "An orchard has trees.")
         titles = ("Vector", "Harbor", "Orchard")

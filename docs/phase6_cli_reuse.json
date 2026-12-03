@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "record_type": "dump_pipeline_result",
+  "run_name": "recovery-qualification",
+  "configuration": {
+    "schema_version": 1,
+    "path": "namespaces/dev/dump-runs/recovery-qualification/configuration.json",
+    "sha256": "deeea48331ce83717605d2ac8d866b89e3b66659c546d82ab1025e45f3df83da",
+    "size_bytes": 4037,
+    "media_type": "application/json"
+  },
+  "manifest": {
+    "schema_version": 1,
+    "path": "namespaces/dev/dump-runs/recovery-qualification/manifest.json",
+    "sha256": "48bd74efd71cb3d11f88035f35dfdcf4968e5b0bebc6a2c6aa5e87c201e11ebe",
+    "size_bytes": 901,
+    "media_type": "application/json"
+  },
+  "counts": {
+    "schema_version": 1,
+    "successful": 24,
+    "excluded": 53,
+    "failed": 0,
+    "pages": 77,
+    "stream_errors": 0,
+    "passages": 244,
+    "completed_files": 2,
+    "incomplete_files": 0
+  },
+  "cursor": {
+    "schema_version": 1,
+    "file_index": 2,
+    "next_ordinal": 1
+  },
+  "batches": 11,
+  "complete": true,
+  "source_exhausted": true,
+  "reused": true,
+  "report": {
+    "schema_version": 1,
+    "worker_count": 1,
+    "elapsed_seconds": 1.2860251139991306,
+    "recovery_seconds": 1.2689367460006906,
+    "parse_chunk_seconds": 0.0,
+    "encoding_seconds": 0.0,
+    "publication_seconds": 0.0,
+    "newly_committed_batches": 0,
+    "encoded_rows": 0,
+    "staged_source_high_water_bytes": 0,
+    "staged_artifact_high_water_bytes": 0,
+    "staged_records_high_water": 0,
+    "staged_passages_high_water": 0
+  },
+  "encoder": {
+    "backend": "torch-transformers",
+    "device": "cpu",
+    "device_name": "CPU",
+    "device_index": null,
+    "cuda_runtime": "12.8",
+    "compute_capability": null,
+    "package_versions": {
+      "torch": "2.11.0+cu128",
+      "transformers": "4.57.6",
+      "tokenizers": "0.22.2",
+      "safetensors": "0.8.0",
+      "numpy": "2.5.5"
+    },
+    "compute_dtype": "float32",
+    "vector_dtype": "float32",
+    "attention_implementation": "eager",
+    "inference_mode": true,
+    "autocast": false,
+    "tf32": false,
+    "fp32_precision_policy": "torch-backends-ieee-v1",
+    "cpu_threads": 4,
+    "model_loads": 1,
+    "forward_batches": 0,
+    "encoded_rows": 0,
+    "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+    "embedding_space_id": "embedding-space:v1:6774bafb4adb84554c3d510ff982dc09c0c7522bdaae882237f25065454eb829",
+    "batch_size": 16,
+    "length_bucketing": "stable-ascending-token-count-v1",
+    "pooling": "attention-masked-mean-including-special-tokens",
+    "normalization": "l2-float32",
+    "truncation": "reject",
+    "comparison_atol": 2e-05,
+    "comparison_rtol": 0.0002,
+    "downloads_attempted": false
+  },
+  "model_cache": {
+    "schema_version": 1,
+    "repository": "intfloat/e5-base-v2",
+    "revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "files": [
+      {
+        "schema_version": 1,
+        "path": "config.json",
+        "size_bytes": 650,
+        "sha256": "01cc39aa39538a8179aa131c8a16adc03b506c92009f091502e4eb0c702f5f78"
+      },
+      {
+        "schema_version": 1,
+        "path": "tokenizer.json",
+        "size_bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      {
+        "schema_version": 1,
+        "path": "tokenizer_config.json",
+        "size_bytes": 314,
+        "sha256": "ae83fa6ca0333117ff12606020af925d648667ef70d92ff7f27d781ba0ca4544"
+      },
+      {
+        "schema_version": 1,
+        "path": "special_tokens_map.json",
+        "size_bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      {
+        "schema_version": 1,
+        "path": "vocab.txt",
+        "size_bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      },
+      {
+        "schema_version": 1,
+        "path": "model.safetensors",
+        "size_bytes": 437955512,
+        "sha256": "d0d559c47d5f71b1d280b13b62a2657f3e3bc70c0786f9ab91a36545e6a8f693"
+      }
+    ]
+  },
+  "operation": "run",
+  "store_root": "/workspace/scratch/1f5d9b658077/phase6-cpu-recovery-final/store",
+  "state_root": "/workspace/scratch/1f5d9b658077/phase6-cpu-recovery-state-final/local",
+  "namespace": "dev",
+  "status": "pass"
+}

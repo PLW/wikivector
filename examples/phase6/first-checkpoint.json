@@ -1,0 +1,29 @@
+{
+  "configuration_sha256": "194122d555927a5adba2f4a70172c6bdea6188b0d32c66f0411193dc3fbbac78",
+  "counts": {
+    "completed_files": 0,
+    "excluded": 0,
+    "failed": 0,
+    "incomplete_files": 0,
+    "pages": 2,
+    "passages": 2,
+    "schema_version": 1,
+    "stream_errors": 0,
+    "successful": 2
+  },
+  "cursor": {
+    "file_index": 0,
+    "next_ordinal": 3,
+    "schema_version": 1
+  },
+  "receipt": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/receipts/000000000000.json",
+    "schema_version": 1,
+    "sha256": "22be2e10af95854a46e6fc03c5eed18d51112f54c7ba5b6fcade158e4324bdae",
+    "size_bytes": 1181
+  },
+  "record_type": "dump_checkpoint",
+  "schema_version": 1,
+  "sequence": 0
+}

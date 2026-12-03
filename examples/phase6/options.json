@@ -1,0 +1,11 @@
+{
+  "batch_artifact_bytes": 67108864,
+  "batch_passages": 8192,
+  "batch_records": 2,
+  "batch_source_bytes": 16777216,
+  "encode_batch_rows": 1,
+  "namespace": "dev",
+  "partition_rows": 1,
+  "schema_version": 1,
+  "worker_count": 1
+}

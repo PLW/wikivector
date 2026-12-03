@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="en">
+  <siteinfo><sitename>WikiVector fixtures</sitename><dbname>fixturewiki</dbname><base>https://example.org/wiki/Main_Page</base></siteinfo>
+  <page><title>Vector</title><ns>0</ns><id>1</id><revision><id>101</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><format>text/x-wiki</format><text xml:space="preserve">A vector has coordinates.</text></revision></page>
+  <page><title>Harbor 東京</title><ns>0</ns><id>2</id><revision><id>102</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><format>text/x-wiki</format><text xml:space="preserve">A harbor shelters vessels.</text></revision></page>
+  <page><title>Talk:Vector</title><ns>1</ns><id>3</id><revision><id>103</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><text>Discussion.</text></revision></page>
+  <page><title>Vectors</title><ns>0</ns><id>4</id><redirect title="Vector"/><revision><id>104</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><text>#REDIRECT [[Vector]]</text></revision></page>
+  <page><title>Vector</title><ns>0</ns><id>1</id><revision><id>101</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><format>text/x-wiki</format><text xml:space="preserve">A vector has coordinates.</text></revision></page>
+  <page><title>Deleted material</title><ns>0</ns><id>5</id><revision><id>105</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><text deleted="deleted"/></revision></page>
+  <page><title>Empty material</title><ns>0</ns><id>6</id><revision><id>106</id><timestamp>2026-01-01T00:00:00Z</timestamp><model>wikitext</model><text bytes="0" xml:space="preserve"/></revision></page>
+</mediawiki>

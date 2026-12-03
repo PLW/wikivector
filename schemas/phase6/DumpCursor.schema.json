@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "file_index": {
+      "default": 0,
+      "minimum": 0,
+      "title": "File Index",
+      "type": "integer"
+    },
+    "next_ordinal": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Next Ordinal",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "title": "DumpCursor",
+  "type": "object"
+}

@@ -1,0 +1,71 @@
+{
+  "additionalProperties": false,
+  "description": "Half-open byte coordinates in the *decompressed* XML, not the bzip2 file.",
+  "properties": {
+    "coordinate_system": {
+      "const": "decompressed-xml-utf8-bytes-v1",
+      "default": "decompressed-xml-utf8-bytes-v1",
+      "title": "Coordinate System",
+      "type": "string"
+    },
+    "decompressed_end": {
+      "minimum": 0,
+      "title": "Decompressed End",
+      "type": "integer"
+    },
+    "decompressed_start": {
+      "minimum": 0,
+      "title": "Decompressed Start",
+      "type": "integer"
+    },
+    "file_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "File Sha256",
+      "type": "string"
+    },
+    "page_ordinal": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page Ordinal"
+    },
+    "path": {
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "source_xml_ref",
+      "default": "source_xml_ref",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "snapshot_id": {
+      "pattern": "^snapshot:v1:[0-9a-f]{64}$",
+      "title": "Snapshot Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "path",
+    "file_sha256",
+    "decompressed_start",
+    "decompressed_end"
+  ],
+  "title": "SourceXmlRef",
+  "type": "object"
+}

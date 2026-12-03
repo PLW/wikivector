@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "MultistreamIndexPage": {
+      "additionalProperties": false,
+      "description": "Index text is retained verbatim (Wikimedia may XML-escape its titles).",
+      "properties": {
+        "page_id": {
+          "exclusiveMinimum": 0,
+          "title": "Page Id",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page_id",
+        "title"
+      ],
+      "title": "MultistreamIndexPage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One compressed offset, a planning group rather than runnable XML.",
+  "properties": {
+    "compressed_end": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Compressed End"
+    },
+    "compressed_start": {
+      "minimum": 0,
+      "title": "Compressed Start",
+      "type": "integer"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/MultistreamIndexPage"
+      },
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "multistream_index_unit",
+      "default": "multistream_index_unit",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "standalone_xml": {
+      "const": false,
+      "default": false,
+      "title": "Standalone Xml",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "compressed_start",
+    "pages"
+  ],
+  "title": "MultistreamIndexUnit",
+  "type": "object"
+}

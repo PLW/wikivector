@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "candidates": {
+      "exclusiveMinimum": 0,
+      "title": "Candidates",
+      "type": "integer"
+    },
+    "configuration_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Configuration Sha256",
+      "type": "string"
+    },
+    "parent_xml_sha1_verified": {
+      "const": false,
+      "default": false,
+      "title": "Parent Xml Sha1 Verified",
+      "type": "boolean"
+    },
+    "pilot_pages": {
+      "exclusiveMinimum": 0,
+      "title": "Pilot Pages",
+      "type": "integer"
+    },
+    "record_type": {
+      "const": "dump_sample_receipt",
+      "default": "dump_sample_receipt",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "stress_pages": {
+      "minimum": 0,
+      "title": "Stress Pages",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "configuration_sha256",
+    "candidates",
+    "pilot_pages",
+    "stress_pages",
+    "artifacts"
+  ],
+  "title": "DumpSampleReceipt",
+  "type": "object"
+}

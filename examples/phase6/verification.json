@@ -1,0 +1,40 @@
+{
+  "batches": 4,
+  "complete": true,
+  "configuration": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/configuration.json",
+    "schema_version": 1,
+    "sha256": "155cbad4e82e5f3805b4c0b71bdecbcf341e9a5ebc1067dc43d486dcd344b008",
+    "size_bytes": 3591
+  },
+  "counts": {
+    "completed_files": 1,
+    "excluded": 4,
+    "failed": 0,
+    "incomplete_files": 0,
+    "pages": 7,
+    "passages": 2,
+    "schema_version": 1,
+    "stream_errors": 0,
+    "successful": 3
+  },
+  "cursor": {
+    "file_index": 1,
+    "next_ordinal": 1,
+    "schema_version": 1
+  },
+  "manifest": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/manifest.json",
+    "schema_version": 1,
+    "sha256": "6f3cfcac37640ae2c477e206d77d66479a0a71ad6762df37fb20d9623660ab02",
+    "size_bytes": 903
+  },
+  "record_type": "dump_run_verification",
+  "run_name": "reviewed-current-revisions",
+  "schema_version": 1,
+  "source_exhausted": true,
+  "vector_releases": 1,
+  "verified": true
+}

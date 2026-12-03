@@ -1,0 +1,27 @@
+{
+  "embedding_space_id": "embedding-space:v1:b661c3eb5c08e2ed4284148cfde3a008fecbdcbdff47e62c1225dea748697ef0",
+  "prepared": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/prepared/000000000000.json",
+    "schema_version": 1,
+    "sha256": "74ad441bf9eb3991ec736ebb1c8591739a827353fc4015942fbb31715f543371",
+    "size_bytes": 2243
+  },
+  "record_type": "encoded_dump_batch",
+  "rows": 2,
+  "schema_version": 1,
+  "vector_ids": {
+    "media_type": "application/json",
+    "path": "objects/sha256/fa/fa8754134be0a81e37e22dc30ce2c751fe813e315e82be8d81f0395b7e261a36",
+    "schema_version": 1,
+    "sha256": "fa8754134be0a81e37e22dc30ce2c751fe813e315e82be8d81f0395b7e261a36",
+    "size_bytes": 224
+  },
+  "vectors": {
+    "media_type": "application/x-npy",
+    "path": "objects/sha256/56/5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+    "schema_version": 1,
+    "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+    "size_bytes": 152
+  }
+}

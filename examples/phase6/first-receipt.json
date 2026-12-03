@@ -1,0 +1,35 @@
+{
+  "configuration_sha256": "194122d555927a5adba2f4a70172c6bdea6188b0d32c66f0411193dc3fbbac78",
+  "encoded": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/encoded/000000000000.json",
+    "schema_version": 1,
+    "sha256": "1e3345fe88cf4c8661935b1338128281fc5c9e82c1551ec6c161a886c3745a1e",
+    "size_bytes": 918
+  },
+  "prepared": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/prepared/000000000000.json",
+    "schema_version": 1,
+    "sha256": "74ad441bf9eb3991ec736ebb1c8591739a827353fc4015942fbb31715f543371",
+    "size_bytes": 2243
+  },
+  "previous_receipt": null,
+  "record_type": "dump_batch_receipt",
+  "release": {
+    "media_type": "application/json",
+    "path": "releases/1376af68a2121918830b5cd0661e72f8bf44d4cb83ed970c6ab84f5efa199b0e.json",
+    "schema_version": 1,
+    "sha256": "9bfb0d480cc9739a8e79ce75c88aa0b69a45a0e9645d5fb0810db4a7c6c0ffa6",
+    "size_bytes": 4245
+  },
+  "schema_version": 1,
+  "sequence": 0,
+  "stage_receipt": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/stages/c69fbc834d89a3eef76fd534bb6508bbc8ffd6a19257d4be1f72d60feeba67a7.json",
+    "schema_version": 1,
+    "sha256": "bb97452a9df6d74b4c97519c68477ab0caf8a45188f8a87ab56504506ff6ef24",
+    "size_bytes": 2732
+  }
+}

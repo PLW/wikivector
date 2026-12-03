@@ -1,0 +1,173 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "DumpCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "completed_files": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Completed Files",
+          "type": "integer"
+        },
+        "excluded": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Excluded",
+          "type": "integer"
+        },
+        "failed": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Failed",
+          "type": "integer"
+        },
+        "incomplete_files": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Incomplete Files",
+          "type": "integer"
+        },
+        "pages": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Pages",
+          "type": "integer"
+        },
+        "passages": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Passages",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "stream_errors": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Stream Errors",
+          "type": "integer"
+        },
+        "successful": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Successful",
+          "type": "integer"
+        }
+      },
+      "title": "DumpCounts",
+      "type": "object"
+    },
+    "DumpCursor": {
+      "additionalProperties": false,
+      "properties": {
+        "file_index": {
+          "default": 0,
+          "minimum": 0,
+          "title": "File Index",
+          "type": "integer"
+        },
+        "next_ordinal": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Next Ordinal",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "DumpCursor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "configuration_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Configuration Sha256",
+      "type": "string"
+    },
+    "counts": {
+      "$ref": "#/$defs/DumpCounts"
+    },
+    "cursor": {
+      "$ref": "#/$defs/DumpCursor"
+    },
+    "receipt": {
+      "$ref": "#/$defs/ArtifactRef"
+    },
+    "record_type": {
+      "const": "dump_checkpoint",
+      "default": "dump_checkpoint",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "configuration_sha256",
+    "sequence",
+    "receipt",
+    "cursor",
+    "counts"
+  ],
+  "title": "DumpCheckpoint",
+  "type": "object"
+}

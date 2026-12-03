@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "real_model": true,
+  "passage_device": "cpu",
+  "network_downloads": false,
+  "inventory_id": "dump-inventory:v1:a25eca4f6d31984899dfa57fd50e6c4d548911db82d46344ca3ca94d54f5bfa5",
+  "expected_pages": 77,
+  "outcomes_by_reason": {
+    "namespace_excluded": 12,
+    "redirect_excluded": 41,
+    "successful": 24
+  },
+  "crash": {
+    "event": "after_batch_receipt",
+    "sequence": 0,
+    "encoded_rows": 106,
+    "signal": "SIGKILL",
+    "encoder": {
+      "backend": "torch-transformers",
+      "device": "cpu",
+      "device_name": "CPU",
+      "device_index": null,
+      "cuda_runtime": "12.8",
+      "compute_capability": null,
+      "package_versions": {
+        "torch": "2.11.0+cu128",
+        "transformers": "4.57.6",
+        "tokenizers": "0.22.2",
+        "safetensors": "0.8.0",
+        "numpy": "2.5.5"
+      },
+      "compute_dtype": "float32",
+      "vector_dtype": "float32",
+      "attention_implementation": "eager",
+      "inference_mode": true,
+      "autocast": false,
+      "tf32": false,
+      "fp32_precision_policy": "torch-backends-ieee-v1",
+      "cpu_threads": 4,
+      "model_loads": 1,
+      "forward_batches": 7,
+      "encoded_rows": 106,
+      "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+      "embedding_space_id": "embedding-space:v1:6774bafb4adb84554c3d510ff982dc09c0c7522bdaae882237f25065454eb829",
+      "batch_size": 16,
+      "length_bucketing": "stable-ascending-token-count-v1",
+      "pooling": "attention-masked-mean-including-special-tokens",
+      "normalization": "l2-float32",
+      "truncation": "reject",
+      "comparison_atol": 2e-05,
+      "comparison_rtol": 0.0002,
+      "downloads_attempted": false
+    }
+  },
+  "crash_return_code": -9,
+  "checkpoint_absent_at_crash": true,
+  "checkpoint_repaired": true,
+  "retained_artifacts_unchanged": 21,
+  "prefix": {
+    "schema_version": 1,
+    "record_type": "dump_run_verification",
+    "run_name": "recovery-qualification",
+    "configuration": {
+      "schema_version": 1,
+      "path": "namespaces/dev/dump-runs/recovery-qualification/configuration.json",
+      "sha256": "deeea48331ce83717605d2ac8d866b89e3b66659c546d82ab1025e45f3df83da",
+      "size_bytes": 4037,
+      "media_type": "application/json"
+    },
+    "manifest": null,
+    "counts": {
+      "schema_version": 1,
+      "successful": 4,
+      "excluded": 4,
+      "failed": 0,
+      "pages": 8,
+      "stream_errors": 0,
+      "passages": 106,
+      "completed_files": 0,
+      "incomplete_files": 0
+    },
+    "cursor": {
+      "schema_version": 1,
+      "file_index": 0,
+      "next_ordinal": 9
+    },
+    "batches": 1,
+    "vector_releases": 1,
+    "complete": false,
+    "source_exhausted": false,
+    "verified": true
+  },
+  "final": {
+    "schema_version": 1,
+    "record_type": "dump_run_verification",
+    "run_name": "recovery-qualification",
+    "configuration": {
+      "schema_version": 1,
+      "path": "namespaces/dev/dump-runs/recovery-qualification/configuration.json",
+      "sha256": "deeea48331ce83717605d2ac8d866b89e3b66659c546d82ab1025e45f3df83da",
+      "size_bytes": 4037,
+      "media_type": "application/json"
+    },
+    "manifest": {
+      "schema_version": 1,
+      "path": "namespaces/dev/dump-runs/recovery-qualification/manifest.json",
+      "sha256": "48bd74efd71cb3d11f88035f35dfdcf4968e5b0bebc6a2c6aa5e87c201e11ebe",
+      "size_bytes": 901,
+      "media_type": "application/json"
+    },
+    "counts": {
+      "schema_version": 1,
+      "successful": 24,
+      "excluded": 53,
+      "failed": 0,
+      "pages": 77,
+      "stream_errors": 0,
+      "passages": 244,
+      "completed_files": 2,
+      "incomplete_files": 0
+    },
+    "cursor": {
+      "schema_version": 1,
+      "file_index": 2,
+      "next_ordinal": 1
+    },
+    "batches": 11,
+    "vector_releases": 9,
+    "complete": true,
+    "source_exhausted": true,
+    "verified": true
+  },
+  "resume": {
+    "result": {
+      "schema_version": 1,
+      "record_type": "dump_pipeline_result",
+      "run_name": "recovery-qualification",
+      "configuration": {
+        "schema_version": 1,
+        "path": "namespaces/dev/dump-runs/recovery-qualification/configuration.json",
+        "sha256": "deeea48331ce83717605d2ac8d866b89e3b66659c546d82ab1025e45f3df83da",
+        "size_bytes": 4037,
+        "media_type": "application/json"
+      },
+      "manifest": {
+        "schema_version": 1,
+        "path": "namespaces/dev/dump-runs/recovery-qualification/manifest.json",
+        "sha256": "48bd74efd71cb3d11f88035f35dfdcf4968e5b0bebc6a2c6aa5e87c201e11ebe",
+        "size_bytes": 901,
+        "media_type": "application/json"
+      },
+      "counts": {
+        "schema_version": 1,
+        "successful": 24,
+        "excluded": 53,
+        "failed": 0,
+        "pages": 77,
+        "stream_errors": 0,
+        "passages": 244,
+        "completed_files": 2,
+        "incomplete_files": 0
+      },
+      "cursor": {
+        "schema_version": 1,
+        "file_index": 2,
+        "next_ordinal": 1
+      },
+      "batches": 11,
+      "complete": true,
+      "source_exhausted": true,
+      "reused": false,
+      "report": {
+        "schema_version": 1,
+        "worker_count": 1,
+        "elapsed_seconds": 55.05972543799999,
+        "recovery_seconds": 0.30218993299968133,
+        "parse_chunk_seconds": 0.9379980969997632,
+        "encoding_seconds": 49.91385452900067,
+        "publication_seconds": 2.646963267000501,
+        "newly_committed_batches": 10,
+        "encoded_rows": 138,
+        "staged_source_high_water_bytes": 28720,
+        "staged_artifact_high_water_bytes": 930574,
+        "staged_records_high_water": 8,
+        "staged_passages_high_water": 43
+      }
+    },
+    "encoder": {
+      "backend": "torch-transformers",
+      "device": "cpu",
+      "device_name": "CPU",
+      "device_index": null,
+      "cuda_runtime": "12.8",
+      "compute_capability": null,
+      "package_versions": {
+        "torch": "2.11.0+cu128",
+        "transformers": "4.57.6",
+        "tokenizers": "0.22.2",
+        "safetensors": "0.8.0",
+        "numpy": "2.5.5"
+      },
+      "compute_dtype": "float32",
+      "vector_dtype": "float32",
+      "attention_implementation": "eager",
+      "inference_mode": true,
+      "autocast": false,
+      "tf32": false,
+      "fp32_precision_policy": "torch-backends-ieee-v1",
+      "cpu_threads": 4,
+      "model_loads": 1,
+      "forward_batches": 11,
+      "encoded_rows": 138,
+      "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+      "embedding_space_id": "embedding-space:v1:6774bafb4adb84554c3d510ff982dc09c0c7522bdaae882237f25065454eb829",
+      "batch_size": 16,
+      "length_bucketing": "stable-ascending-token-count-v1",
+      "pooling": "attention-masked-mean-including-special-tokens",
+      "normalization": "l2-float32",
+      "truncation": "reject",
+      "comparison_atol": 2e-05,
+      "comparison_rtol": 0.0002,
+      "downloads_attempted": false
+    }
+  },
+  "state_loss_replay": {
+    "result": {
+      "schema_version": 1,
+      "record_type": "dump_pipeline_result",
+      "run_name": "recovery-qualification",
+      "configuration": {
+        "schema_version": 1,
+        "path": "namespaces/dev/dump-runs/recovery-qualification/configuration.json",
+        "sha256": "deeea48331ce83717605d2ac8d866b89e3b66659c546d82ab1025e45f3df83da",
+        "size_bytes": 4037,
+        "media_type": "application/json"
+      },
+      "manifest": {
+        "schema_version": 1,
+        "path": "namespaces/dev/dump-runs/recovery-qualification/manifest.json",
+        "sha256": "48bd74efd71cb3d11f88035f35dfdcf4968e5b0bebc6a2c6aa5e87c201e11ebe",
+        "size_bytes": 901,
+        "media_type": "application/json"
+      },
+      "counts": {
+        "schema_version": 1,
+        "successful": 24,
+        "excluded": 53,
+        "failed": 0,
+        "pages": 77,
+        "stream_errors": 0,
+        "passages": 244,
+        "completed_files": 2,
+        "incomplete_files": 0
+      },
+      "cursor": {
+        "schema_version": 1,
+        "file_index": 2,
+        "next_ordinal": 1
+      },
+      "batches": 11,
+      "complete": true,
+      "source_exhausted": true,
+      "reused": true,
+      "report": {
+        "schema_version": 1,
+        "worker_count": 1,
+        "elapsed_seconds": 1.119052179999926,
+        "recovery_seconds": 1.1027099060002001,
+        "parse_chunk_seconds": 0.0,
+        "encoding_seconds": 0.0,
+        "publication_seconds": 0.0,
+        "newly_committed_batches": 0,
+        "encoded_rows": 0,
+        "staged_source_high_water_bytes": 0,
+        "staged_artifact_high_water_bytes": 0,
+        "staged_records_high_water": 0,
+        "staged_passages_high_water": 0
+      }
+    },
+    "encoder": {
+      "model_loaded": false,
+      "new_encoding_forbidden": true
+    }
+  },
+  "independent_vector_rows": 244,
+  "source_revisions": 24,
+  "releases": [
+    {
+      "schema_version": 1,
+      "path": "releases/421afc8c5b06dbb6f01dec40f1f7fdd222d4bb896be7d085a9241e3e5d81cffe.json",
+      "sha256": "5afc0670e04c6b2fa9a804764bf88d14e0989c9843e89c0c5f4e09608ab11969",
+      "size_bytes": 3531,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/532c152140c16ee6399d8408070f96a716524d5199009f2917f7dd0579772ba0.json",
+      "sha256": "4c918669f9319ebe61f4ec25fe230e17f889ce5fb63df1a4227933bb0cccc17e",
+      "size_bytes": 3531,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/6c89727eef84443eb9040087d059802cb56b8624940be9bc0c3fd29bd9f74c49.json",
+      "sha256": "5f0fd231f5caf2aecc055857cfad517ac1398108b18ff204d3cf4bc61411dcd7",
+      "size_bytes": 3531,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/55e489027286717dd041dc25d460639e5ca81d722bdd690d7395544daa4204b6.json",
+      "sha256": "fedc165646f973f53a4e50cc04615b0d508a3fb914541b54aad955a12c7f5985",
+      "size_bytes": 3529,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/3b1d3aa4f4fd8928794eb64904656bbfca89eaba5282e400adf3824b951c971a.json",
+      "sha256": "57f237173d8e0d25ecb02b1e31eec459676d4fe6ba1450c8af6c1e32e3acc4ba",
+      "size_bytes": 3527,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/95a94984c44adbf9a46c5e5d49c2d362c8a8fe92fa74f97de07c19f0ff16ba57.json",
+      "sha256": "2b39fa798c11795e4af6f44021a64bf59ad8a3dcbe430d2741dde55f621c9444",
+      "size_bytes": 3529,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/0e0cab7d22b9e51fb9a90de4175e291636e65c3c5d88d89b59854a620a692c3a.json",
+      "sha256": "325b197e5a4c33c75b40d907feaf5333f7f3c7fd0ee222d34b17084a954d2459",
+      "size_bytes": 3529,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/233cb132ff8ca11ca6d9aeb51aa0b27f7011381b7503cdfb69f01ffbe49c9c5d.json",
+      "sha256": "38ab64e4b6e6817985c07661642d6ae67948e7e3fcc906bb10917e2b4383d221",
+      "size_bytes": 3530,
+      "media_type": "application/json"
+    },
+    {
+      "schema_version": 1,
+      "path": "releases/a052324819092db0ea577c00a52cfd1a5551593478d58940ce1297769cab158a.json",
+      "sha256": "5bfa03731f60be6d106b1bbd4e2db602ee4f2f0315c03c01a24b64d99187ed3e",
+      "size_bytes": 3531,
+      "media_type": "application/json"
+    }
+  ],
+  "output": "/workspace/scratch/1f5d9b658077/phase6-cpu-recovery-final",
+  "filesystem_qualification": "This test covers process interruption, not host power loss or cross-region durability."
+}

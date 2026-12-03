@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "record_type": "dump_sample_manifest",
+  "name": "enwiki-20261101-phase6-pilot-v1",
+  "wiki": "enwiki",
+  "language": "en",
+  "dump_date": "20261101",
+  "seed": "wikivector-phase6-pilot-v1",
+  "sampling_rule": "sha256-shards-units-pages-v1",
+  "pilot_page_count": 64,
+  "stress_per_feature": 2,
+  "dumpstatus": {
+    "schema_version": 1,
+    "url": "https://dumps.wikimedia.org/enwiki/20261101/dumpstatus.json",
+    "artifact": {
+      "schema_version": 1,
+      "path": "raw/dumpstatus.json",
+      "sha256": "3a07b68975013f293f88a4ff1a06e9322cabccdf5ebab928fb02bcae659919f9",
+      "size_bytes": 650119,
+      "media_type": "application/json"
+    },
+    "sha1": null,
+    "byte_range": null,
+    "parent_size_bytes": null
+  },
+  "header": {
+    "schema_version": 1,
+    "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.bz2",
+    "artifact": {
+      "schema_version": 1,
+      "path": "raw/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.0-565.bz2",
+      "sha256": "a644d40494c89e975d9593a7f24e8648ce8f42665cdb63ec2138bf69e0c5567d",
+      "size_bytes": 566,
+      "media_type": "application/x-bzip2"
+    },
+    "sha1": null,
+    "byte_range": [
+      0,
+      565
+    ],
+    "parent_size_bytes": 429765721
+  },
+  "shards": [
+    {
+      "schema_version": 1,
+      "name": "enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.bz2",
+      "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.bz2",
+      "size_bytes": 429765721,
+      "published_sha1": "b661de605f7ff362060d50c298c6314f8844601e",
+      "index": {
+        "schema_version": 1,
+        "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream-index15.txt-p14324603p15824602.bz2",
+        "artifact": {
+          "schema_version": 1,
+          "path": "raw/enwiki-20261101-pages-articles-multistream-index15.txt-p14324603p15824602.bz2",
+          "sha256": "9123d5df714cc39c342b4c84ab3b5f58195983a95f2e3ae5f46aba29840b6764",
+          "size_bytes": 4941772,
+          "media_type": "application/x-bzip2"
+        },
+        "sha1": "932e3091b266ef63f2db3052b513bc36f1d45887",
+        "byte_range": null,
+        "parent_size_bytes": null
+      },
+      "units": [
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.66327616-66453736.bz2",
+            "sha256": "95c7a2626b904a6cdb4c96c9150b43924ef0ccb7f8b4ac137f126a0f9f890a42",
+            "size_bytes": 126121,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            66327616,
+            66453736
+          ],
+          "parent_size_bytes": 429765721
+        },
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream15.xml-p14324603p15824602.422923785-422989920.bz2",
+            "sha256": "6a56b93446180f7c1f8486226d8198505feb111d3f77863e3dd65a0597dce533",
+            "size_bytes": 66136,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            422923785,
+            422989920
+          ],
+          "parent_size_bytes": 429765721
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.bz2",
+      "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.bz2",
+      "size_bytes": 333428155,
+      "published_sha1": "5852f5425750409ec581272f645f65a289c909a9",
+      "index": {
+        "schema_version": 1,
+        "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream-index19.txt-p30121851p31308442.bz2",
+        "artifact": {
+          "schema_version": 1,
+          "path": "raw/enwiki-20261101-pages-articles-multistream-index19.txt-p30121851p31308442.bz2",
+          "sha256": "6520c5ac1df50308b49a6e65bfab5ce8664716b8c1949c456ef625a987e5e940",
+          "size_bytes": 3585447,
+          "media_type": "application/x-bzip2"
+        },
+        "sha1": "6202911fd13c3929737923029ebfde22ca55ebe6",
+        "byte_range": null,
+        "parent_size_bytes": null
+      },
+      "units": [
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.115904696-115926174.bz2",
+            "sha256": "3b2bcd733c6f4356db236d7ca7c163d5dd96e214daa81ad62f027b55ce6349d4",
+            "size_bytes": 21479,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            115904696,
+            115926174
+          ],
+          "parent_size_bytes": 333428155
+        },
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream19.xml-p30121851p31308442.288908138-288981914.bz2",
+            "sha256": "59166d5a9fc06a8963e5c929853a248a3c5f360f837e16de4fbe236d85267cdb",
+            "size_bytes": 73777,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            288908138,
+            288981914
+          ],
+          "parent_size_bytes": 333428155
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "name": "enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.bz2",
+      "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.bz2",
+      "size_bytes": 486648234,
+      "published_sha1": "dc44f1e93edfef43793daac1127fa389c64e60f8",
+      "index": {
+        "schema_version": 1,
+        "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream-index14.txt-p11659683p13159682.bz2",
+        "artifact": {
+          "schema_version": 1,
+          "path": "raw/enwiki-20261101-pages-articles-multistream-index14.txt-p11659683p13159682.bz2",
+          "sha256": "3dbd1f0510787f4c33d604c0d47c15e51c696c1b64b785050fb1ef26f79fa2da",
+          "size_bytes": 4999338,
+          "media_type": "application/x-bzip2"
+        },
+        "sha1": "b14ba6c2e38f4e820becfc40e3425dea04fc765e",
+        "byte_range": null,
+        "parent_size_bytes": null
+      },
+      "units": [
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.48730920-48850277.bz2",
+            "sha256": "5dc95c170308cea71461c1d50c6a42bcaa330a76049b3c0bef109ed89cb81e87",
+            "size_bytes": 119358,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            48730920,
+            48850277
+          ],
+          "parent_size_bytes": 486648234
+        },
+        {
+          "schema_version": 1,
+          "url": "https://dumps.wikimedia.org/enwiki/20261101/enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.bz2",
+          "artifact": {
+            "schema_version": 1,
+            "path": "raw/enwiki-20261101-pages-articles-multistream14.xml-p11659683p13159682.429981719-430068825.bz2",
+            "sha256": "8ffb9ea612e8d1d5a47a62ecf4bb40d84a94e9af1ff0bea2bca15bbe9f68d91d",
+            "size_bytes": 87107,
+            "media_type": "application/x-bzip2"
+          },
+          "sha1": null,
+          "byte_range": [
+            429981719,
+            430068825
+          ],
+          "parent_size_bytes": 486648234
+        }
+      ]
+    }
+  ],
+  "limitations": "A deterministic bounded engineering pilot: 3 shards hash-selected from the complete 71-shard enwiki inventory, 2 unique complete compressed units per selected shard, then 64 pages hash-selected from their 600 candidate pages. Namespace and redirect status do not affect pilot eligibility. This clustered sampling frame is not population-uniform and cannot establish whole-Wikipedia parsing quality or retrieval recall. A separate disjoint stress sample chooses up to 2 pages per structural feature; unavailable features are recorded. Full parent XML shards are not downloaded or SHA1-verified; the retained official parent SHA1 is provenance only. Full indexes and each exact HTTP range have independent verified checksums.",
+  "attribution": "English Wikipedia contributors; exact revision/history URLs in selection.json.",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+}

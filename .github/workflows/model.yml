@@ -7,6 +7,11 @@ on:
         required: false
         default: false
         type: boolean
+      run_dump:
+        description: Also fetch the bounded real dump pilot and qualify ingestion and recovery on CPU
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -14,11 +19,11 @@ permissions:
 jobs:
   model-cpu:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Prepare explicit temporary CPU storage
-        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase5-model"
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase6-model"
       - name: Build the shared CUDA-capable image
         run: make dev-build
       - name: Explicitly fetch the pinned model and tokenizer
@@ -33,14 +38,29 @@ jobs:
       - name: Run the complete CPU workflow and saved-vector replay
         if: inputs.run_smoke
         run: make smoke-cli SMOKE_RUN_NAME=ci-cpu-smoke SMOKE_PASSAGE_DEVICE=cpu EMBEDDING_BATCH_SIZE=8
+      - name: Explicitly fetch pinned dump ranges and verify the complete cache
+        if: inputs.run_dump
+        run: |
+          make dump-fetch
+          make dump-sample-verify
+      - name: Ingest the real-dump pilot and reconcile every source outcome offline
+        if: inputs.run_dump
+        run: |
+          make dump-pilot DUMP_RUN_NAME=ci-cpu-dump DUMP_PASSAGE_DEVICE=cpu EMBEDDING_BATCH_SIZE=8
+          make dump-verify DUMP_RUN_NAME=ci-cpu-dump
+      - name: Qualify process interruption and local-state reconstruction with cached E5
+        if: inputs.run_dump
+        run: make dump-recovery-check DUMP_RUN_NAME=ci-cpu-dump DUMP_PASSAGE_DEVICE=cpu EMBEDDING_BATCH_SIZE=8
       - name: Preserve CPU model and optional smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase5-model-cpu-reports
+          name: phase6-model-cpu-reports
           path: |
-            ${{ runner.temp }}/wikivector-phase5-model/reports/*.json
-            ${{ runner.temp }}/wikivector-phase5-model/reports/*.xml
-            ${{ runner.temp }}/wikivector-phase5-model/cache/huggingface/hub/wikivector-*.json
-            ${{ runner.temp }}/wikivector-phase5-model/artifacts/phase5/
+            ${{ runner.temp }}/wikivector-phase6-model/reports/*.json
+            ${{ runner.temp }}/wikivector-phase6-model/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase6-model/cache/huggingface/hub/wikivector-*.json
+            ${{ runner.temp }}/wikivector-phase6-model/artifacts/phase5/
+            ${{ runner.temp }}/wikivector-phase6-model/artifacts/phase6/
+            ${{ runner.temp }}/wikivector-phase6-model/artifacts/dump-sources/
           if-no-files-found: ignore

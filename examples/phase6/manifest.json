@@ -1,0 +1,38 @@
+{
+  "batches": 4,
+  "complete": true,
+  "configuration": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/configuration.json",
+    "schema_version": 1,
+    "sha256": "155cbad4e82e5f3805b4c0b71bdecbcf341e9a5ebc1067dc43d486dcd344b008",
+    "size_bytes": 3591
+  },
+  "configuration_sha256": "194122d555927a5adba2f4a70172c6bdea6188b0d32c66f0411193dc3fbbac78",
+  "counts": {
+    "completed_files": 1,
+    "excluded": 4,
+    "failed": 0,
+    "incomplete_files": 0,
+    "pages": 7,
+    "passages": 2,
+    "schema_version": 1,
+    "stream_errors": 0,
+    "successful": 3
+  },
+  "cursor": {
+    "file_index": 1,
+    "next_ordinal": 1,
+    "schema_version": 1
+  },
+  "last_receipt": {
+    "media_type": "application/json",
+    "path": "namespaces/dev/dump-runs/reviewed-current-revisions/receipts/000000000003.json",
+    "schema_version": 1,
+    "sha256": "2aab8d4648dc3dcdfa9a2677cbeb49710c7463ec7d8ec89f2408cbd1914ece0a",
+    "size_bytes": 1181
+  },
+  "record_type": "dump_run_manifest",
+  "schema_version": 1,
+  "source_exhausted": true
+}

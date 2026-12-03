@@ -692,6 +692,17 @@ def _decoded_chunks(
                 saw_stream = True
     if digest.hexdigest() != item.snapshot.dump.sha256:
         raise _StopXml("source_changed", "source checksum changed during ingestion")
+    # The ingestion digest only covers bytes as they were read. A same-size
+    # rewrite behind the cursor can leave that digest unchanged, even without
+    # Python buffering (bzip2 also retains input internally). Timestamps are an
+    # early warning, not proof of unchanged content. Rehash the same unbuffered
+    # descriptor before permitting successful exhaustion of this generator.
+    try:
+        final_signature = verify_open_file(stream, item.snapshot.dump)
+    except SourceFormatError as error:
+        raise _StopXml("source_changed", f"source changed before completion: {error}") from error
+    if final_signature != signature:
+        raise _StopXml("source_changed", "source file changed before completion")
 
 
 class XmlSource:
@@ -722,7 +733,7 @@ class XmlSource:
             raise SourceFormatError("snapshot wiki differs from source wiki")
         path = resolve_source_path(self.root, item.snapshot.dump)
         parser = _XmlParser(self, item)
-        with path.open("rb") as stream:
+        with path.open("rb", buffering=0) as stream:
             signature = verify_open_file(stream, item.snapshot.dump)
             try:
                 for chunk in _decoded_chunks(stream, item, self.policy.read_chunk_bytes, signature):

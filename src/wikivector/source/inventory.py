@@ -124,7 +124,7 @@ def file_signature(stream: BinaryIO) -> tuple[int, int, int, int, int]:
 
 
 def verify_open_file(stream: BinaryIO, artifact: ArtifactRef) -> tuple[int, int, int, int, int]:
-    """Hash before the first record, retaining the same open descriptor for parsing."""
+    """Verify the entire file in bounded chunks, then rewind the same descriptor."""
     before = file_signature(stream)
     if before[2] != artifact.size_bytes:
         raise SourceFormatError("source artifact size differs from inventory")

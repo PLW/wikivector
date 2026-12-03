@@ -7,7 +7,49 @@ dependency lock. The wheel's Python modules were checked byte-for-byte against
 the source checkout. The Docker base remains pinned to Python 3.12.14; the
 repository's shared-image CI is the separate check of that packaged runtime.
 
-## Observed checks
+## Source mutation correction
+
+The A10 failure in
+`test_initial_checksum_and_midstream_mutation_are_detected` exposed a real
+completion-check gap. If timestamps appear unchanged after a same-size rewrite,
+the running ingestion checksum can still match the inventory: it describes the
+bytes already read, including bytes retained by Python or the decompressor.
+Disabling Python buffering alone cannot detect edits behind the read cursor.
+
+The reader now uses an unbuffered source descriptor and performs a fresh bounded
+SHA-256 verification of that same descriptor before successful file exhaustion.
+It retains the earlier metadata and ingestion-digest checks. A failed final
+verification produces terminal `source_changed`, and the pipeline records an
+incomplete manifest while retaining earlier receipts for audit. This adds one
+sequential source-byte pass; schemas, identities and model pins are unchanged.
+
+Nine new regression cases cover unchanged and rewritten plain/bzip2 inputs,
+small feeds and already queued pages, and a rewrite after a durable batch
+receipt. Only timestamp fields are held constant; inode and size checks remain
+real. Before the correction, all four rewritten-reader cases and the new
+pipeline case failed. The four unchanged-reader controls passed. No sleeps or
+timestamp-resolution assumptions are used.
+
+Follow-up checks included focused source tests and the full unit suite against
+a normally installed wheel with `PYTHONPATH` removed. All pytest runs disabled
+sockets:
+
+| Check | Observed result |
+|---|---|
+| Reader, inventory and pipeline tests | **98 passed** |
+| Complete offline unit suite | **1,479 passed**, zero failures/errors/skips |
+| Cached genuine dump integration | **1 passed**; all 77 outcomes reconcile |
+| Ruff checks and formatting | Passed; 127 Python files |
+| Strict mypy | Passed; 50 source/interface files |
+| Installed Python modules versus checkout | All 49 files match byte-for-byte |
+
+The [source mutation validation record](phase6_source_mutation_validation.json)
+records the before/after results, source and wheel checksums, resolved versions
+and commands. The exact GitHub check for the corrected branch records the shared
+Docker image result separately. The earlier evidence below remains the original
+Phase 6 implementation qualification.
+
+## Initial implementation checks
 
 | Check | Observed result |
 |---|---|

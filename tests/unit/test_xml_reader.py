@@ -4,12 +4,14 @@ import bz2
 import hashlib
 import tracemalloc
 from pathlib import Path
+from typing import BinaryIO
 from xml.sax.saxutils import escape
 
 import pytest
 
 from wikivector.contracts import SourceSnapshot
 from wikivector.protocols import Source
+from wikivector.source import inventory, xml_reader
 from wikivector.source.fixtures import SourceFormatError
 from wikivector.source.inventory import DumpFile, inventory_files
 from wikivector.source.xml_reader import XmlReadPolicy, XmlSource, XmlSourceOutcome
@@ -388,6 +390,53 @@ def test_initial_checksum_and_midstream_mutation_are_detected(tmp_path: Path) ->
     path.write_bytes(raw.replace(b"definition", b"DEFINITION"))
     rest = list(stream)
     assert rest[-1].terminal and rest[-1].reason == "source_changed"
+
+
+@pytest.mark.parametrize("compressed", [False, True], ids=["xml", "bzip2"])
+@pytest.mark.parametrize("read_chunk_bytes", [64, 64 * 1024], ids=["small-feed", "queued-pages"])
+@pytest.mark.parametrize("mutate", [False, True], ids=["unchanged", "consumed-bytes-changed"])
+def test_completion_rechecks_consumed_bytes_without_timestamp_changes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    compressed: bool,
+    read_chunk_bytes: int,
+    mutate: bool,
+) -> None:
+    item = pin(tmp_path, HEADER + page() + page(2) + FOOTER, compressed=compressed)
+    path = tmp_path / item.snapshot.dump.path
+    raw = path.read_bytes()
+    initial_stat = path.stat()
+    original_signature = inventory.file_signature
+
+    def unchanged_timestamps(stream: BinaryIO) -> tuple[int, int, int, int, int]:
+        device, inode, size, _, _ = original_signature(stream)
+        return device, inode, size, initial_stat.st_mtime_ns, initial_stat.st_ctime_ns
+
+    # Nanosecond units do not guarantee nanosecond timestamp resolution. Keep
+    # real inode/size checks, but make this regression independent of the host's
+    # clock, filesystem and how quickly the test rewrites the file.
+    monkeypatch.setattr(inventory, "file_signature", unchanged_timestamps)
+    monkeypatch.setattr(xml_reader, "file_signature", unchanged_timestamps)
+    outcomes = source(tmp_path, XmlReadPolicy(read_chunk_bytes=read_chunk_bytes)).iter_outcomes(
+        item
+    )
+    first = next(outcomes)
+    assert first.status == "record" and first.page_id == 1
+    if mutate:
+        # These bytes have already reached the parser/decompressor. Disabling
+        # Python buffering alone cannot detect a rewrite behind its read cursor.
+        changed = b"X" + raw[1:] if compressed else raw.replace(b"definition", b"DEFINITION", 1)
+        assert len(changed) == len(raw)
+        assert hashlib.sha256(changed).hexdigest() != item.snapshot.dump.sha256
+        path.write_bytes(changed)
+    rest = list(outcomes)
+    assert [row.page_id for row in rest if row.status == "record"] == [2]
+    if mutate:
+        assert len(rest) == 2
+        assert rest[-1].status == "failed" and rest[-1].terminal
+        assert rest[-1].scope == "stream" and rest[-1].reason == "source_changed"
+    else:
+        assert len(rest) == 1 and not rest[-1].terminal
 
 
 def test_empty_valid_document_has_no_phantom_page(tmp_path: Path) -> None:

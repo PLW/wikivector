@@ -5,6 +5,7 @@ import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 import pytest
 
@@ -19,7 +20,7 @@ from wikivector.dump_pipeline import (
     verify_dump_run,
 )
 from wikivector.embedding.input import EmbeddingInputBuilder, InputPolicy
-from wikivector.pipeline_records import DumpPipelineOptions, PreparedDumpBatch
+from wikivector.pipeline_records import DumpPipelineOptions, DumpRunManifest, PreparedDumpBatch
 from wikivector.source.chunk import ChunkingPolicy
 from wikivector.source.fixtures import SourceFormatError
 from wikivector.source.inventory import DumpInventory, inventory_files
@@ -266,6 +267,54 @@ def test_malformed_tail_commits_error_but_never_claims_complete(tmp_path: Path) 
     assert verification.verified and not verification.complete
     repeated = sample.run()
     assert repeated.manifest == result.manifest and sample.encoder.encoded_rows == 3
+
+
+@pytest.mark.fault
+def test_source_mutation_after_durable_receipt_prevents_complete_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from wikivector.source.inventory import file_signature as real_signature
+    from wikivector.source.xml_reader import XmlReadPolicy
+
+    sample = fixture(tmp_path)
+    path = sample.source / "source.xml"
+    original = path.read_bytes()
+
+    def unchanged_timestamps(stream: BinaryIO) -> tuple[int, int, int, int, int]:
+        signature = real_signature(stream)
+        return (*signature[:3], 0, 0)
+
+    # Model a filesystem whose timestamps cannot distinguish a rapid same-size
+    # rewrite. Only consumed bytes change, so disabling read-ahead is insufficient.
+    monkeypatch.setattr("wikivector.source.inventory.file_signature", unchanged_timestamps)
+    monkeypatch.setattr("wikivector.source.xml_reader.file_signature", unchanged_timestamps)
+
+    def mutate_after_publication(event: str, sequence: int) -> None:
+        if event == "after_batch_receipt" and sequence == 0:
+            assert len(list(iter_dump_receipts(sample.store, run_name="unit-pilot"))) == 1
+            path.write_bytes(original.replace(b"vector", b"VECTOR", 1))
+
+    result = sample.run(
+        options=DumpPipelineOptions(batch_records=1, partition_rows=1, encode_batch_rows=1),
+        read_policy=XmlReadPolicy(read_chunk_bytes=64),
+        fault_hook=mutate_after_publication,
+    )
+    assert result.source_exhausted and not result.complete
+    assert result.counts.successful == result.counts.pages == 3
+    assert result.counts.failed == result.counts.incomplete_files == 1
+    assert result.counts.completed_files == 0
+    outcomes = list(iter_dump_outcomes(sample.store, run_name="unit-pilot"))
+    assert [row.revision.source_revision_id for row in outcomes[:-1]] == [100, 101, 102]
+    assert outcomes[-1].terminal and outcomes[-1].reason == "source_changed"
+    assert sample.encoder.encoded_rows == 3
+    assert len(list(iter_dump_receipts(sample.store, run_name="unit-pilot"))) == 4
+    assert result.manifest is not None
+    manifest = DumpRunManifest.model_validate_json(sample.store.read_bytes(result.manifest))
+    assert not manifest.complete and manifest.counts == result.counts
+    verification = sample.verify()
+    assert verification.verified and not verification.complete
+    assert verification.counts == result.counts
 
 
 def test_empty_xml_and_only_exclusions_still_have_complete_accounting(tmp_path: Path) -> None:

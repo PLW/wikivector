@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "record_type": "phase6_source_mutation_validation",
+  "checked_at_utc": "2026-12-03T08:48:23.489149+00:00",
+  "baseline_commit": "91e654cc8d654cd2d48fa3c9fd0fa96e523011d8",
+  "package_version": "0.7.0",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+    "installed_package_root": "/workspace/scratch/1f5d9b658077/phase5-model-venv/lib/python3.12/site-packages/wikivector",
+    "installed_full_suite_pythonpath_unset": true,
+    "socket_access_disabled_for_pytest": true,
+    "gpu_tests_executed": false,
+    "docker_executed_locally": false
+  },
+  "dependency_versions": {
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.4",
+    "pytest": "9.2.0",
+    "pytest-socket": "0.7.0",
+    "ruff": "0.17.6",
+    "mypy": "1.20.2",
+    "torch": "2.11.0+cu128",
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2"
+  },
+  "dependency_lock_sha256": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300",
+  "wheel_sha256": "60f7c6330feb246c3a7dcbf6787cbc8a373ee2ddf3ef9eb4719b360160f9aaab",
+  "installed_python_files_verified": 49,
+  "source_sha256": {
+    "src/wikivector/source/inventory.py": "fb03938a441940bf8addfb9fea701e26711daff2965a7d620ba10415100acd37",
+    "src/wikivector/source/xml_reader.py": "5e19018ebef9c8ed7de2693d94fd410e464ba4224c038a05df11f6887d359a9e",
+    "tests/unit/test_dump_pipeline.py": "a883a3d6899c50d33af5c864da9b1505f075a0280923032e4e6691f606e8b5ed",
+    "tests/unit/test_xml_reader.py": "394078a698e111e0b9d19f5cfee07edb8994c72830d9cd107088d297053a5c26"
+  },
+  "before": {
+    "reader_regressions": {
+      "tests": 8,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.356,
+      "junit_sha256": "c6edc3efd5c3cdaa028e1623cba3559f56b483f53b215d7346325947b61ddf44"
+    },
+    "reader_observation": "Four same-size consumed-byte mutations were missed; four unchanged controls passed. Only observed mtime/ctime were held constant; real device, inode and size were retained.",
+    "pipeline_regression": {
+      "test": "tests/unit/test_dump_pipeline.py::test_source_mutation_after_durable_receipt_prevents_complete_manifest",
+      "failed": true,
+      "seconds": 1.28,
+      "observed_source_exhausted": true,
+      "observed_complete": true
+    }
+  },
+  "after": {
+    "focused_reader_inventory_pipeline": {
+      "tests": 98,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 17.332,
+      "junit_sha256": "49c664b7a0a877510d6784aecb3eae178bbc3ab67c7d2a4fed062c0c296b2d58"
+    },
+    "full_offline_unit_suite": {
+      "tests": 1479,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 84.704,
+      "junit_sha256": "65d74cbcc54e0a82f121a1cb5eb8539d30fc63016f1747d643925bb8a15976a4"
+    },
+    "cached_real_dump_integration": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.031,
+      "junit_sha256": "1f31da1cb439b152fda32213bb999a766acdc5831cd7618ad67b99b9f5af8e17"
+    },
+    "ruff_check": "passed",
+    "ruff_format_files": 127,
+    "mypy_source_interface_files": 50
+  },
+  "commands": [
+    "python -m hatchling build -t wheel -d /tmp/wikivector-source-mutation-build",
+    "uv pip install --offline --no-deps --reinstall-package wikivector /tmp/wikivector-source-mutation-build/wikivector-0.7.0-py3-none-any.whl",
+    "env -u PYTHONPATH HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor python -m pytest tests/unit --strict-markers --disable-socket -q",
+    "env -u PYTHONPATH WV_DUMP_SAMPLE=/path/to/cached/dump-sample python -m pytest tests/integration/test_real_dump_integration.py --strict-markers --disable-socket -q",
+    "ruff check src tests scripts",
+    "ruff format --check src tests scripts",
+    "mypy src/wikivector tests/typecheck_protocols.py"
+  ],
+  "scope": "Adds a final bounded source-byte checksum pass from the same unbuffered descriptor; changes to previously consumed bytes produce terminal source_changed and an incomplete manifest. Does not create a filesystem snapshot or lock external writers.",
+  "target_host_validation": "Shared-image CI and the A10 host rerun are separate from this local installed-wheel evidence."
+}

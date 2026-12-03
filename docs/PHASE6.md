@@ -190,7 +190,13 @@ At restart the application verifies journal artifacts and reconstructs its local
 SQLite index. Committed parse/chunk and vector outputs are reused. A partially
 read sequential XML file is read again through its committed prefix; this version
 does not promise constant-time seek or resume. File checksums are verified before
-records are admitted. This favors correctness before indexed parallel scheduling.
+records are admitted and reverified from the same unbuffered open descriptor
+before the file can be counted as complete. Per-read metadata checks and the
+ingestion checksum provide earlier detection, but cannot prove that previously
+consumed bytes stayed unchanged. The final check adds one bounded-memory,
+sequential checksum pass over the source, including compressed source bytes for
+bzip2 input. It detects persistent rewrites even when file timestamps appear
+unchanged. This favors correctness before indexed parallel scheduling.
 
 The journal can finish accounting for a file containing a deliberately recorded
 record failure. `complete` describes exhaustion without a terminal stream error;
@@ -198,6 +204,10 @@ the CLI additionally returns a nonzero status when **any failed outcomes** exist
 Malformed/truncated XML produces a terminal error, an incomplete final accounting
 manifest, and a nonzero command status. An absent input or checksum mismatch
 fails before processing and is reported as an invocation error.
+An in-place rewrite detected after processing begins records terminal
+`source_changed`; earlier receipts remain available for audit, and the final
+manifest must have `complete=false`. Source files must remain immutable during
+ingestion; these checks do not provide a filesystem snapshot or write lock.
 
 ## 5. Qualify actual process interruption on the A10
 

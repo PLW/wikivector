@@ -38,6 +38,9 @@ COPY src /app/src
 RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
     && python -m pip check
 COPY configs /app/configs
+# Packaged offline deployment tests inspect these reviewed static inputs. Never
+# copy private target environment files into the image.
+COPY deploy/compose.yaml deploy/images.lock.json /app/deploy/
 COPY tests /app/tests
 COPY scripts /app/scripts
 COPY examples /app/examples

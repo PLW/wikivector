@@ -124,6 +124,8 @@ executed A10/H100 encoder.
   in contradictory payloads, and verify recovery around receipt-last publication.
 - Named-cache preparation occurs when starting containers; stopping optional
   services and inspecting configuration do not require an available SSD cache.
+- The shared image includes the reviewed Compose file and image lock used by
+  the new offline deployment tests. Private target environment files are excluded.
 
 ## Shared-image and A10 evidence
 

@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "SourceAttribution": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "minLength": 1,
+          "title": "Attribution",
+          "type": "string"
+        },
+        "history_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "History Url"
+        },
+        "license": {
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "minLength": 1,
+          "title": "License Url",
+          "type": "string"
+        },
+        "modifications": {
+          "default": "None: original decoded wikitext.",
+          "minLength": 1,
+          "title": "Modifications",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attribution",
+        "license",
+        "license_url"
+      ],
+      "title": "SourceAttribution",
+      "type": "object"
+    },
+    "SourceRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "content_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "document_id": {
+          "pattern": "^document:v1:[0-9a-f]{64}$",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "is_redirect": {
+          "default": false,
+          "title": "Is Redirect",
+          "type": "boolean"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "namespace": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Namespace",
+          "type": "integer"
+        },
+        "page_id": {
+          "exclusiveMinimum": 0,
+          "title": "Page Id",
+          "type": "integer"
+        },
+        "record_type": {
+          "const": "source_revision",
+          "default": "source_revision",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "revision_id": {
+          "pattern": "^revision:v1:[0-9a-f]{64}$",
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source_revision_id": {
+          "exclusiveMinimum": 0,
+          "title": "Source Revision Id",
+          "type": "integer"
+        },
+        "source_url": {
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "wiki": {
+          "minLength": 1,
+          "title": "Wiki",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "revision_id",
+        "wiki",
+        "page_id",
+        "source_revision_id",
+        "content_sha256",
+        "timestamp",
+        "source_url",
+        "title",
+        "language",
+        "namespace"
+      ],
+      "title": "SourceRevision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attribution": {
+      "$ref": "#/$defs/SourceAttribution"
+    },
+    "revision": {
+      "$ref": "#/$defs/SourceRevision"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "topic_role": {
+      "enum": [
+        "primary",
+        "supporting",
+        "unrelated-control"
+      ],
+      "title": "Topic Role",
+      "type": "string"
+    },
+    "wikitext_size_bytes": {
+      "exclusiveMinimum": 0,
+      "maximum": 4194304,
+      "title": "Wikitext Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "revision",
+    "wikitext_size_bytes",
+    "topic_role",
+    "attribution"
+  ],
+  "title": "SmokeSourcePin",
+  "type": "object"
+}

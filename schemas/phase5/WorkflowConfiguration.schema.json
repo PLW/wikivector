@@ -1,0 +1,850 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ChunkingPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sentence-token-windows.v1",
+          "default": "sentence-token-windows.v1",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "overlap_tokens": {
+          "default": 48,
+          "minimum": 0,
+          "title": "Overlap Tokens",
+          "type": "integer"
+        },
+        "respect_section_boundaries": {
+          "const": true,
+          "default": true,
+          "title": "Respect Section Boundaries",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "target_tokens": {
+          "default": 384,
+          "exclusiveMinimum": 0,
+          "title": "Target Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "ChunkingPolicy",
+      "type": "object"
+    },
+    "EmbeddingInputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": false,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": false,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "truncation": {
+          "default": "right",
+          "enum": [
+            "right",
+            "reject"
+          ],
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "EmbeddingInputSpec",
+      "type": "object"
+    },
+    "EmbeddingSpec": {
+      "additionalProperties": false,
+      "description": "Full compatibility boundary; device and batch size are execution details.",
+      "properties": {
+        "compute_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16",
+            "bfloat16"
+          ],
+          "title": "Compute Dtype",
+          "type": "string"
+        },
+        "cosine_max": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 1.0,
+          "title": "Cosine Max",
+          "type": "number"
+        },
+        "cosine_min": {
+          "default": -1.0,
+          "maximum": -1.0,
+          "minimum": -1.0,
+          "title": "Cosine Min",
+          "type": "number"
+        },
+        "dimension": {
+          "exclusiveMinimum": 0,
+          "title": "Dimension",
+          "type": "integer"
+        },
+        "encoder_kind": {
+          "default": "huggingface",
+          "enum": [
+            "huggingface",
+            "test-fake"
+          ],
+          "title": "Encoder Kind",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "wikivector.encoder.v1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/EmbeddingInputSpec",
+          "default": {
+            "implementation_version": "1",
+            "include_section_path": false,
+            "include_title": false,
+            "max_tokens": 512,
+            "passage_prefix": "passage: ",
+            "query_prefix": "query: ",
+            "schema_version": 1,
+            "separator": "\n",
+            "truncation": "right"
+          }
+        },
+        "metric": {
+          "const": "cosine",
+          "default": "cosine",
+          "title": "Metric",
+          "type": "string"
+        },
+        "model_repository": {
+          "minLength": 1,
+          "title": "Model Repository",
+          "type": "string"
+        },
+        "model_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "normalize": {
+          "const": true,
+          "default": true,
+          "title": "Normalize",
+          "type": "boolean"
+        },
+        "pooling": {
+          "enum": [
+            "mean",
+            "cls",
+            "last-token",
+            "none"
+          ],
+          "title": "Pooling",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "tokenizer_repository": {
+          "minLength": 1,
+          "title": "Tokenizer Repository",
+          "type": "string"
+        },
+        "tokenizer_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Tokenizer Revision",
+          "type": "string"
+        },
+        "vector_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16"
+          ],
+          "title": "Vector Dtype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_repository",
+        "model_revision",
+        "tokenizer_repository",
+        "tokenizer_revision",
+        "dimension",
+        "pooling"
+      ],
+      "title": "EmbeddingSpec",
+      "type": "object"
+    },
+    "EqFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "eq",
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/FilterValue"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "value"
+      ],
+      "title": "EqFilter",
+      "type": "object"
+    },
+    "FilterClause": {
+      "discriminator": {
+        "mapping": {
+          "eq": "#/$defs/EqFilter",
+          "in": "#/$defs/InFilter"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EqFilter"
+        },
+        {
+          "$ref": "#/$defs/InFilter"
+        }
+      ]
+    },
+    "FilterSpec": {
+      "additionalProperties": false,
+      "description": "All clauses must match. An empty tuple is the explicit match-all filter.",
+      "properties": {
+        "all": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FilterClause"
+          },
+          "title": "All",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "FilterSpec",
+      "type": "object"
+    },
+    "FilterValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "InFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "in",
+          "title": "Op",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "values"
+      ],
+      "title": "InFilter",
+      "type": "object"
+    },
+    "InputPolicy": {
+      "additionalProperties": false,
+      "description": "The entire rendering policy, separately versioned from Phase 1 records.\n\nMetadata includes its labels and trailing separator, but excludes the role\nprefix. Its budget is enforced using the same tokenizer as the content.\nThe algorithm takes a Unicode prefix ending at a token offset and rechecks\nit with the trailing separator; it never decodes token IDs into source text.",
+      "properties": {
+        "implementation_version": {
+          "const": "wikivector.input.v2",
+          "default": "wikivector.input.v2",
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": true,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": true,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "metadata_max_tokens": {
+          "default": 96,
+          "minimum": 0,
+          "title": "Metadata Max Tokens",
+          "type": "integer"
+        },
+        "metadata_policy": {
+          "const": "unicode-token-prefix.v1",
+          "default": "unicode-token-prefix.v1",
+          "title": "Metadata Policy",
+          "type": "string"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_label": {
+          "default": "Section: ",
+          "title": "Section Label",
+          "type": "string"
+        },
+        "section_separator": {
+          "default": " > ",
+          "title": "Section Separator",
+          "type": "string"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "title_label": {
+          "default": "Title: ",
+          "title": "Title Label",
+          "type": "string"
+        },
+        "truncation": {
+          "const": "reject",
+          "default": "reject",
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "InputPolicy",
+      "type": "object"
+    },
+    "MetadataField": {
+      "enum": [
+        "document_id",
+        "revision_id",
+        "passage_id",
+        "language",
+        "namespace",
+        "title",
+        "section_path",
+        "categories",
+        "is_redirect"
+      ],
+      "type": "string"
+    },
+    "ParserSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation": {
+          "default": "wikivector-wikitext",
+          "minLength": 1,
+          "title": "Implementation",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "preserve_math": {
+          "default": true,
+          "title": "Preserve Math",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "strip_templates": {
+          "default": true,
+          "title": "Strip Templates",
+          "type": "boolean"
+        },
+        "text_normalization": {
+          "default": "unicode-nfc-lf",
+          "enum": [
+            "unicode-nfc-lf",
+            "verbatim"
+          ],
+          "title": "Text Normalization",
+          "type": "string"
+        }
+      },
+      "title": "ParserSpec",
+      "type": "object"
+    },
+    "QueryPhrase": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": {
+          "minLength": 1,
+          "title": "Phrase Id",
+          "type": "string"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "ge": -1.0,
+              "le": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        }
+      },
+      "required": [
+        "phrase_id",
+        "text"
+      ],
+      "title": "QueryPhrase",
+      "type": "object"
+    },
+    "SourceSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "dump": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "source_snapshot",
+          "default": "source_snapshot",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "pattern": "^snapshot:v1:[0-9a-f]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "wiki": {
+          "minLength": 1,
+          "title": "Wiki",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "wiki",
+        "name",
+        "dump"
+      ],
+      "title": "SourceSnapshot",
+      "type": "object"
+    },
+    "ThresholdPolicyRef": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "minLength": 1,
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "version"
+      ],
+      "title": "ThresholdPolicyRef",
+      "type": "object"
+    },
+    "WorkflowOptions": {
+      "additionalProperties": false,
+      "description": "Explicit bounds and execution choices for this in-memory pilot.",
+      "properties": {
+        "cpu_threads": {
+          "default": 4,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Cpu Threads",
+          "type": "integer"
+        },
+        "embedding_batch_size": {
+          "default": 32,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Embedding Batch Size",
+          "type": "integer"
+        },
+        "maximum_documents": {
+          "default": 1000,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Maximum Documents",
+          "type": "integer"
+        },
+        "maximum_passages": {
+          "default": 100000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Maximum Passages",
+          "type": "integer"
+        },
+        "minimum_documents": {
+          "default": 1,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Minimum Documents",
+          "type": "integer"
+        },
+        "namespace": {
+          "default": "dev",
+          "enum": [
+            "dev",
+            "prod"
+          ],
+          "title": "Namespace",
+          "type": "string"
+        },
+        "part_rows": {
+          "default": 1000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Part Rows",
+          "type": "integer"
+        },
+        "passage_block_size": {
+          "default": 256,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Passage Block Size",
+          "type": "integer"
+        },
+        "passage_device": {
+          "default": "cuda",
+          "enum": [
+            "cpu",
+            "cuda",
+            "test"
+          ],
+          "title": "Passage Device",
+          "type": "string"
+        },
+        "phrase_batch_size": {
+          "default": 32,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Phrase Batch Size",
+          "type": "integer"
+        },
+        "query_batch_size": {
+          "default": 8,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Query Batch Size",
+          "type": "integer"
+        },
+        "query_device": {
+          "default": "cpu",
+          "enum": [
+            "cpu",
+            "test"
+          ],
+          "title": "Query Device",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "shard_rows": {
+          "default": 65536,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Shard Rows",
+          "type": "integer"
+        }
+      },
+      "title": "WorkflowOptions",
+      "type": "object"
+    },
+    "WorkflowQueryPlan": {
+      "additionalProperties": false,
+      "description": "Phrase/filter intent, bound to the actual encoder specification at run time.\n\nThis first application accepts explicit thresholds. Versioned policy\nresolution remains available through the lower-level query API; a workflow\nplan cannot silently consult a mutable threshold registry.",
+      "properties": {
+        "filters": {
+          "$ref": "#/$defs/FilterSpec",
+          "default": {
+            "all": [],
+            "schema_version": 1
+          }
+        },
+        "phrases": {
+          "items": {
+            "$ref": "#/$defs/QueryPhrase"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Phrases",
+          "type": "array"
+        },
+        "query_id": {
+          "default": "phase5-smoke",
+          "minLength": 1,
+          "title": "Query Id",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "workflow_query_plan",
+          "default": "workflow_query_plan",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "phrases"
+      ],
+      "title": "WorkflowQueryPlan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "chunking_policy": {
+      "$ref": "#/$defs/ChunkingPolicy"
+    },
+    "embedding": {
+      "$ref": "#/$defs/EmbeddingSpec"
+    },
+    "implementation": {
+      "const": "wikivector.workflow.v1",
+      "default": "wikivector.workflow.v1",
+      "title": "Implementation",
+      "type": "string"
+    },
+    "input_policy": {
+      "$ref": "#/$defs/InputPolicy"
+    },
+    "options": {
+      "$ref": "#/$defs/WorkflowOptions"
+    },
+    "parser_spec": {
+      "$ref": "#/$defs/ParserSpec"
+    },
+    "query_plan": {
+      "$ref": "#/$defs/WorkflowQueryPlan"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_snapshot": {
+      "$ref": "#/$defs/SourceSnapshot"
+    }
+  },
+  "required": [
+    "source_snapshot",
+    "query_plan",
+    "embedding",
+    "input_policy",
+    "chunking_policy",
+    "parser_spec",
+    "options"
+  ],
+  "title": "WorkflowConfiguration",
+  "type": "object"
+}

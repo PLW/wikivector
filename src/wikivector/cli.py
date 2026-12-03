@@ -173,6 +173,9 @@ def build_parser() -> argparse.ArgumentParser:
                 command.add_argument("--cursor", type=Path, help="SelectionCursor JSON")
                 command.add_argument("--limit", type=int, default=100)
                 command.add_argument("--format", choices=("jsonl", "parquet"), default="jsonl")
+    from wikivector.workflow_cli import add_workflow_parser
+
+    add_workflow_parser(commands)
     return parser
 
 
@@ -345,6 +348,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from wikivector.selection.cli import run_selection
 
         return run_selection(arguments)
+    if arguments.command == "workflow":
+        from wikivector.workflow_cli import run_workflow_command
+
+        return run_workflow_command(arguments)
     device = cast(Device, arguments.device)
     try:
         config = load_config(arguments.config)

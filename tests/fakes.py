@@ -10,6 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 from wikivector.contracts import EmbeddingInputSpec, EmbeddingSpec
+from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
 
 
 @dataclass(frozen=True)
@@ -69,3 +70,50 @@ class FakeEncoder:
 
     def encode_passages(self, texts: Sequence[str]) -> npt.NDArray[np.float32]:
         return self.encode([f"passage: {text}" for text in texts])
+
+
+@dataclass
+class PreparedFakeEncoder:
+    """Return hand-assigned vectors for exact content; no semantic inference.
+
+    The shared builder validates each prepared input. Tests assign every query
+    and passage explicitly, so a changed chunk or row order cannot silently use
+    an arbitrary hash as evidence of retrieval quality.
+    """
+
+    builder: EmbeddingInputBuilder
+    vectors_by_content: dict[str, tuple[float, ...]]
+    dimension: int = 3
+    encoded_rows: int = 0
+    calls: int = 0
+
+    @property
+    def specification(self) -> EmbeddingSpec:
+        return EmbeddingSpec(
+            model_repository="wikivector/test-manual-workflow",
+            model_revision="4" * 40,
+            tokenizer_repository=self.builder.tokenizer_spec.repository,
+            tokenizer_revision=self.builder.tokenizer_spec.revision,
+            encoder_kind="test-fake",
+            implementation_version="wikivector.fake.prepared-manual.v1",
+            dimension=self.dimension,
+            pooling="none",
+            input=self.builder.specification,
+        )
+
+    def encode_prepared(self, inputs: Sequence[RenderedInput], /) -> npt.NDArray[np.float32]:
+        prepared = tuple(self.builder.validate_prepared(item) for item in inputs)
+        self.calls += 1
+        self.encoded_rows += len(prepared)
+        return np.asarray(
+            [self.vectors_by_content[item.content] for item in prepared], dtype=np.float32
+        ).reshape(len(prepared), self.dimension)
+
+    def execution_report(self) -> dict[str, object]:
+        return {
+            "device": "test",
+            "embedding_space_id": self.specification.embedding_space_id,
+            "encoded_rows": self.encoded_rows,
+            "calls": self.calls,
+            "purpose": "manually assigned vectors; no semantic retrieval claim",
+        }

@@ -1,0 +1,57 @@
+{
+  "compose_binary_sha256": "7af95166a730b87e172d4fc9aefea8725d3c6c7327d59149267b452114ddb7d4",
+  "profiles": [
+    {
+      "target": "a10",
+      "compose_version": "v2.39.4",
+      "schema_valid": true,
+      "services": 9,
+      "model_volume": "wikivector-a10_model-cache",
+      "cache_host_path": "/workspace/scratch/1f5d9b658077/phase5-compose-validation/a10/cache/huggingface",
+      "runtime_network": "none",
+      "model_download_explicit": true,
+      "source_download_explicit": true,
+      "uid": "1000:1000",
+      "platform": "linux/amd64",
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,mode=1777,size=1g"
+      ],
+      "gpu_device_requests": [
+        {
+          "capabilities": [
+            "gpu"
+          ],
+          "driver": "nvidia",
+          "count": 1
+        }
+      ],
+      "daemon_mount_tested": false
+    },
+    {
+      "target": "h100",
+      "compose_version": "v2.39.4",
+      "schema_valid": true,
+      "services": 9,
+      "model_volume": "wikivector-h100_model-cache",
+      "cache_host_path": "/workspace/scratch/1f5d9b658077/phase5-compose-validation/h100/cache/huggingface",
+      "runtime_network": "none",
+      "model_download_explicit": true,
+      "source_download_explicit": true,
+      "uid": "1000:1000",
+      "platform": "linux/amd64",
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,mode=1777,size=1g"
+      ],
+      "gpu_device_requests": [
+        {
+          "capabilities": [
+            "gpu"
+          ],
+          "driver": "nvidia",
+          "count": 1
+        }
+      ],
+      "daemon_mount_tested": false
+    }
+  ]
+}

@@ -154,9 +154,31 @@ def load_passage_run(root: Path) -> ValidatedPassageRun:
 def publication_configuration(
     run: ValidatedPassageRun, embedding: EmbeddingSpec, *, partition_rows: int
 ) -> str:
+    return publication_configuration_for_receipt(
+        run.receipt,
+        embedding,
+        partition_rows=partition_rows,
+        pyarrow_version=importlib.metadata.version("pyarrow"),
+    )
+
+
+def publication_configuration_for_receipt(
+    receipt: PassageBuildReceipt,
+    embedding: EmbeddingSpec,
+    *,
+    partition_rows: int,
+    pyarrow_version: str,
+) -> str:
+    """Reconstruct the writer configuration using its recorded library version.
+
+    Independent workflow replay can verify the original publication contract
+    without confusing the reader's current PyArrow version with the writer's.
+    """
     if type(partition_rows) is not int or not 1 <= partition_rows <= 1_000_000:
         raise ValueError("partition_rows must be an integer in [1, 1000000]")
-    expected = run.receipt
+    if type(pyarrow_version) is not str or not pyarrow_version.strip():
+        raise ValueError("pyarrow_version must identify the actual writer version")
+    expected = receipt
     if embedding.input != expected.input_policy.specification:
         raise ValueError("embedding input specification differs from the prepared passages")
     if (embedding.tokenizer_repository, embedding.tokenizer_revision) != (
@@ -176,7 +198,7 @@ def publication_configuration(
             "embedding": embedding.model_dump(mode="json"),
             "partition_rows": partition_rows,
             "parquet_version": "2.6",
-            "pyarrow_version": importlib.metadata.version("pyarrow"),
+            "pyarrow_version": pyarrow_version,
             "npy_version": "1.0",
             "array_layout": "little-endian-float32-C",
         }

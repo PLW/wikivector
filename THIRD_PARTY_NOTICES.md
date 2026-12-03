@@ -17,6 +17,14 @@ retrieval timestamp and checksum. Those notices accompany redistribution of
 the fixture data. Referenced images, templates and other external resources
 are not bundled.
 
+The Phase 5 smoke corpus is prepared by an explicit download rather than bundled
+as additional article text. `configs/phase5-smoke-sources.json` pins all 24 page
+IDs, revision IDs, permalinks, content checksums, contributor attribution, history
+links and CC BY-SA 4.0 notices. The source JSONL and immutable workflow release
+retain those notices alongside the complete unmodified main-slot wikitext.
+The controlled Phase 5 definition examples are project-authored CC0 fixtures;
+their JSONL attribution distinguishes them from Wikipedia content.
+
 Python dependencies and container images retain their respective licenses.
 The supplied source archive contains neither dependency wheels nor model
 weights. `requirements.lock` identifies the Python dependencies and verified

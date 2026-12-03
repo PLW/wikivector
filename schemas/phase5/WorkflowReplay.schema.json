@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "NumericalPolicy": {
+      "const": "f32-dot-f64-ordered-clamp-gte-v1",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "compared_pairs": {
+      "minimum": 0,
+      "title": "Compared Pairs",
+      "type": "integer"
+    },
+    "completion": {
+      "const": "verified",
+      "default": "verified",
+      "title": "Completion",
+      "type": "string"
+    },
+    "members_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Members Sha256",
+      "type": "string"
+    },
+    "mode": {
+      "const": "saved-vectors; no encoder execution",
+      "default": "saved-vectors; no encoder execution",
+      "title": "Mode",
+      "type": "string"
+    },
+    "numerical_policy": {
+      "$ref": "#/$defs/NumericalPolicy",
+      "default": "f32-dot-f64-ordered-clamp-gte-v1"
+    },
+    "passage_block_size": {
+      "minimum": 1,
+      "title": "Passage Block Size",
+      "type": "integer"
+    },
+    "phrase_batch_size": {
+      "minimum": 1,
+      "title": "Phrase Batch Size",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_passages": {
+      "minimum": 0,
+      "title": "Selected Passages",
+      "type": "integer"
+    },
+    "selection_id": {
+      "pattern": "^selection-result:v1:[0-9a-f]{64}$",
+      "title": "Selection Id",
+      "type": "string"
+    },
+    "source_occurrences": {
+      "minimum": 0,
+      "title": "Source Occurrences",
+      "type": "integer"
+    },
+    "total_rows": {
+      "minimum": 1,
+      "title": "Total Rows",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "selection_id",
+    "members_sha256",
+    "total_rows",
+    "selected_passages",
+    "source_occurrences",
+    "compared_pairs",
+    "passage_block_size",
+    "phrase_batch_size"
+  ],
+  "title": "WorkflowReplay",
+  "type": "object"
+}

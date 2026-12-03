@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "record_type": "source_snapshot",
+  "snapshot_id": "snapshot:v1:e5d5a731ff3406b92216a7e948c92db6376f0608be2f75a0dfd3291560e1a61e",
+  "wiki": "enwiki",
+  "name": "phase5-smoke-v1",
+  "dump": {
+    "schema_version": 1,
+    "path": "source.jsonl",
+    "sha256": "e12191cf010fcd8576739a1260f4ab2d9c6f363c0302114a2709078b7b1eaaa6",
+    "size_bytes": 1728109,
+    "media_type": "application/x-ndjson"
+  }
+}

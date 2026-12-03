@@ -17,12 +17,13 @@ run_check() {
     passages) wv_compose run --rm --no-deps tool python scripts/phase2_examples.py ;;
     storage) wv_compose run --rm --no-deps tool python scripts/phase3_examples.py ;;
     selection) wv_compose run --rm --no-deps tool python scripts/phase4_examples.py ;;
+    workflow) wv_compose run --rm --no-deps tool python scripts/phase5_examples.py ;;
     doctor) wv_compose run --rm --no-deps tool wikivector doctor --device cpu --json --output /data/reports/doctor-cpu.json ;;
-    *) wv_die "Check must be all, lint, typecheck, unit, fixtures, contracts, passages, storage, selection or doctor" ;;
+    *) wv_die "Check must be all, lint, typecheck, unit, fixtures, contracts, passages, storage, selection, workflow or doctor" ;;
   esac
 }
 if [[ "$check" == all ]]; then
-  for selected in lint typecheck fixtures contracts passages storage selection unit doctor; do
+  for selected in lint typecheck fixtures contracts passages storage selection workflow unit doctor; do
     printf 'Running %s inside the shared image with network disabled.\n' "$selected"
     run_check "$selected"
   done

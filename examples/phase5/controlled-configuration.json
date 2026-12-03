@@ -1,0 +1,118 @@
+{
+  "chunking_policy": {
+    "algorithm": "sentence-token-windows.v1",
+    "overlap_tokens": 8,
+    "respect_section_boundaries": true,
+    "schema_version": 1,
+    "target_tokens": 96
+  },
+  "embedding": {
+    "compute_dtype": "float32",
+    "cosine_max": 1.0,
+    "cosine_min": -1.0,
+    "dimension": 3,
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.fake.prepared-manual.v1",
+    "input": {
+      "implementation_version": "wikivector.input.v2:input-policy:v1:8fc7ae24eae8bb94541f30d17f643f1347010bb253a5828e3a1871e43091bcae",
+      "include_section_path": true,
+      "include_title": true,
+      "max_tokens": 512,
+      "passage_prefix": "passage: ",
+      "query_prefix": "query: ",
+      "schema_version": 1,
+      "separator": "\n",
+      "truncation": "reject"
+    },
+    "metric": "cosine",
+    "model_repository": "wikivector/test-manual-workflow",
+    "model_revision": "4444444444444444444444444444444444444444",
+    "normalize": true,
+    "pooling": "none",
+    "schema_version": 1,
+    "tokenizer_repository": "wikivector/test-codepoints",
+    "tokenizer_revision": "1111111111111111111111111111111111111111",
+    "vector_dtype": "float32"
+  },
+  "implementation": "wikivector.workflow.v1",
+  "input_policy": {
+    "implementation_version": "wikivector.input.v2",
+    "include_section_path": true,
+    "include_title": true,
+    "max_tokens": 512,
+    "metadata_max_tokens": 24,
+    "metadata_policy": "unicode-token-prefix.v1",
+    "passage_prefix": "passage: ",
+    "query_prefix": "query: ",
+    "schema_version": 1,
+    "section_label": "Section: ",
+    "section_separator": " > ",
+    "separator": "\n",
+    "title_label": "Title: ",
+    "truncation": "reject"
+  },
+  "options": {
+    "cpu_threads": 4,
+    "embedding_batch_size": 32,
+    "maximum_documents": 1000,
+    "maximum_passages": 100000,
+    "minimum_documents": 1,
+    "namespace": "dev",
+    "part_rows": 1,
+    "passage_block_size": 2,
+    "passage_device": "test",
+    "phrase_batch_size": 1,
+    "query_batch_size": 8,
+    "query_device": "test",
+    "schema_version": 1,
+    "shard_rows": 1
+  },
+  "parser_spec": {
+    "implementation": "wikivector-mwparserfromhell",
+    "implementation_version": "phase2.v1",
+    "preserve_math": true,
+    "schema_version": 1,
+    "strip_templates": false,
+    "text_normalization": "unicode-nfc-lf"
+  },
+  "query_plan": {
+    "filters": {
+      "all": [],
+      "schema_version": 1
+    },
+    "phrases": [
+      {
+        "phrase_id": "vector",
+        "policy": null,
+        "schema_version": 1,
+        "text": "vector definition",
+        "threshold": 0.9
+      },
+      {
+        "phrase_id": "harbor",
+        "policy": null,
+        "schema_version": 1,
+        "text": "harbor definition",
+        "threshold": 0.9
+      }
+    ],
+    "query_id": "phase5-controlled-basis-vectors",
+    "record_type": "workflow_query_plan",
+    "schema_version": 1
+  },
+  "schema_version": 1,
+  "source_snapshot": {
+    "dump": {
+      "media_type": "application/x-ndjson",
+      "path": "source.jsonl",
+      "schema_version": 1,
+      "sha256": "eea98c1bc4c39135f88f2561916ed6a88ea50ec85e64dae99956fe5a3e061017",
+      "size_bytes": 2743
+    },
+    "name": "phase5-controlled-basis-vectors",
+    "record_type": "source_snapshot",
+    "schema_version": 1,
+    "snapshot_id": "snapshot:v1:ee03d817d6b96d95e3461c5382f5741f76c69b9e2d783ed5ce5ae673ee724db8",
+    "wiki": "fixturewiki"
+  }
+}

@@ -17,6 +17,7 @@ x-app-environment: &app-environment
   TRANSFORMERS_OFFLINE: "1"
   TOKENIZERS_PARALLELISM: "false"
   WV_TOKENIZER_CACHE: /data/cache/huggingface/hub
+  WV_MODEL_CACHE: /data/cache/huggingface/hub
   OMP_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   MKL_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   OPENBLAS_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
@@ -35,6 +36,13 @@ x-app-volumes: &app-volumes
     target: /data/cache
     bind:
       create_host_path: false
+  # A named cache volume reuses the existing host directory. It is local to
+  # this Docker host; model downloads are shared by tool/gpu/fetch containers.
+  - type: volume
+    source: model-cache
+    target: /data/cache/huggingface
+    volume:
+      nocopy: true
   - type: bind
     source: ${WV_REPORT_HOST_PATH:?Set report path}
     target: /data/reports
@@ -42,7 +50,7 @@ x-app-volumes: &app-volumes
       create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase4}
+  image: ${WV_APP_IMAGE:-wikivector:phase5}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true
@@ -82,6 +90,10 @@ services:
         source: ${WV_CACHE_HOST_PATH:?Set cache path}
         target: /data/cache
         bind: {create_host_path: false}
+      - type: volume
+        source: model-cache
+        target: /data/cache/huggingface
+        volume: {nocopy: true}
       - type: bind
         source: ${WV_REPORT_HOST_PATH:?Set report path}
         target: /data/reports
@@ -151,6 +163,13 @@ services:
       TRANSFORMERS_OFFLINE: "0"
     command: [python, scripts/fetch_tokenizer.py, --config, "/app/configs/${WV_TARGET:-a10}.yaml"]
 
+  # Source acquisition is explicit too. Offline smoke runs only read its pinned,
+  # checksum-verified result and never start this service automatically.
+  smoke-fetch:
+    <<: *app
+    profiles: [download]
+    command: [python, scripts/fetch_smoke_sources.py, --manifest, /app/configs/phase5-smoke-sources.json, --output, /data/artifacts/phase5/sources/smoke-v1]
+
   # Optional services are not started by any Phase 0 CPU/GPU test command.
   postgres:
     image: ${WV_POSTGRES_IMAGE:?Load deploy/images.lock.json}
@@ -199,3 +218,11 @@ services:
       WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
       WV_QDRANT_URL: http://qdrant:6333
     command: [wikivector, doctor, --device, cpu, --services, --json]
+
+volumes:
+  model-cache:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${WV_CACHE_HOST_PATH:?Set cache path}/huggingface

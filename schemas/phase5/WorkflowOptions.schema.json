@@ -1,0 +1,112 @@
+{
+  "additionalProperties": false,
+  "description": "Explicit bounds and execution choices for this in-memory pilot.",
+  "properties": {
+    "cpu_threads": {
+      "default": 4,
+      "maximum": 256,
+      "minimum": 1,
+      "title": "Cpu Threads",
+      "type": "integer"
+    },
+    "embedding_batch_size": {
+      "default": 32,
+      "maximum": 4096,
+      "minimum": 1,
+      "title": "Embedding Batch Size",
+      "type": "integer"
+    },
+    "maximum_documents": {
+      "default": 1000,
+      "maximum": 10000,
+      "minimum": 1,
+      "title": "Maximum Documents",
+      "type": "integer"
+    },
+    "maximum_passages": {
+      "default": 100000,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Maximum Passages",
+      "type": "integer"
+    },
+    "minimum_documents": {
+      "default": 1,
+      "maximum": 10000,
+      "minimum": 1,
+      "title": "Minimum Documents",
+      "type": "integer"
+    },
+    "namespace": {
+      "default": "dev",
+      "enum": [
+        "dev",
+        "prod"
+      ],
+      "title": "Namespace",
+      "type": "string"
+    },
+    "part_rows": {
+      "default": 1000,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Part Rows",
+      "type": "integer"
+    },
+    "passage_block_size": {
+      "default": 256,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Passage Block Size",
+      "type": "integer"
+    },
+    "passage_device": {
+      "default": "cuda",
+      "enum": [
+        "cpu",
+        "cuda",
+        "test"
+      ],
+      "title": "Passage Device",
+      "type": "string"
+    },
+    "phrase_batch_size": {
+      "default": 32,
+      "maximum": 256,
+      "minimum": 1,
+      "title": "Phrase Batch Size",
+      "type": "integer"
+    },
+    "query_batch_size": {
+      "default": 8,
+      "maximum": 4096,
+      "minimum": 1,
+      "title": "Query Batch Size",
+      "type": "integer"
+    },
+    "query_device": {
+      "default": "cpu",
+      "enum": [
+        "cpu",
+        "test"
+      ],
+      "title": "Query Device",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "shard_rows": {
+      "default": 65536,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Shard Rows",
+      "type": "integer"
+    }
+  },
+  "title": "WorkflowOptions",
+  "type": "object"
+}

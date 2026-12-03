@@ -1,0 +1,28 @@
+{
+  "compute_dtype": "float32",
+  "cosine_max": 1.0,
+  "cosine_min": -1.0,
+  "dimension": 768,
+  "encoder_kind": "huggingface",
+  "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+  "input": {
+    "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+    "include_section_path": true,
+    "include_title": true,
+    "max_tokens": 512,
+    "passage_prefix": "passage: ",
+    "query_prefix": "query: ",
+    "schema_version": 1,
+    "separator": "\n",
+    "truncation": "reject"
+  },
+  "metric": "cosine",
+  "model_repository": "intfloat/e5-base-v2",
+  "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+  "normalize": true,
+  "pooling": "mean",
+  "schema_version": 1,
+  "tokenizer_repository": "intfloat/e5-base-v2",
+  "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+  "vector_dtype": "float32"
+}

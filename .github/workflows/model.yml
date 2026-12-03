@@ -1,0 +1,46 @@
+name: wikivector-cached-model
+on:
+  workflow_dispatch:
+    inputs:
+      run_smoke:
+        description: Also fetch the pinned source set and run the complete workflow on CPU
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  model-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare explicit temporary CPU storage
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase5-model"
+      - name: Build the shared CUDA-capable image
+        run: make dev-build
+      - name: Explicitly fetch the pinned model and tokenizer
+        run: make model-fetch
+      - name: Run cached real-model CPU tests with network disabled
+        run: make model-check
+      - name: Run cached real-tokenizer tests with network disabled
+        run: make tokenizer-check
+      - name: Explicitly fetch the pinned source revisions
+        if: inputs.run_smoke
+        run: make smoke-fetch
+      - name: Run the complete CPU workflow and saved-vector replay
+        if: inputs.run_smoke
+        run: make smoke-cli SMOKE_RUN_NAME=ci-cpu-smoke SMOKE_PASSAGE_DEVICE=cpu EMBEDDING_BATCH_SIZE=8
+      - name: Preserve CPU model and optional smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase5-model-cpu-reports
+          path: |
+            ${{ runner.temp }}/wikivector-phase5-model/reports/*.json
+            ${{ runner.temp }}/wikivector-phase5-model/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase5-model/cache/huggingface/hub/wikivector-*.json
+            ${{ runner.temp }}/wikivector-phase5-model/artifacts/phase5/
+          if-no-files-found: ignore

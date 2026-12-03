@@ -1,70 +1,65 @@
 #!/usr/bin/env python3
-"""Explicit, optional download of the configured immutable encoder snapshot.
+"""Explicitly fetch and record the pinned encoder's six required files.
 
-Ordinary tests and doctor never call this script. --verify-only inspects the
-existing cache without importing Hugging Face or making network requests.
+--verify-only verifies both model and tokenizer receipts, entirely offline.
+--record-cached records already present files, also without network access.
+Inference and tests never invoke this script or silently download model assets.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import sys
-import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from wikivector.config import ConfigError, load_config
-
-REQUIRED_FILES = (
-    "config.json",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    "special_tokens_map.json",
-    "vocab.txt",
-    "model.safetensors",
+from wikivector.embedding.cache import (
+    REQUIRED_MODEL_FILES,
+    model_manifest_path,
+    record_model_cache,
+    sha256_file,
+    verify_model_cache,
 )
+from wikivector.embedding.tokenization import tokenizer_manifest_path, tokenizer_snapshot_path
+
+# Retain the established script constant/helper for callers of the Phase 0 tool.
+REQUIRED_FILES = REQUIRED_MODEL_FILES
+__all__ = ["REQUIRED_FILES", "main", "sha256_file"]
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--verify-only", action="store_true")
-    arguments = parser.parse_args()
+    parser.add_argument("--cache-dir", type=Path, help="Override the configured model cache root")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify-only", action="store_true")
+    mode.add_argument("--record-cached", action="store_true")
+    arguments = parser.parse_args(argv)
     try:
         config = load_config(arguments.config)
-        if config.model.revision is None:
+        revision = config.model.revision
+        if revision is None:
             raise ValueError("Pin model.revision to an immutable commit before downloading")
-        cache = config.paths.cache_root / config.model.cache_subdir
-        expected = (
-            cache
-            / ("models--" + config.model.repository.replace("/", "--"))
-            / "snapshots"
-            / config.model.revision
-        )
-        manifest_path = cache / ("wikivector-" + config.model.revision + ".json")
-        if not arguments.verify_only:
+        repository = config.model.repository
+        cache = arguments.cache_dir or config.paths.cache_root / config.model.cache_subdir
+        expected = tokenizer_snapshot_path(cache, repository, revision)
+        downloaded = False
+        if not (arguments.verify_only or arguments.record_cached):
             if os.environ.get("HF_HUB_OFFLINE", "").lower() in {"1", "true", "yes", "on"}:
                 raise ValueError(
-                    "HF_HUB_OFFLINE is enabled; use --verify-only or explicitly disable it"
+                    "HF_HUB_OFFLINE is enabled; use --verify-only/--record-cached or disable it "
+                    "for this explicit download operation"
                 )
-            # Import only in the deliberate network operation.
             from huggingface_hub import snapshot_download
 
             cache.mkdir(parents=True, exist_ok=True)
-            downloaded = Path(
+            actual = Path(
                 snapshot_download(
-                    repo_id=config.model.repository,
-                    revision=config.model.revision,
+                    repo_id=repository,
+                    revision=revision,
                     cache_dir=cache,
                     allow_patterns=list(REQUIRED_FILES),
                     max_workers=2,
@@ -72,45 +67,26 @@ def main() -> int:
                     token=False,
                 )
             )
-            if downloaded.resolve() != expected.resolve():
-                raise ValueError("Downloaded snapshot path differs from the configured revision")
-        files = []
-        for filename in REQUIRED_FILES:
-            path = expected / filename
-            if not path.is_file() or path.stat().st_size == 0:
-                raise ValueError(f"Required model cache file is missing or empty: {filename}")
-            files.append(
-                {"path": filename, "size_bytes": path.stat().st_size, "sha256": sha256_file(path)}
-            )
-        manifest = {
-            "schema_version": 1,
-            "repository": config.model.repository,
-            "revision": config.model.revision,
-            "files": files,
-        }
-        if arguments.verify_only:
-            if not manifest_path.is_file():
-                raise ValueError("No download manifest; first run the explicit model-fetch step")
-            if json.loads(manifest_path.read_text(encoding="utf-8")) != manifest:
-                raise ValueError("Cached model content differs from its recorded download manifest")
-        else:
-            temporary: Path | None = None
-            try:
-                with tempfile.NamedTemporaryFile(
-                    mode="w", encoding="utf-8", dir=cache, prefix=".model-", delete=False
-                ) as output:
-                    temporary = Path(output.name)
-                    json.dump(manifest, output, indent=2)
-                    output.write("\n")
-                    output.flush()
-                    os.fsync(output.fileno())
-                os.replace(temporary, manifest_path)
-                temporary = None
-            finally:
-                if temporary is not None:
-                    temporary.unlink(missing_ok=True)
+            if actual.resolve() != expected.resolve():
+                raise ValueError("downloaded snapshot differs from the pinned revision")
+            downloaded = True
+        if not arguments.verify_only:
+            record_model_cache(cache, repository=repository, revision=revision)
+        verified = verify_model_cache(cache, repository=repository, revision=revision)
         print(
-            json.dumps({"status": "ok", "snapshot": str(expected), "manifest": str(manifest_path)})
+            json.dumps(
+                {
+                    "status": "ok",
+                    "snapshot": str(verified.snapshot_path),
+                    "manifest": str(model_manifest_path(cache, repository, revision)),
+                    "tokenizer_manifest": str(tokenizer_manifest_path(cache, repository, revision)),
+                    "repository": repository,
+                    "revision": revision,
+                    "files": list(REQUIRED_FILES),
+                    "downloads_requested": downloaded,
+                    "weights_requested": downloaded,
+                }
+            )
         )
         return 0
     except (ConfigError, ValueError, OSError) as error:

@@ -50,6 +50,15 @@
       "status": "pass",
       "shell_scripts": 22
     },
+    "deployment_wrappers_noexec": {
+      "status": "pass",
+      "tests": 8,
+      "seconds": 2.48,
+      "filesystem": "tmpfs",
+      "mount_options": "rw,nosuid,nodev,noexec,relatime,size=65536k,uid=1000,gid=1000",
+      "private_mount_namespace": true,
+      "sockets_disabled": true
+    },
     "original_fixtures": {
       "verified": 8,
       "downloads": 0

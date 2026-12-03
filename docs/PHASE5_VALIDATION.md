@@ -15,6 +15,7 @@ selection with networking and model/tokenizer imports explicitly blocked.
 | Ruff lint and format | Passed; **109 Python files** formatted consistently |
 | Strict mypy | Passed; **44 files** including core protocol conformance |
 | Bash syntax | Passed for **22 shell scripts** |
+| Deployment wrappers on a `noexec` temporary filesystem | **8 passed** in an isolated mount namespace |
 | Original fixture integrity | **8 verified**, zero downloads |
 | Phase 1–4 examples | Passed; prior golden files and schemas unchanged |
 | Phase 5 example gate | **12 additive schemas**, 24 article pins, five phrases, exact controlled workflow and three replay batchings |
@@ -126,6 +127,9 @@ executed A10/H100 encoder.
   services and inspecting configuration do not require an available SSD cache.
 - The shared image includes the reviewed Compose file and image lock used by
   the new offline deployment tests. Private target environment files are excluded.
+- The deployment wrapper test double runs through an explicit interpreter, so
+  the offline tests also work on the shared image's `noexec` temporary mount.
+  The production container settings and deployment scripts remain unchanged.
 
 ## Shared-image and A10 evidence
 

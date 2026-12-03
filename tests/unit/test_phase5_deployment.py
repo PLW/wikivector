@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -41,12 +42,9 @@ def host_checkout(tmp_path: Path) -> tuple[Path, dict[str, str], Path]:
         timeout=15,
     )
     assert init.returncode == 0, init.stderr
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
     log = tmp_path / "docker.jsonl"
-    docker = fake_bin / "docker"
+    docker = tmp_path / "docker.py"
     docker.write_text(
-        "#!/usr/bin/env python3\n"
         "import json, os, pathlib, sys\n"
         "args = sys.argv[1:]\n"
         "if args[:2] == ['image', 'inspect']:\n"
@@ -58,12 +56,16 @@ def host_checkout(tmp_path: Path) -> tuple[Path, dict[str, str], Path]:
         " if fail and fail in args:\n"
         "  raise SystemExit(73)\n"
     )
-    docker.chmod(0o755)
+    # The shared image's temporary filesystem may be mounted noexec. Supply a
+    # Bash function that reads the fake through this test's Python interpreter;
+    # never execute a temporary file or change production mount permissions.
     env = dict(
         os.environ,
-        PATH=f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
         WV_TEST_DOCKER_LOG=str(log),
+        WV_TEST_DOCKER_SCRIPT=str(docker),
+        WV_TEST_DOCKER_PYTHON=sys.executable,
     )
+    env["BASH_FUNC_docker%%"] = '() { "$WV_TEST_DOCKER_PYTHON" "$WV_TEST_DOCKER_SCRIPT" "$@"; }'
     return checkout, env, storage
 
 

@@ -33,6 +33,25 @@ is confined to the explicit `model-fetch` operation. Receipts copied from anothe
 machine can be verified offline. `--record-cached` records existing bytes and is
 not an independent origin attestation.
 
+### Runtime cache and numeric users
+
+The image and every Compose application service set
+`TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor`. This is a disposable runtime cache
+on the container's writable temporary filesystem. The pinned model/tokenizer
+files continue to use the separately mounted Hugging Face cache.
+
+Pinned Torch 2.11 initializes its Dynamo cache while Transformers imports the
+model classes, including for eager E5 inference. Its default cache path calls
+`getpass.getuser()`, which can fail for an arbitrary numeric container UID that
+has neither a passwd entry nor username environment variables. An explicit
+runtime cache path avoids that username lookup. No account creation or change
+to the process UID is required.
+
+`make model-runtime-check` verifies cache writability, imports both `AutoModel`
+and `BertModel`, checks the effective Torch cache, and performs a basic CPU
+operation. It loads no weights and runs without a GPU or services. Ordinary
+`make check` includes this gate; the CPU doctor retains its independent checks.
+
 ## Exact input construction
 
 `EmbeddingInputBuilder` remains the single owner of role prefixes, metadata,

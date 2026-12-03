@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from typing import Any
 
 import pytest
 import yaml
@@ -24,6 +27,7 @@ def host_checkout(tmp_path: Path) -> tuple[Path, dict[str, str], Path]:
     for name in (
         "common.sh",
         "01_init_environment.sh",
+        "03_check.sh",
         "05_services.sh",
         "14_model_check.sh",
         "15_smoke_fetch.sh",
@@ -101,6 +105,7 @@ def test_named_cache_reuses_host_directory_for_every_application_service() -> No
         assert mount["source"] == "model-cache"
         assert mount["volume"]["nocopy"] is True
         assert service["environment"]["WV_MODEL_CACHE"] == "/data/cache/huggingface/hub"
+        assert service["environment"]["TORCHINDUCTOR_CACHE_DIR"] == "/tmp/torchinductor"
     for name in ("dev", "tool", "gpu"):
         assert compose["services"][name]["network_mode"] == "none"
     for name in ("model-fetch", "tokenizer-fetch", "smoke-fetch"):
@@ -123,11 +128,18 @@ def test_model_check_verifies_cache_without_invoking_a_download(
     existing.write_bytes(b"unchanged")
     result, commands = run_wrapper(host_checkout, "14_model_check.sh", device)
     assert result.returncode == 0, result.stderr
-    assert len(commands) == 2
+    assert len(commands) == 3
     assert commands[0][-4:] == ["tool", "python", "scripts/fetch_model.py", "--verify-only"]
-    assert service in commands[1] and "--disable-socket" in commands[1]
-    assert commands[1][commands[1].index("-m") + 1] == "pytest"
-    assert markers in commands[1]
+    assert commands[1][-5:] == [
+        "tool",
+        "python",
+        "scripts/check_model_runtime.py",
+        "--report",
+        "/data/reports/model-runtime.json",
+    ]
+    assert service in commands[2] and "--disable-socket" in commands[2]
+    assert commands[2][commands[2].index("-m") + 1] == "pytest"
+    assert markers in commands[2]
     assert all("--no-deps" in command for command in commands)
     assert not any("model-fetch" in command for command in commands)
     assert existing.read_bytes() == b"unchanged"
@@ -208,3 +220,186 @@ def test_failed_workflow_does_not_claim_or_attempt_replay(
     assert len(commands) == 3
     assert not any("replay" in command for command in commands)
     assert "Final workflow manifest" not in result.stdout
+
+
+def test_runtime_check_uses_only_the_cpu_tool_container_without_fetching_models(
+    host_checkout: tuple[Path, dict[str, str], Path],
+) -> None:
+    _, _, storage = host_checkout
+    result, commands = run_wrapper(host_checkout, "03_check.sh", "runtime")
+    assert result.returncode == 0, result.stderr
+    assert len(commands) == 1
+    assert commands[0][-5:] == [
+        "tool",
+        "python",
+        "scripts/check_model_runtime.py",
+        "--report",
+        "/data/reports/model-runtime.json",
+    ]
+    assert "--no-deps" in commands[0]
+    assert str(storage / "reports/model-runtime.json") in result.stdout
+
+
+@pytest.mark.fault
+def test_failed_runtime_probe_stops_before_model_test_execution(
+    host_checkout: tuple[Path, dict[str, str], Path],
+) -> None:
+    _, env, _ = host_checkout
+    env["WV_TEST_DOCKER_FAIL"] = "scripts/check_model_runtime.py"
+    result, commands = run_wrapper(host_checkout, "14_model_check.sh", "cuda")
+    assert result.returncode == 73
+    assert len(commands) == 2
+    assert "--verify-only" in commands[0]
+    assert "scripts/check_model_runtime.py" in commands[1]
+    assert not any("pytest" in command for command in commands)
+    assert "Model test report on host" not in result.stdout
+
+
+def runtime_probe_module() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "wikivector_runtime_probe_test", REPO / "scripts/check_model_runtime.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("setting", ["missing", "empty", "relative", "regular-file"])
+def test_runtime_probe_rejects_bad_cache_before_library_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    module = runtime_probe_module()
+    if setting == "missing":
+        monkeypatch.delenv("TORCHINDUCTOR_CACHE_DIR", raising=False)
+    elif setting == "empty":
+        monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", "")
+    elif setting == "relative":
+        monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", "relative-cache")
+    else:
+        path = tmp_path / "a-file"
+        path.write_bytes(b"existing data")
+        monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", str(path))
+    calls = []
+
+    def forbidden_import(name: str) -> None:
+        calls.append(name)
+        raise AssertionError("cache preflight must precede every model-library import")
+
+    monkeypatch.setattr(module, "import_module", forbidden_import)
+    report = module.check_model_runtime()
+    assert report["ok"] is False
+    assert report["stage"] == "cache-preflight"
+    assert "TORCHINDUCTOR_CACHE_DIR" in report["advice"]
+    assert calls == []
+
+
+def fake_runtime_imports(
+    module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    cache: Path,
+) -> list[str]:
+    calls: list[str] = []
+
+    def tensor(values: list[float], *, device: str, dtype: str) -> SimpleNamespace:
+        assert values == [1.0, 2.0]
+        assert device == "cpu"
+        assert dtype == "fake-float32"
+        return SimpleNamespace(sum=lambda: SimpleNamespace(item=lambda: 3.0))
+
+    libraries = {
+        "torch": SimpleNamespace(__version__="unit-torch", float32="fake-float32", tensor=tensor),
+        "transformers": SimpleNamespace(
+            __version__="unit-transformers",
+            AutoModel=type("AutoModel", (), {}),
+            BertModel=type("BertModel", (), {}),
+        ),
+        "torch._inductor.runtime.cache_dir_utils": SimpleNamespace(cache_dir=lambda: str(cache)),
+    }
+
+    def imported(name: str) -> Any:
+        calls.append(name)
+        return libraries[name]
+
+    monkeypatch.setattr(module, "import_module", imported)
+    return calls
+
+
+def test_runtime_probe_records_effective_cache_and_checks_only_a_cpu_operation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = runtime_probe_module()
+    cache = tmp_path / "runtime-cache"
+    monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", str(cache))
+    calls = fake_runtime_imports(module, monkeypatch, cache)
+    destination = tmp_path / "reports/model-runtime.json"
+    assert module.main(["--report", str(destination)]) == 0
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report == json.loads(destination.read_text())
+    assert report["ok"] is True and report["stage"] == "complete"
+    assert report["configured_cache"] == report["effective_cache"] == str(cache)
+    assert report["cache_writable"] is True
+    assert report["imported_classes"] == ["AutoModel", "BertModel"]
+    assert report["versions"] == {"torch": "unit-torch", "transformers": "unit-transformers"}
+    assert report["model_weights_loaded"] is False
+    assert report["downloads_attempted"] is False
+    assert report["gpu_requested"] is False
+    assert captured.err == ""
+    assert calls == ["torch", "transformers", "torch._inductor.runtime.cache_dir_utils"]
+    assert list(cache.iterdir()) == []
+
+
+def test_runtime_probe_rejects_a_different_effective_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = runtime_probe_module()
+    monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", str(tmp_path / "configured"))
+    different = tmp_path / "effective"
+    different.mkdir()
+    fake_runtime_imports(module, monkeypatch, different)
+    report = module.check_model_runtime()
+    assert report["ok"] is False
+    assert report["stage"] == "effective-cache"
+    assert "differs" in report["error"]
+
+
+@pytest.mark.fault
+def test_runtime_probe_reports_import_failure_once_without_retrying(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = runtime_probe_module()
+    monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", str(tmp_path / "cache"))
+    calls = []
+
+    def broken_import(name: str) -> None:
+        calls.append(name)
+        raise KeyError("numeric UID is absent from passwd")
+
+    monkeypatch.setattr(module, "import_module", broken_import)
+    assert module.main([]) == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report["stage"] == "library-imports"
+    assert report["error_type"] == "KeyError"
+    assert "numeric UID" in captured.err
+    assert calls == ["torch"]
+
+
+@pytest.mark.fault
+def test_runtime_probe_does_not_claim_success_if_report_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = runtime_probe_module()
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", str(cache))
+    fake_runtime_imports(module, monkeypatch, cache)
+    destination = tmp_path / "existing-directory"
+    destination.mkdir()
+    assert module.main(["--report", str(destination)]) == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report["ok"] is False
+    assert report["stage"] == "report-write"
+    assert destination.is_dir()
+    assert not list(tmp_path.glob(".model-runtime-*"))

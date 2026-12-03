@@ -1,11 +1,13 @@
 # Phase 5 validation record
 
-## Observed local result
+## Initial Phase 5 validation
 
 The installed **WikiVector 0.6.0 wheel** completed the offline CPU gate, actual
 cached E5 CPU integration, and a complete source-to-selection run over the 24
 pinned Wikipedia articles. A separate process reproduced the stored-vector
 selection with networking and model/tokenizer imports explicitly blocked.
+The subsequent numeric-UID deployment correction is recorded below; these
+initial counts and checksums remain historical evidence for the original run.
 
 | Check | Observed result |
 |---|---|
@@ -147,6 +149,7 @@ execution remains the target-host acceptance gate. Run on the A10 host:
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check
 make WV_TARGET=a10 gpu-doctor
+make WV_TARGET=a10 model-runtime-check
 make WV_TARGET=a10 model-fetch
 make WV_TARGET=a10 model-check
 make WV_TARGET=a10 model-gpu-check
@@ -159,3 +162,33 @@ Retain the image/preflight reports, model CPU/CUDA XML reports, smoke/replay JSO
 reports and complete immutable workflow tree. The named cache volume preserves
 the existing host cache but is not cross-host storage. Network-mount publication
 qualification and GPU scorer qualification remain their separate gates.
+
+## Numeric-UID runtime correction
+
+The first A10 model-test attempt exposed a deployment gap that the initial local
+model tests had not exercised. Compose runs as the host's numeric UID/GID, while
+the image may have no matching passwd entry or username environment variable.
+During Transformers model-class import, pinned Torch 2.11 initializes a Dynamo
+cache and derives its default directory through `getpass.getuser()`. This failed
+with `KeyError: getpwuid(): uid not found: 1000` before encoder inference. The
+shared fixture repeated that error across ten CPU cases. Retrying the partially
+initialized import in the GPU test process also raised the duplicate `precompile`
+artifact registration assertion.
+
+Both errors were reproduced in a Linux user namespace with an actual UID/EUID
+of **65432**, no passwd entry, and all four username environment variables
+removed. With only an explicit `TORCHINDUCTOR_CACHE_DIR` added, all **11 actual
+cached CPU model tests passed**; the two GPU cases remained deselected.
+
+The Docker image and all Compose application services now declare
+`TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor`. A weight-free `model-runtime-check`
+imports the actual `AutoModel` and `BertModel` classes, verifies cache writability
+and the effective cache path, and executes a small CPU operation. It is part of
+ordinary `make check` and runs before cached-model pytest in both model wrappers.
+This closes the model-library import gap in the shared-image CPU gate while
+keeping CPU doctor checks independent of Torch imports.
+
+The correction keeps the model/tokenizer pins, dependency lock, numerical policy,
+process UID, and container mount settings unchanged. Its separate evidence record
+is [phase5_runtime_validation.json](phase5_runtime_validation.json). The latest
+Phase 5 pull request links the corrected image's CI result and runtime JSON.

@@ -16,6 +16,7 @@ ENV PYTHONUNBUFFERED=1 \
     TRANSFORMERS_OFFLINE=1 \
     HF_HOME=/data/cache/huggingface \
     XDG_CACHE_HOME=/tmp/cache \
+    TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor \
     RUFF_CACHE_DIR=/tmp/ruff \
     MYPY_CACHE_DIR=/tmp/mypy \
     HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \

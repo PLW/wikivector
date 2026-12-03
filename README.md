@@ -28,6 +28,7 @@ Run **on the A10 host, from the checkout**:
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check
 make WV_TARGET=a10 gpu-doctor
+make WV_TARGET=a10 model-runtime-check
 make WV_TARGET=a10 model-fetch
 make WV_TARGET=a10 model-check
 make WV_TARGET=a10 model-gpu-check
@@ -41,6 +42,12 @@ inference, selection and replay run offline without PostgreSQL, Qdrant or an HTT
 server. The named model-cache volume exposes the existing host Hugging Face
 directory, preserving previously fetched assets. The shared dependency lock is
 unchanged.
+
+`model-runtime-check` imports the actual Torch/Transformers model classes and
+checks the writable Torch runtime cache without loading weights. It also runs
+inside `make check`, so the shared image's numeric-user runtime is exercised
+before cached-model tests. See the [numeric UID recovery steps](docs/PHASE5.md#runtime-cache-and-numeric-user-ids)
+if an older image reports `getpwuid(): uid not found`.
 
 The smoke corpus contains **24 complete, revision-pinned Wikipedia articles**
 and three unrelated controls within that total. Five explicit query phrases

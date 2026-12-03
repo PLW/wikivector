@@ -24,13 +24,13 @@ REPLAY_EXPORT_PART_ROWS ?= 500
 .PHONY: tokenizer-fetch tokenizer-check passages-demo passage-examples-check
 .PHONY: storage-check storage-check-local storage-demo storage-inventory storage-examples-check
 .PHONY: selection-examples-check selection-demo
-.PHONY: workflow-examples-check model-check model-gpu-check smoke-fetch smoke-cli smoke-replay
+.PHONY: workflow-examples-check model-runtime-check model-check model-gpu-check smoke-fetch smoke-cli smoke-replay
 
 help:
 	@printf '%s\n' 'WikiVector commands (WV_TARGET=a10 or h100):' '  make init ARTIFACT_ROOT=/lambda/nfs/NAME/wikivector/a10 [STATE_ROOT=/ssd/work]' '  make init STORAGE_MODE=external-copy ARTIFACT_ROOT=/absolute/local/path  external copy remains unverified' '  make host-check         inspect host Docker/Compose/NVIDIA' '  make dev-build          build the one shared application image' '  make check              Ruff, format, mypy, fixtures, contracts, offline tests, CPU doctor' '  make contracts-check    verify frozen schemas, example links and checksums' '  make gpu-doctor         host/container GPU qualification; no model downloads' '  make image-info         record local image ID and available registry digest' '  make services-up        optional PostgreSQL/Qdrant startup and readiness' '  make services-down      stop optional services; retain data' '  make service-doctor     optional service checks' '  make tokenizer-fetch    explicit download of five pinned tokenizer files; no weights' '  make tokenizer-check    cached real-tokenizer integration, network disabled' '  make passages-demo RUN_NAME=review1  build the four attributed article fixtures' '  make storage-check      qualify the actual NFS mount with process interruption tests' '  make storage-check-local  run the same checks locally; no NFS qualification claim' '  make storage-demo       publish six manually specified vectors in dev' '  make storage-inventory  reconcile committed and unreferenced files without deleting' '  make model-fetch        explicit network-enabled model download' '  make lock               regenerate the dependency lock (explicit network operation)' '  make init-scratch SCRATCH_ROOT=/absolute/path  CPU CI only; not persistent'
 
 	@printf '%s\n' '  make selection-examples-check  verify exact selection schemas and handwritten oracle' '  make selection-demo SELECTION_RUN_NAME=phase4-review1  run and export all seven arithmetic cases'
-	@printf '%s\n' '  make workflow-examples-check  verify workflow schemas and offline application examples' '  make model-check        run cached real E5 integration on CPU; no downloads' '  make model-gpu-check    run cached E5 CUDA/CPU comparison tests; no downloads' '  make smoke-fetch        explicitly download and verify 24 pinned Wikipedia revisions' '  make smoke-cli          encode on GPU, publish, select on CPU, export, and replay saved vectors' '  make smoke-replay       verify and replay an existing smoke result without a model'
+	@printf '%s\n' '  make workflow-examples-check  verify workflow schemas and offline application examples' '  make model-runtime-check  verify CPU encoder-library imports; no model weights needed' '  make model-check        run cached real E5 integration on CPU; no downloads' '  make model-gpu-check    run cached E5 CUDA/CPU comparison tests; no downloads' '  make smoke-fetch        explicitly download and verify 24 pinned Wikipedia revisions' '  make smoke-cli          encode on GPU, publish, select on CPU, export, and replay saved vectors' '  make smoke-replay       verify and replay an existing smoke result without a model'
 
 init:
 	bash scripts/01_init_environment.sh --target "$(WV_TARGET)" --storage-mode "$(STORAGE_MODE)" --artifact-root "$(ARTIFACT_ROOT)" $(if $(STATE_ROOT),--state-root "$(STATE_ROOT)",)
@@ -109,6 +109,9 @@ service-doctor:
 
 model-fetch:
 	bash scripts/06_model_fetch.sh "$(WV_TARGET)"
+
+model-runtime-check:
+	bash scripts/03_check.sh "$(WV_TARGET)" runtime
 
 model-check:
 	bash scripts/14_model_check.sh "$(WV_TARGET)" cpu

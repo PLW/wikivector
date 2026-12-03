@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "scope": "Numeric-UID runtime correction; local Linux user namespace and installed wheel; A10 CUDA retry remains a target-host gate",
+  "baseline_commit": "8eac692f35f57a5b72ff1ae59c232006960defa7",
+  "package_version": "0.6.0",
+  "root_cause": "Torch 2.11 derives its default Inductor cache from getpass.getuser() during Transformers model-class import; a numeric UID without a passwd entry or username environment variables fails before inference",
+  "baseline_reproduction": {
+    "actual_uid": 65432,
+    "actual_gid": 65432,
+    "passwd_entry": false,
+    "absent_username_environment": [
+      "LOGNAME",
+      "USER",
+      "LNAME",
+      "USERNAME"
+    ],
+    "torch_inductor_cache_configured": false,
+    "observed_errors": [
+      {
+        "attempt": 1,
+        "type": "KeyError",
+        "error": "'getpwuid(): uid not found: 65432'"
+      },
+      {
+        "attempt": 2,
+        "type": "AssertionError",
+        "error": "Artifact of type=precompile already registered in mega-cache artifact factory"
+      }
+    ]
+  },
+  "fix": {
+    "TORCHINDUCTOR_CACHE_DIR": "/tmp/torchinductor",
+    "locations": [
+      "deploy/Dockerfile",
+      "deploy/compose.yaml"
+    ],
+    "numeric_uid_changed": false,
+    "container_mount_permissions_changed": false,
+    "dependency_lock_changed": false,
+    "model_files_changed": false,
+    "fresh_process_required": true
+  },
+  "installed_wheel_identity": {
+    "uid": 65432,
+    "passwd_entry": false,
+    "pythonpath_present": false,
+    "package_version": "0.6.0",
+    "package_path": "/workspace/scratch/1f5d9b658077/phase5-model-venv/lib/python3.12/site-packages/wikivector/__init__.py",
+    "encoder_path": "/workspace/scratch/1f5d9b658077/phase5-model-venv/lib/python3.12/site-packages/wikivector/embedding/e5.py",
+    "encoder_sha256": "95bbd5180d38afe4739a9690b3c3feea8516369ff3dc20a476e7ebac42096c6d",
+    "installed_encoder_matches_checkout": true,
+    "torch_version": "2.11.0+cu128",
+    "transformers_version": "4.57.6",
+    "configured_inductor_cache": "/tmp/torchinductor",
+    "configured_model_cache": "/workspace/scratch/1f5d9b658077/phase5-model-cache"
+  },
+  "cached_cpu_model_tests": {
+    "tests": 11,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "gpu_tests_deselected": 2,
+    "seconds": 7.116,
+    "sockets_disabled": true,
+    "pythonpath_present": false,
+    "junit_sha256": "9b588fde0477ab95947e81f265987fd5a6f85e3b816152345862156b567aafcd"
+  },
+  "weight_free_runtime_probe": {
+    "report": {
+      "schema_version": 1,
+      "operation": "model-runtime-check",
+      "recorded_at": "2026-12-03T07:17:29.775043+00:00",
+      "ok": true,
+      "status": "pass",
+      "stage": "complete",
+      "device": "cpu",
+      "uid": 65432,
+      "gid": 65432,
+      "python": "3.12.16",
+      "configured_cache": "/tmp/torchinductor",
+      "effective_cache": "/tmp/torchinductor",
+      "model_weights_loaded": false,
+      "downloads_attempted": false,
+      "gpu_requested": false,
+      "image_id": null,
+      "source_revision": null,
+      "requirements_sha256": null,
+      "cache_writable": true,
+      "versions": {
+        "torch": "2.11.0+cu128",
+        "transformers": "4.57.6"
+      },
+      "imported_classes": [
+        "AutoModel",
+        "BertModel"
+      ]
+    },
+    "sockets_disabled": true,
+    "hf_home_initially_empty": true,
+    "model_and_tokenizer_cache_overrides_unset": true,
+    "report_sha256": "435df241e77ea005a52140ad6f8340ec69e6ef8c80f0bc3f50909e52cd251590"
+  },
+  "targeted_offline_tests": {
+    "tests": 18,
+    "additional_cases": 10,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 3.42
+  },
+  "source_sha256": {
+    "requirements.lock": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300",
+    "src/wikivector/embedding/e5.py": "95bbd5180d38afe4739a9690b3c3feea8516369ff3dc20a476e7ebac42096c6d",
+    "scripts/check_model_runtime.py": "1b50d034edc0253df91cace528a9b6515aad47f976cc2c8e32e707bf07c2ee8e",
+    "tests/integration/test_e5.py": "739ddcd78bc0391f7acec4605419a0e4dd4a4ae12acb033d1db3b9a7c7b5b5e6"
+  },
+  "ci_evidence": "The Phase 5 pull request links the latest shared-image CI run, including model-runtime.json and full offline test results."
+}

@@ -22,6 +22,7 @@ x-app-environment: &app-environment
   MKL_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   OPENBLAS_NUM_THREADS: ${WV_OMP_NUM_THREADS:-4}
   XDG_CACHE_HOME: /tmp/cache
+  TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
   RUFF_CACHE_DIR: /tmp/ruff
   MYPY_CACHE_DIR: /tmp/mypy
 

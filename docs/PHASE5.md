@@ -39,13 +39,15 @@ Image identity is recorded from the actual image ID and source/lock labels.
 Fresh environments default to `wikivector:phase5`. The dependency lock is unchanged.
 
 `make check` runs the packaged offline CPU tests, Ruff, strict typing, original
-fixtures and all five example/schema gates. It needs no model weights, tokenizer
+fixtures, all five example/schema gates and the weight-free model runtime check.
+It needs no model weights, tokenizer
 download, GPU or service. `gpu-doctor` independently checks the host/container
 NVIDIA path.
 
 ## 2. Prepare the model cache explicitly
 
 ```bash
+make WV_TARGET=a10 model-runtime-check
 make WV_TARGET=a10 model-fetch
 make WV_TARGET=a10 model-check
 make WV_TARGET=a10 model-gpu-check
@@ -55,6 +57,12 @@ make WV_TARGET=a10 model-gpu-check
 `f52bf8ec8c7124536f0efb74aca902b2995e5bcd`: five tokenizer/configuration files and
 `model.safetensors`. It records size and SHA-256 for every file, and creates both
 the model and tokenizer receipts. A Hugging Face cache hit reuses existing assets.
+
+`model-runtime-check` verifies the explicit Torch cache, imports the actual model
+classes and performs a basic CPU operation. It writes
+`<WV_REPORT_HOST_PATH>/model-runtime.json`. It requires no cached model, download,
+GPU or service. `model-check` and `model-gpu-check` also run this startup check
+before invoking their cached-model tests, so a runtime failure is reported once.
 
 The tests run with networking disabled and pytest sockets blocked. An explicitly
 selected model gate fails if its cache is absent or invalid; it does not download
@@ -72,6 +80,43 @@ bash scripts/compose.sh a10 run --rm --no-deps tool \
 Recording an existing cache establishes integrity relative to those local bytes.
 The receipts are not signatures proving the origin of manually copied files.
 Ordinary `--verify-only` checks never rewrite receipts.
+
+### Runtime cache and numeric user IDs
+
+An older Phase 5 image can fail with:
+
+```text
+KeyError: 'getpwuid(): uid not found: 1000'
+```
+
+The container deliberately runs with the host user's numeric UID/GID for bind
+mount ownership. It need not contain a matching username in `/etc/passwd`.
+Pinned Torch initializes a runtime cache during model-class import and, without
+an explicit directory, tries to derive its path from that missing username.
+A later import retry in the same Python process can then report
+`Artifact of type=precompile already registered in mega-cache artifact factory`.
+This is partially initialized in-process Torch state; restart the process after
+fixing the runtime configuration.
+
+The image and shared Compose environment now set
+`TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor`. Pull the corrected branch, rebuild,
+and retry on the host:
+
+```bash
+git pull --ff-only origin phase/05-real-encoder
+make WV_TARGET=a10 config-check
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 model-runtime-check
+make WV_TARGET=a10 model-check
+make WV_TARGET=a10 model-gpu-check
+make WV_TARGET=a10 image-info
+```
+
+Each Make target starts a fresh container process. Existing verified model and
+tokenizer files remain usable; this correction does not require another fetch.
+For direct Docker use, the rebuilt image provides the same runtime-cache default.
+A host-shell export alone does not change the environment of an existing image
+or override Compose's declared container environment.
 
 ### Named volume and host persistence
 

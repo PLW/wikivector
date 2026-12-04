@@ -1,0 +1,792 @@
+{
+  "schema_version": 1,
+  "record_type": "phase7_installed_offline_validation",
+  "recorded_at": "2026-12-04T00:07:54.492854+00:00",
+  "status": "pass",
+  "scope": "Installed wheel on Linux CPU; Docker/GPU execution is not claimed",
+  "package_version": "0.8.0",
+  "python": "3.12.16",
+  "python_executable": "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+  "installed_package_path": "/workspace/scratch/1f5d9b658077/phase7-venv/lib/python3.12/site-packages/wikivector",
+  "pythonpath_removed": true,
+  "network_sockets_disabled": true,
+  "model_weights_loaded": false,
+  "downloads_attempted": false,
+  "services_started": false,
+  "gpu_requested": false,
+  "installed_source_and_sql_files": 63,
+  "installed_file_checks": [
+    {
+      "path": "__init__.py",
+      "sha256": "a8d76ebfde14d562383bde12daf385fc745e73708f8134e9148f9f9032d30e1a",
+      "installed_matches": true
+    },
+    {
+      "path": "__main__.py",
+      "sha256": "076d3fad385576cb01e313d59748d458fb49c4991d49b71897bb54f782a70842",
+      "installed_matches": true
+    },
+    {
+      "path": "catalog/__init__.py",
+      "sha256": "6936acb88602aa05bfc71fd4d3a169329e3255dbcd0d6c5e47516a89fc5bc3d8",
+      "installed_matches": true
+    },
+    {
+      "path": "catalog/errors.py",
+      "sha256": "62ad9979f916a0dd226f4c90afb6d5ce80ad3e27b88f8c2eadc7bc9d6c6c29bc",
+      "installed_matches": true
+    },
+    {
+      "path": "catalog/migrations/0001_catalog.sql",
+      "sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+      "installed_matches": true
+    },
+    {
+      "path": "catalog/records.py",
+      "sha256": "fdd77b77f1a9c2c6706045ce4e9bac0e24eaa4d85b9f4e0c221e2d341942c4c4",
+      "installed_matches": true
+    },
+    {
+      "path": "catalog/repository.py",
+      "sha256": "14a77487c81daf33161f890b03af73a883572731b46080bc89c09a338093e84c",
+      "installed_matches": true
+    },
+    {
+      "path": "cli.py",
+      "sha256": "9c6b1942058e25d6bc9a706a7d040ea954966d102bac7df984d143a9c1eaa639",
+      "installed_matches": true
+    },
+    {
+      "path": "config.py",
+      "sha256": "ed926055e5510066dbe1d3eb3f5e975b0a928316a920be74364d96b36517ae79",
+      "installed_matches": true
+    },
+    {
+      "path": "contracts.py",
+      "sha256": "742bd0ca8747ba770fac114321132ee7328488b7f74f7cfd1c3d77835d339eda",
+      "installed_matches": true
+    },
+    {
+      "path": "doctor.py",
+      "sha256": "62be64ff2d0f2258307ebb993058b97076258b2550b852e20c43ac29e7306c17",
+      "installed_matches": true
+    },
+    {
+      "path": "dump_cli.py",
+      "sha256": "5bd1f8fb593277ab2e36f7e164c3902388645ba8ab28ca927245f8ebbbfc0329",
+      "installed_matches": true
+    },
+    {
+      "path": "dump_pipeline.py",
+      "sha256": "d1c24b0346dcc123702c213e6d4dea24df1e58eb906437f5b429553809d3d333",
+      "installed_matches": true
+    },
+    {
+      "path": "embedding/__init__.py",
+      "sha256": "4252b179c6845530eb672d2142f34b9214ad99553dcabfea1073013dccb1c124",
+      "installed_matches": true
+    },
+    {
+      "path": "embedding/cache.py",
+      "sha256": "241a990c2749d2dd451b6e4606abc1ed12b7833f232a596dc688e576b82b3600",
+      "installed_matches": true
+    },
+    {
+      "path": "embedding/e5.py",
+      "sha256": "95bbd5180d38afe4739a9690b3c3feea8516369ff3dc20a476e7ebac42096c6d",
+      "installed_matches": true
+    },
+    {
+      "path": "embedding/input.py",
+      "sha256": "4ba22641ee6518c7126b8e78951f4374da2434c39e047623d2bf069a5b1bbc85",
+      "installed_matches": true
+    },
+    {
+      "path": "embedding/tokenization.py",
+      "sha256": "00573b6f5c00a8aaa3865610a7a902da9690dbb693663784ab79e745bfc744d2",
+      "installed_matches": true
+    },
+    {
+      "path": "filters.py",
+      "sha256": "34729c010ae51d04e7c67a98b52e12a9d1557901241afb054a7932f6276950c7",
+      "installed_matches": true
+    },
+    {
+      "path": "identity.py",
+      "sha256": "10599880b5596db45a574e73f9efcfbfcd39f0aded5a770014be350a100d2657",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/__init__.py",
+      "sha256": "3aaecb43d62d9e4e0d15369e825d9688d8ad2888c808567cbf06ea87d8c6293f",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/application.py",
+      "sha256": "27dc9dc61ec17ae3be8d509ac26a69ec7e2d29df7a17bdac83a2edaeca17c724",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/artifacts.py",
+      "sha256": "1d390bd5ee42cbb2e37270632beb7845b5a798fadc6cc6ab660035d73659f220",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/cli.py",
+      "sha256": "159c6de279e3f63d8a0e5a8e95143b927de967f51a683e626c9a379cc1557492",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/leases.py",
+      "sha256": "ebe608f9302011a9a22672dd6d2c4d572e6b138c830d1681b002d016a90cce6a",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/qualification.py",
+      "sha256": "87a9d82e6c66d3b4ad95db2019ef3cb986decff3f48f2395fd416b5905ba31e1",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/queue.py",
+      "sha256": "985cad3d16c7b904c10bda666e33f52457b90203026fb3c709216f09e1e94300",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/records.py",
+      "sha256": "875be1f9507edd379cb4bad32c06ee17eb8c27b3dd79a3f109443850d49f3526",
+      "installed_matches": true
+    },
+    {
+      "path": "jobs/worker.py",
+      "sha256": "9b607c0359d7ea3997c06e8d28f854cf2aef4d97b1b3f1e0eede6afc0ecd07d8",
+      "installed_matches": true
+    },
+    {
+      "path": "pipeline.py",
+      "sha256": "123fda7345fe9865f78a0298ab5af08f9bf734311bb725e261acb570b80d4c4b",
+      "installed_matches": true
+    },
+    {
+      "path": "pipeline_records.py",
+      "sha256": "8c9fc57e5b7faf593573229fcdface98c4d63fe540bf899f423bd4280199e09f",
+      "installed_matches": true
+    },
+    {
+      "path": "protocols.py",
+      "sha256": "704b6a284db74c775afc5c4a24f1a57cf36e36fa027763a4c9f8d1accc5e165e",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/__init__.py",
+      "sha256": "9bce00f3d0e6936d716307a4ba032fdf6a9f3d97be281e536552f2ada9ed37d4",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/cli.py",
+      "sha256": "00b0eb74e3d070f89ffb3898838485b6f59eea299150306b2cb9876f4880f4d2",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/demo.py",
+      "sha256": "0d72f69090731c166ae5e1afa93fa90203b0b02aeec03f2da9efa0cb4d82cb6f",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/export.py",
+      "sha256": "648522a7e73ffa2b9445cd49a82a2ec1dfd71d8c34911afb61d3c960b5386d9e",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/inputs.py",
+      "sha256": "ff322ccf55bd1f9a982c0c0cca5c71add89176fcac38d9e56789ce39e3e66bc4",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/numerics.py",
+      "sha256": "695245502a1f15f4fef09023f4ca5eb72c80eeddc3cc78f3b86767dff3783b5c",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/policy.py",
+      "sha256": "70ff86b9500bd439d518393c1342a3f4a46106069704b62f8de7399195c80a44",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/records.py",
+      "sha256": "4d48fa492846741371dab90000f2b4fabe6b34b7e313721ee850ffff79f1c580",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/reference.py",
+      "sha256": "24221899f077872bb1ef446277d3268864823b371106cf7b470b500c50a32140",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/scorer.py",
+      "sha256": "8b1eb27db94dd89281717cb55b82e72b846ea2baa24d0f340d84ecaf35f936ed",
+      "installed_matches": true
+    },
+    {
+      "path": "selection/source.py",
+      "sha256": "881bf41c78f3a2c21c13a376944b94b3bf42aee9628739f30af6fa56b966bd3c",
+      "installed_matches": true
+    },
+    {
+      "path": "source/__init__.py",
+      "sha256": "a601bc8ab275e2ca85e5a649ed5d92a3e8cb26cce74c06249cb0d3f18a57b9dc",
+      "installed_matches": true
+    },
+    {
+      "path": "source/chunk.py",
+      "sha256": "990b7056a4abd8e5ac8eafa42dd4e335450937acf31dec7e8bf43c0e7bd0eb6c",
+      "installed_matches": true
+    },
+    {
+      "path": "source/dump_sample.py",
+      "sha256": "a3254291fb3458b8f446c3812709b68e04f1a744bfb14187a145178c36157897",
+      "installed_matches": true
+    },
+    {
+      "path": "source/fixtures.py",
+      "sha256": "ddf7da24d367f3cf859938c43e49c50bf1d14ae49d1ddfa9d2d6a78ed06e0406",
+      "installed_matches": true
+    },
+    {
+      "path": "source/inventory.py",
+      "sha256": "fb03938a441940bf8addfb9fea701e26711daff2965a7d620ba10415100acd37",
+      "installed_matches": true
+    },
+    {
+      "path": "source/parse.py",
+      "sha256": "6baab16701d73002f96b283267f8a9a1dadf5d57d5c5b58dc606b9bfdaf04f93",
+      "installed_matches": true
+    },
+    {
+      "path": "source/records.py",
+      "sha256": "cb42bc5bd7c07c3979b0f1cb4b7876f11fbe1a1ef8563b3e13fa1121429f9f96",
+      "installed_matches": true
+    },
+    {
+      "path": "source/smoke.py",
+      "sha256": "d8a4a6599591f0fc4f94fa402348be6b9aa023e82acc63f34382513fbf929339",
+      "installed_matches": true
+    },
+    {
+      "path": "source/xml_reader.py",
+      "sha256": "5e19018ebef9c8ed7de2693d94fd410e464ba4224c038a05df11f6887d359a9e",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/__init__.py",
+      "sha256": "d432c56f06e2641468f9a00b4c71efc6966952deb457992f3837a55a34838675",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/base.py",
+      "sha256": "23ae34692db8da0ae3f07cf24440c443fe18ec5c5300c196bb3c20e6bbc6043d",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/demo.py",
+      "sha256": "08e19827632e92e7db089da228a4f13907f26ad2b6bc993acfe33438a66b9f7d",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/fs.py",
+      "sha256": "18ad041f197678e9d81f9458fadfb3fec4e271c806b770a16cbd2a45fe5a87ad",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/importer.py",
+      "sha256": "04c2fce68ca9646f6ef99cf260d70c3d90d13d060f1f132d423aabbf70dd1622",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/manifests.py",
+      "sha256": "2c49e499f14d34339fa8643343372b41c17f4d55d3706b4ed27e63042e597797",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/qualification.py",
+      "sha256": "1d2161409369b065f31ffd87e76221c973afa29456e2b71ee1ec848d691ed019",
+      "installed_matches": true
+    },
+    {
+      "path": "storage/shards.py",
+      "sha256": "4f5b900fc81117d0434f103633174f3a85b92d3d1d229ce6faec1074e01732b4",
+      "installed_matches": true
+    },
+    {
+      "path": "workflow.py",
+      "sha256": "0b0e9b9d9544707504ad0e5b71f2c77bd33f2d53ef15c890649e99e96f0de223",
+      "installed_matches": true
+    },
+    {
+      "path": "workflow_cli.py",
+      "sha256": "ef56f9da6ad97fc6100a926013c820bc6883ea6dc97afc4a1d4aa8b94a88d3b1",
+      "installed_matches": true
+    },
+    {
+      "path": "workflow_records.py",
+      "sha256": "b60a75e647fced836f3eea56ab719355ed332127a939b47ec1ed73f77227dcbd",
+      "installed_matches": true
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/fetch_wikipedia_fixtures.py",
+        "--verify-only"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.169,
+      "stdout": "Verified 9 fixture files; downloaded 0 pinned revisions.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/contract_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.389,
+      "stdout": "{\"embedding_kind\": \"test-fake\", \"records\": 25, \"schemas\": 21, \"status\": \"pass\", \"verified_artifacts\": 9}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase2_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.518,
+      "stdout": "{\"actual_tokenizer_checked\": false, \"covered_blocks\": 12, \"documents\": 2, \"downloads_attempted\": false, \"json_records\": 18, \"passages\": 6, \"schemas\": 29, \"status\": \"pass\", \"verified_artifacts\": 18}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase3_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.554,
+      "stdout": "Phase 3: 17 schemas; 6 independently reconciled vector/passage/source rows\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase4_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.758,
+      "stdout": "Phase 4: 26 schemas; 7 handwritten cases; 4 exact batching choices; JSONL/Parquet verified\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase5_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 1.404,
+      "stdout": "Phase 5: 12 schemas; 24 pinned articles; 5 explicit phrases; 3 controlled passages -> 2 selected; 3 saved-vector replay batchings; no model/downloads.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase6_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.836,
+      "stdout": "Phase 6: 25 schemas; 7 source outcomes; 2 vectors; 1 exact selected passage; recovery verified; no downloads/models.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/phase7_examples.py"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 0.998,
+      "stdout": "Phase 7: 14 schemas; 6 stored vectors; 2 exact selected passages; 1 fake-queue acceptance; idle replay verified; no services/models/downloads.\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+        "-c",
+        "import runpy, sys\nfrom pytest_socket import disable_socket\ndisable_socket()\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')\n",
+        "scripts/check_model_runtime.py",
+        "--report",
+        "docs/phase7_model_runtime.json"
+      ],
+      "working_directory": "/workspace/scratch/1f5d9b658077/wikivector-phase7",
+      "exit_code": 0,
+      "elapsed_seconds": 6.437,
+      "stdout": "{\n  \"schema_version\": 1,\n  \"operation\": \"model-runtime-check\",\n  \"recorded_at\": \"2026-12-04T00:08:00.244606+00:00\",\n  \"ok\": true,\n  \"status\": \"pass\",\n  \"stage\": \"complete\",\n  \"device\": \"cpu\",\n  \"uid\": 1000,\n  \"gid\": 1000,\n  \"python\": \"3.12.16\",\n  \"configured_cache\": \"/workspace/scratch/1f5d9b658077/phase7-runtime/final-offline-o_vobjsz/torchinductor\",\n  \"effective_cache\": \"/workspace/scratch/1f5d9b658077/phase7-runtime/final-offline-o_vobjsz/torchinductor\",\n  \"model_weights_loaded\": false,\n  \"downloads_attempted\": false,\n  \"gpu_requested\": false,\n  \"image_id\": null,\n  \"source_revision\": null,\n  \"requirements_sha256\": null,\n  \"cache_writable\": true,\n  \"versions\": {\n    \"torch\": \"2.11.0+cu128\",\n    \"transformers\": \"4.57.6\"\n  },\n  \"imported_classes\": [\n    \"AutoModel\",\n    \"BertModel\"\n  ]\n}\n",
+      "stderr": ""
+    }
+  ],
+  "environment": {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "CUDA_VISIBLE_DEVICES": "",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "model_cache_created": false,
+  "model_cache_files": [],
+  "bash_syntax": {
+    "scripts": 29,
+    "commands": [
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/00_host_preflight.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/01_init_environment.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/02_build.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/03_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/04_gpu_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/05_services.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/06_model_fetch.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/07_tokenizer_fetch.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/08_tokenizer_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/09_passages_demo.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/10_storage_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/11_storage_demo.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/12_storage_inventory.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/13_selection_demo.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/14_model_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/15_smoke_fetch.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/16_smoke_cli.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/17_smoke_replay.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/18_dump_fetch.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/19_dump_pilot.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/20_dump_verify.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/21_dump_recovery_check.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/22_catalog.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/23_jobs.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/common.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/compose.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/dump_common.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/image_info.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/lock.sh"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "status": "pass"
+  },
+  "gate_count": 9,
+  "failures": []
+}

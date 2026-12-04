@@ -28,6 +28,14 @@ ENV PYTHONUNBUFFERED=1 \
     WV_REPORT_ROOT=/data/reports
 
 WORKDIR /app
+# The offline deployment tests execute the real Makefile and documented commands.
+# Bookworm's slim Python base does not include GNU Make. Pin the small Debian
+# package; its only required library dependency is provided by the base image.
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y make=4.3-4.1 \
+    && test "$(dpkg-query -W -f='${Version}' make)" = '4.3-4.1' \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.lock /app/requirements.lock
 # Torch's locked cu128 wheels provide CUDA user-space libraries. The host supplies
 # the NVIDIA driver through Container Toolkit; this image does not install drivers.
@@ -41,7 +49,10 @@ RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation . \
 COPY configs /app/configs
 # Packaged offline deployment tests inspect these reviewed static inputs. Never
 # copy private target environment files into the image.
-COPY deploy/compose.yaml deploy/images.lock.json /app/deploy/
+COPY Makefile /app/Makefile
+COPY docs/PHASE7.md /app/docs/PHASE7.md
+COPY deploy/Dockerfile deploy/compose.yaml deploy/images.lock.json deploy/a10.env.example deploy/h100.env.example /app/deploy/
+COPY .github/workflows/ci.yml /app/.github/workflows/ci.yml
 COPY tests /app/tests
 COPY scripts /app/scripts
 COPY examples /app/examples

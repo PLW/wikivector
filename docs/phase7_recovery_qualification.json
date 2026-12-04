@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "record_type": "job_recovery_qualification",
+  "package_version": "0.8.0",
+  "run_name": "installed-real-1",
+  "catalog_schema": "phase7_installed",
+  "postgres_version": 160014,
+  "workload": {
+    "schema_version": 1,
+    "record_type": "catalog_workflow_import",
+    "workflow_id": "workflow:v1:733fe2aedeb29fddeee381b74ae362cbf08e707eaa1c05ea0ac109158405e7be",
+    "source_documents": 4,
+    "real_encoder": true,
+    "release": {
+      "schema_version": 1,
+      "release": {
+        "schema_version": 1,
+        "record_type": "catalog_release",
+        "release_id": "catalog-release:v1:2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+        "embedding": {
+          "schema_version": 1,
+          "model_repository": "intfloat/e5-base-v2",
+          "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "tokenizer_repository": "intfloat/e5-base-v2",
+          "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "encoder_kind": "huggingface",
+          "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+          "dimension": 768,
+          "pooling": "mean",
+          "normalize": true,
+          "compute_dtype": "float32",
+          "vector_dtype": "float32",
+          "metric": "cosine",
+          "cosine_min": -1.0,
+          "cosine_max": 1.0,
+          "input": {
+            "schema_version": 1,
+            "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+            "query_prefix": "query: ",
+            "passage_prefix": "passage: ",
+            "include_title": true,
+            "include_section_path": true,
+            "separator": "\n",
+            "max_tokens": 512,
+            "truncation": "reject"
+          }
+        },
+        "sources": [
+          {
+            "schema_version": 1,
+            "path": "releases/aa26c28c153e205392d64f64b26970ee575bf8dccd6b0a5e327ebb2f223af5c7.json",
+            "sha256": "a72d22675a58b8589b4e06cbd08cff8713e23cc6f16890b1fe87b57e30fd1d5c",
+            "size_bytes": 4009,
+            "media_type": "application/json"
+          }
+        ],
+        "vector_rows": 236
+      },
+      "artifact": {
+        "schema_version": 1,
+        "path": "objects/sha256/cc/cc7bddd2d210241eb4cc9a1df113cbf913828e1bb5ef87bfed562be319d2208d",
+        "sha256": "cc7bddd2d210241eb4cc9a1df113cbf913828e1bb5ef87bfed562be319d2208d",
+        "size_bytes": 1240,
+        "media_type": "application/json"
+      }
+    },
+    "prepared_query": {
+      "schema_version": 1,
+      "record_type": "prepared_job_query",
+      "prepared_query_id": "prepared-job-query:v1:7d9635c5aa0f66b59706d2d58df15d970105464d04033420066b9d717cc8e1ae",
+      "query": {
+        "schema_version": 1,
+        "record_type": "query_spec",
+        "query_id": "phase5-smoke-ai-v1",
+        "embedding": {
+          "schema_version": 1,
+          "model_repository": "intfloat/e5-base-v2",
+          "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "tokenizer_repository": "intfloat/e5-base-v2",
+          "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+          "encoder_kind": "huggingface",
+          "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+          "dimension": 768,
+          "pooling": "mean",
+          "normalize": true,
+          "compute_dtype": "float32",
+          "vector_dtype": "float32",
+          "metric": "cosine",
+          "cosine_min": -1.0,
+          "cosine_max": 1.0,
+          "input": {
+            "schema_version": 1,
+            "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+            "query_prefix": "query: ",
+            "passage_prefix": "passage: ",
+            "include_title": true,
+            "include_section_path": true,
+            "separator": "\n",
+            "max_tokens": 512,
+            "truncation": "reject"
+          }
+        },
+        "phrases": [
+          {
+            "schema_version": 1,
+            "phrase_id": "generative-ai",
+            "text": "Generative artificial intelligence, generative models, and the synthesis of text, images, audio, or other data.",
+            "threshold": 0.82,
+            "policy": null
+          },
+          {
+            "schema_version": 1,
+            "phrase_id": "transformers",
+            "text": "Transformer neural networks, self-attention, and attention-based language model architecture.",
+            "threshold": 0.82,
+            "policy": null
+          },
+          {
+            "schema_version": 1,
+            "phrase_id": "language-models",
+            "text": "Large language models, language model pretraining, text generation, tokenization, and language understanding.",
+            "threshold": 0.82,
+            "policy": null
+          },
+          {
+            "schema_version": 1,
+            "phrase_id": "retrieval",
+            "text": "Retrieval-augmented generation, text embeddings, semantic similarity, and retrieval of useful passages.",
+            "threshold": 0.82,
+            "policy": null
+          },
+          {
+            "schema_version": 1,
+            "phrase_id": "foundations",
+            "text": "Mathematical foundations of machine learning: vector spaces, linear algebra, gradient descent, and backpropagation.",
+            "threshold": 0.82,
+            "policy": null
+          }
+        ],
+        "filters": {
+          "schema_version": 1,
+          "all": []
+        },
+        "combination": "any",
+        "score_comparison": "gte"
+      },
+      "phrase_ids": [
+        "generative-ai",
+        "transformers",
+        "language-models",
+        "retrieval",
+        "foundations"
+      ],
+      "vectors": {
+        "schema_version": 1,
+        "path": "objects/sha256/a2/a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+        "sha256": "a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+        "size_bytes": 15488,
+        "media_type": "application/x-npy"
+      },
+      "vector_encoding": "npy-float32-little-endian-v1"
+    },
+    "query_artifact": {
+      "schema_version": 1,
+      "path": "objects/sha256/ea/ea45b4a36f094aa2aba895a019a4822cd62734cfef0355311b81c10f7ee506d8",
+      "sha256": "ea45b4a36f094aa2aba895a019a4822cd62734cfef0355311b81c10f7ee506d8",
+      "size_bytes": 2539,
+      "media_type": "application/json"
+    },
+    "baseline_selection_id": "selection-result:v1:6ef90152ec04e74735e1a6a94beb04343477d110fb1449ae483afe5ed3a83c03",
+    "baseline_members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+    "baseline_member_count": 25,
+    "baseline_occurrence_count": 25,
+    "verified_source_artifacts": 21
+  },
+  "baseline_job_id": "selection-job:v1:c6c5b8aa6d964d57436ad9ed6ff5892f40a14e7179b9b55c2664b7ba22b062cc",
+  "cases": [
+    {
+      "schema_version": 1,
+      "boundary": "before_output",
+      "job_id": "selection-job:v1:b6eaa049820a2cf0cfc163059f4f7e08ee55dcead625b8f7f0271b574344fe84",
+      "child_returncode": -9,
+      "interrupted_fencing_token": 2,
+      "accepted_fencing_token": 3,
+      "state_after_interruption": "running",
+      "durable_candidate_after_interruption": false,
+      "candidate_bytes_reused": false,
+      "accepted_completions": 1,
+      "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+      "member_count": 25,
+      "completion": {
+        "schema_version": 1,
+        "path": "objects/sha256/76/7640fcdac251dc07c9776abbea25437ac53739d44bf2afb3ac4f33854a981779",
+        "sha256": "7640fcdac251dc07c9776abbea25437ac53739d44bf2afb3ac4f33854a981779",
+        "size_bytes": 4121,
+        "media_type": "application/json"
+      },
+      "status": "pass"
+    },
+    {
+      "schema_version": 1,
+      "boundary": "after_output",
+      "job_id": "selection-job:v1:7bcde005bd539367dc7cf85342c23281634909dedc2d1529c6c077debcdadde1",
+      "child_returncode": -9,
+      "interrupted_fencing_token": 4,
+      "accepted_fencing_token": 5,
+      "state_after_interruption": "running",
+      "durable_candidate_after_interruption": true,
+      "candidate_bytes_reused": true,
+      "accepted_completions": 1,
+      "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+      "member_count": 25,
+      "completion": {
+        "schema_version": 1,
+        "path": "objects/sha256/9f/9f18c98f5bfa07ab5343ee7f81d9145e4221e568df47bd940a3c9856b225c182",
+        "sha256": "9f18c98f5bfa07ab5343ee7f81d9145e4221e568df47bd940a3c9856b225c182",
+        "size_bytes": 4121,
+        "media_type": "application/json"
+      },
+      "status": "pass"
+    },
+    {
+      "schema_version": 1,
+      "boundary": "after_catalog_commit",
+      "job_id": "selection-job:v1:1807da888bed809ac961e50f40ad7297c61cf3cc0a1eb19d62a8d27870a751f6",
+      "child_returncode": -9,
+      "interrupted_fencing_token": 6,
+      "accepted_fencing_token": 6,
+      "state_after_interruption": "completed",
+      "durable_candidate_after_interruption": true,
+      "candidate_bytes_reused": true,
+      "accepted_completions": 1,
+      "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+      "member_count": 25,
+      "completion": {
+        "schema_version": 1,
+        "path": "objects/sha256/42/42461497cd18fafd29e2ecc9a78263b969bebb94d341133bc320284c0707b4e1",
+        "sha256": "42461497cd18fafd29e2ecc9a78263b969bebb94d341133bc320284c0707b4e1",
+        "size_bytes": 4121,
+        "media_type": "application/json"
+      },
+      "status": "pass"
+    }
+  ],
+  "capacity": {
+    "schema_version": 1,
+    "job_id": "selection-job:v1:b0dbb5a8a601be96f35cb0b3797c46ed53bddf3b4ffcdee702472b315f84d5b8",
+    "simulated_error": "ENOSPC before output",
+    "state_when_exhausted": "paused",
+    "accepted_when_exhausted": 0,
+    "accepted_after_resume": 1,
+    "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+    "status": "pass"
+  },
+  "unchanged_source_inventory_sha256": "f728c18ddaf9cc6e9a7e3977e3bb3a6e46f9d3195f807a5ad9649b75c6662dc2",
+  "query_vectors_sha256": "a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+  "source_urls": [
+    "https://en.wikipedia.org/w/index.php?oldid=1386435542",
+    "https://en.wikipedia.org/w/index.php?oldid=1388418533"
+  ],
+  "accepted_completions": 5,
+  "encoder_calls_during_worker_recovery": 0,
+  "status": "pass",
+  "scope": "process interruption; database and mounted storage remain available"
+}

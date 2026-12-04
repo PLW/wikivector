@@ -1,0 +1,6 @@
+{
+  "part_rows": 2,
+  "passage_block_size": 2,
+  "phrase_batch_size": 1,
+  "schema_version": 1
+}

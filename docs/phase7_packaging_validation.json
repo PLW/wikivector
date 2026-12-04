@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-04T00:11:22.696450+00:00",
+  "status": "pass",
+  "scope": "Dockerfile COPY layout staged as an isolated app directory; exact Debian GNU Make binary; installed wheel; no Docker build or daemon execution claimed",
+  "dockerfile_sha256": "2ed4cc112524bbf97909a9a3e0a66b83d2fd4f5c30eb2cf0ac037e9a7c5fe2f5",
+  "debian_package": {
+    "name": "make",
+    "version": "4.3-4.1",
+    "architecture": "amd64",
+    "size_bytes": 395632,
+    "sha256": "a1a83af8cbd854af887b72ad196b1f4af58387815e21ced1000253a116a46e2a",
+    "depends": "libc6 (>= 2.27)",
+    "source": "https://deb.debian.org/debian/pool/main/m/make-dfsg/make_4.3-4.1_amd64.deb",
+    "checksum_source": "https://packages.debian.org/bookworm/amd64/make/download",
+    "executed_version": "GNU Make 4.3"
+  },
+  "copy_entries": [
+    {
+      "source": "requirements.lock",
+      "destination": "/app/requirements.lock"
+    },
+    {
+      "source": "pyproject.toml",
+      "destination": "/app/pyproject.toml"
+    },
+    {
+      "source": "README.md",
+      "destination": "/app/README.md"
+    },
+    {
+      "source": "LICENSE",
+      "destination": "/app/LICENSE"
+    },
+    {
+      "source": "src",
+      "destination": "/app/src"
+    },
+    {
+      "source": "configs",
+      "destination": "/app/configs"
+    },
+    {
+      "source": "Makefile",
+      "destination": "/app/Makefile"
+    },
+    {
+      "source": "docs/PHASE7.md",
+      "destination": "/app/docs/PHASE7.md"
+    },
+    {
+      "source": "deploy/Dockerfile",
+      "destination": "/app/deploy/Dockerfile"
+    },
+    {
+      "source": "deploy/compose.yaml",
+      "destination": "/app/deploy/compose.yaml"
+    },
+    {
+      "source": "deploy/images.lock.json",
+      "destination": "/app/deploy/images.lock.json"
+    },
+    {
+      "source": "deploy/a10.env.example",
+      "destination": "/app/deploy/a10.env.example"
+    },
+    {
+      "source": "deploy/h100.env.example",
+      "destination": "/app/deploy/h100.env.example"
+    },
+    {
+      "source": ".github/workflows/ci.yml",
+      "destination": "/app/.github/workflows/ci.yml"
+    },
+    {
+      "source": "tests",
+      "destination": "/app/tests"
+    },
+    {
+      "source": "scripts",
+      "destination": "/app/scripts"
+    },
+    {
+      "source": "examples",
+      "destination": "/app/examples"
+    },
+    {
+      "source": "schemas",
+      "destination": "/app/schemas"
+    }
+  ],
+  "required_public_inputs_present": [
+    "Makefile",
+    "docs/PHASE7.md",
+    "deploy/Dockerfile",
+    "deploy/a10.env.example",
+    "deploy/h100.env.example",
+    ".github/workflows/ci.yml"
+  ],
+  "private_environment_files_present": [],
+  "pythonpath_removed": true,
+  "network_sockets_disabled": true,
+  "command": [
+    "env",
+    "-u",
+    "PYTHONPATH",
+    "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+    "-m",
+    "pytest",
+    "tests/unit/test_phase5_deployment.py",
+    "tests/unit/test_phase6_deployment.py",
+    "tests/unit/test_phase7_deployment.py",
+    "--disable-socket",
+    "--strict-markers",
+    "--strict-config",
+    "-o",
+    "cache_dir=/tmp/pytest-phase7-packaged",
+    "-q",
+    "--junitxml=/workspace/scratch/1f5d9b658077/phase7-runtime/packaged-deployment-tests.xml"
+  ],
+  "make_binary_on_path": "/workspace/scratch/1f5d9b658077/phase7-runtime/bookworm-make/usr/bin/make",
+  "exit_code": 0,
+  "stdout": "........................................................................ [ 91%]\n.......                                                                  [100%]\n79 passed in 16.89s\n",
+  "stderr": "",
+  "tests": 79,
+  "failures": 0,
+  "skipped": 0,
+  "source_distribution": {
+    "name": "wikivector-0.8.0.tar.gz",
+    "sha256": "9703cbd3ee44999f6a16023969da21ecf46c096dbae2a41210278c37c3a66cc9",
+    "build_command": [
+      "env",
+      "-u",
+      "PYTHONPATH",
+      "python",
+      "-m",
+      "hatchling",
+      "build",
+      "-t",
+      "sdist"
+    ],
+    "required_public_inputs_present": [
+      "Makefile",
+      "docs/PHASE7.md",
+      "deploy/Dockerfile",
+      "deploy/a10.env.example",
+      "deploy/h100.env.example",
+      ".github/workflows/ci.yml"
+    ],
+    "private_environment_files_present": [],
+    "ci_workflow_included": true
+  }
+}

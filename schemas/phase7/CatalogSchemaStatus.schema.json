@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "actual_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Actual Version",
+      "type": "integer"
+    },
+    "compatible": {
+      "const": true,
+      "default": true,
+      "title": "Compatible",
+      "type": "boolean"
+    },
+    "expected_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Expected Version",
+      "type": "integer"
+    },
+    "migration_sha256": {
+      "title": "Migration Sha256",
+      "type": "string"
+    },
+    "schema_name": {
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "server_version": {
+      "minimum": 160000,
+      "title": "Server Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "migration_sha256",
+    "server_version",
+    "schema_name"
+  ],
+  "title": "CatalogSchemaStatus",
+  "type": "object"
+}

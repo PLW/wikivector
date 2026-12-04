@@ -1,0 +1,85 @@
+{
+  "artifact": {
+    "media_type": "application/json",
+    "path": "objects/sha256/9d/9d616182996b2d9d82acfdff0e3b95f2ba1a3ae40a8b2a9c856cb1644e838fd6",
+    "schema_version": 1,
+    "sha256": "9d616182996b2d9d82acfdff0e3b95f2ba1a3ae40a8b2a9c856cb1644e838fd6",
+    "size_bytes": 2874
+  },
+  "completion": {
+    "completion": "complete",
+    "completion_id": "job-completion:v1:63340f25213cf0ebc028a72729e389a313be4e69a9291e79021d8110e223b0a8",
+    "export": {
+      "artifact": {
+        "media_type": "application/json",
+        "path": "manifests/68aa364946fcd587e27ccd312bd790da61af0dcaa4eca6f50d8fae0ab0a1a494.json",
+        "schema_version": 1,
+        "sha256": "d1822bfa3ff1a110dea90b4dc788e220be0d4475e3cbc9a115e5e6a606c76e35",
+        "size_bytes": 1919
+      },
+      "manifest": {
+        "completion": "complete",
+        "export_id": "selection-export:v1:68aa364946fcd587e27ccd312bd790da61af0dcaa4eca6f50d8fae0ab0a1a494",
+        "member_count": 2,
+        "members_sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+        "occurrence_count": 2,
+        "part_rows": 2,
+        "parts": [
+          {
+            "artifact": {
+              "media_type": "application/x-ndjson",
+              "path": "objects/sha256/2b/2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+              "schema_version": 1,
+              "sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+              "size_bytes": 3623
+            },
+            "first_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+            "format": "jsonl",
+            "last_passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+            "members_sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+            "part_index": 0,
+            "row_count": 2,
+            "row_start": 0,
+            "schema_version": 1
+          },
+          {
+            "artifact": {
+              "media_type": "application/vnd.apache.parquet",
+              "path": "objects/sha256/67/67f2fa0bda137aa1088fd60990f51ae06fbb3036d0c5903eae48364e251f8328",
+              "schema_version": 1,
+              "sha256": "67f2fa0bda137aa1088fd60990f51ae06fbb3036d0c5903eae48364e251f8328",
+              "size_bytes": 16503
+            },
+            "first_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+            "format": "parquet",
+            "last_passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+            "members_sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+            "part_index": 0,
+            "row_count": 2,
+            "row_start": 0,
+            "schema_version": 1
+          }
+        ],
+        "record_type": "selection_export_manifest",
+        "result": {
+          "media_type": "application/json",
+          "path": "objects/sha256/41/411128ab0edd7fb5071c5b7c63187d0757fca6f0ba0c8c8998caefdab4163542",
+          "schema_version": 1,
+          "sha256": "411128ab0edd7fb5071c5b7c63187d0757fca6f0ba0c8c8998caefdab4163542",
+          "size_bytes": 7275
+        },
+        "schema_version": 1,
+        "selection_id": "selection-result:v1:ffa815589c86ed009c843ecec9672bda8a6cd85c32d250529346e6e61aebb810"
+      },
+      "schema_version": 1
+    },
+    "job_id": "selection-job:v1:ba3b935f042c0a4c101f9ad40bee6755db5f055a24138f8463ea752c1ba726c8",
+    "prepared_query_id": "prepared-job-query:v1:cf650a2fe9a39c3d3e07541e6f5f391eaa03c88abb6b44f447475a97e77b3543",
+    "record_type": "job_completion",
+    "release_id": "catalog-release:v1:bb4e5adbc499d6da426be42c5692bf17b82667d223001e198a3206a37a3b31a1",
+    "request_sha256": "c3d60852ff1d02e560e9056d8f3a5a50d5a3c2926740de6091f0cf2a69c84bbc",
+    "resolved_query_id": "resolved-query:v1:5459f5d7de167659bdfb6f12b4ee41d94e4300d25effdad61f99423243e666c6",
+    "schema_version": 1
+  },
+  "schema_version": 1
+}

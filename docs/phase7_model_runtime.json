@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "operation": "model-runtime-check",
+  "recorded_at": "2026-12-04T00:08:00.244606+00:00",
+  "ok": true,
+  "status": "pass",
+  "stage": "complete",
+  "device": "cpu",
+  "uid": 1000,
+  "gid": 1000,
+  "python": "3.12.16",
+  "configured_cache": "/workspace/scratch/1f5d9b658077/phase7-runtime/final-offline-o_vobjsz/torchinductor",
+  "effective_cache": "/workspace/scratch/1f5d9b658077/phase7-runtime/final-offline-o_vobjsz/torchinductor",
+  "model_weights_loaded": false,
+  "downloads_attempted": false,
+  "gpu_requested": false,
+  "image_id": null,
+  "source_revision": null,
+  "requirements_sha256": null,
+  "cache_writable": true,
+  "versions": {
+    "torch": "2.11.0+cu128",
+    "transformers": "4.57.6"
+  },
+  "imported_classes": [
+    "AutoModel",
+    "BertModel"
+  ]
+}

@@ -56,7 +56,7 @@ x-app-volumes: &app-volumes
       create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase6}
+  image: ${WV_APP_IMAGE:-wikivector:phase7}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true
@@ -187,11 +187,12 @@ services:
     profiles: [download]
     command: [python, scripts/fetch_dump_sample.py, --manifest, /app/configs/phase6-dump-sample.json, --output, /data/artifacts/dump-sources/sample-v1]
 
-  # Optional services are not started by any Phase 0 CPU/GPU test command.
+  # PostgreSQL can be started on its own. Offline CPU/GPU checks do not start it.
   postgres:
     image: ${WV_POSTGRES_IMAGE:?Load deploy/images.lock.json}
     platform: linux/amd64
-    profiles: [services]
+    profiles: [services, catalog, workers]
+    networks: [catalog]
     environment:
       POSTGRES_USER: wikivector
       POSTGRES_DB: wikivector
@@ -230,11 +231,64 @@ services:
   tool-services:
     <<: *app
     profiles: [services]
+    networks: [default, catalog]
     environment:
       <<: *app-environment
       WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
       WV_QDRANT_URL: http://qdrant:6333
     command: [wikivector, doctor, --device, cpu, --services, --json]
+
+  # The catalog network has no external route or published host port. Selection
+  # reads saved corpus/query vectors; downloads remain explicit fetch services.
+  tool-catalog:
+    <<: *app
+    profiles: [catalog]
+    networks: [catalog]
+    environment:
+      <<: *app-environment
+      WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+      WV_TEST_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+    command: [wikivector, catalog, check, --config, "/app/configs/${WV_TARGET:-a10}.yaml", --schema, "${WV_CATALOG_SCHEMA:-wikivector}", --json]
+
+  worker:
+    <<: *app
+    profiles: [workers]
+    networks: [catalog]
+    environment:
+      <<: *app-environment
+      WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Startup checks schema compatibility. It never applies migrations.
+    command:
+      - wikivector
+      - jobs
+      - worker
+      - --config
+      - "/app/configs/${WV_TARGET:-a10}.yaml"
+      - --schema
+      - "${WV_CATALOG_SCHEMA:-wikivector}"
+      - --source-store
+      - "${WV_JOB_SOURCE_STORE:-/data/artifacts/catalog/corpus}"
+      - --result-store
+      - "${WV_JOB_RESULT_STORE:-/data/artifacts/catalog/jobs}"
+      - --namespace
+      - "${WV_JOB_NAMESPACE:-dev}"
+      - --lease-seconds
+      - "${WV_JOB_LEASE_SECONDS:-30}"
+      - --heartbeat-seconds
+      - "${WV_JOB_HEARTBEAT_SECONDS:-5}"
+      - --maximum-rows
+      - "${WV_JOB_MAXIMUM_ROWS:-100000}"
+      - --json
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+networks:
+  default: {}
+  catalog:
+    internal: true
 
 volumes:
   model-cache:

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "purpose": "Handwritten vectors establish catalog and worker plumbing, not semantic retrieval quality or PostgreSQL transaction correctness.",
+  "passage_rows": 6,
+  "phrase_ids": ["x", "y"],
+  "thresholds": [1.0, 1.0],
+  "selected": [
+    {
+      "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+      "best_phrase_id": "y",
+      "best_score": 1.0
+    },
+    {
+      "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+      "best_phrase_id": "x",
+      "best_score": 1.0
+    }
+  ],
+  "accepted_completions": 1,
+  "replay_status": "idle"
+}

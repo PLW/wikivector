@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "active_label": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Label"
+    },
+    "release_id": {
+      "anyOf": [
+        {
+          "pattern": "^catalog-release:v1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Release Id"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "title": "ReleaseSelector",
+  "type": "object"
+}

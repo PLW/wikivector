@@ -1,0 +1,528 @@
+{
+  "schema_version": 1,
+  "record_type": "phase7_validation",
+  "status": "pass",
+  "package_version": "0.8.0",
+  "base_commit": "f0d0ae1a84deeb5b4d044d0c49718101db219335",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "installed_verification": {
+    "version": "0.8.0",
+    "wheel_sha256": "3580ddb7d81c5177dfd2af2762b470638e78922e7cbd2172ba16ba80e5c7e925",
+    "installed_path": "/workspace/scratch/1f5d9b658077/phase7-venv/lib/python3.12/site-packages/wikivector",
+    "verified_files": [
+      {
+        "path": "__init__.py",
+        "sha256": "a8d76ebfde14d562383bde12daf385fc745e73708f8134e9148f9f9032d30e1a"
+      },
+      {
+        "path": "__main__.py",
+        "sha256": "076d3fad385576cb01e313d59748d458fb49c4991d49b71897bb54f782a70842"
+      },
+      {
+        "path": "catalog/__init__.py",
+        "sha256": "6936acb88602aa05bfc71fd4d3a169329e3255dbcd0d6c5e47516a89fc5bc3d8"
+      },
+      {
+        "path": "catalog/errors.py",
+        "sha256": "62ad9979f916a0dd226f4c90afb6d5ce80ad3e27b88f8c2eadc7bc9d6c6c29bc"
+      },
+      {
+        "path": "catalog/migrations/0001_catalog.sql",
+        "sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33"
+      },
+      {
+        "path": "catalog/records.py",
+        "sha256": "fdd77b77f1a9c2c6706045ce4e9bac0e24eaa4d85b9f4e0c221e2d341942c4c4"
+      },
+      {
+        "path": "catalog/repository.py",
+        "sha256": "14a77487c81daf33161f890b03af73a883572731b46080bc89c09a338093e84c"
+      },
+      {
+        "path": "cli.py",
+        "sha256": "9c6b1942058e25d6bc9a706a7d040ea954966d102bac7df984d143a9c1eaa639"
+      },
+      {
+        "path": "config.py",
+        "sha256": "ed926055e5510066dbe1d3eb3f5e975b0a928316a920be74364d96b36517ae79"
+      },
+      {
+        "path": "contracts.py",
+        "sha256": "742bd0ca8747ba770fac114321132ee7328488b7f74f7cfd1c3d77835d339eda"
+      },
+      {
+        "path": "doctor.py",
+        "sha256": "62be64ff2d0f2258307ebb993058b97076258b2550b852e20c43ac29e7306c17"
+      },
+      {
+        "path": "dump_cli.py",
+        "sha256": "5bd1f8fb593277ab2e36f7e164c3902388645ba8ab28ca927245f8ebbbfc0329"
+      },
+      {
+        "path": "dump_pipeline.py",
+        "sha256": "d1c24b0346dcc123702c213e6d4dea24df1e58eb906437f5b429553809d3d333"
+      },
+      {
+        "path": "embedding/__init__.py",
+        "sha256": "4252b179c6845530eb672d2142f34b9214ad99553dcabfea1073013dccb1c124"
+      },
+      {
+        "path": "embedding/cache.py",
+        "sha256": "241a990c2749d2dd451b6e4606abc1ed12b7833f232a596dc688e576b82b3600"
+      },
+      {
+        "path": "embedding/e5.py",
+        "sha256": "95bbd5180d38afe4739a9690b3c3feea8516369ff3dc20a476e7ebac42096c6d"
+      },
+      {
+        "path": "embedding/input.py",
+        "sha256": "4ba22641ee6518c7126b8e78951f4374da2434c39e047623d2bf069a5b1bbc85"
+      },
+      {
+        "path": "embedding/tokenization.py",
+        "sha256": "00573b6f5c00a8aaa3865610a7a902da9690dbb693663784ab79e745bfc744d2"
+      },
+      {
+        "path": "filters.py",
+        "sha256": "34729c010ae51d04e7c67a98b52e12a9d1557901241afb054a7932f6276950c7"
+      },
+      {
+        "path": "identity.py",
+        "sha256": "10599880b5596db45a574e73f9efcfbfcd39f0aded5a770014be350a100d2657"
+      },
+      {
+        "path": "jobs/__init__.py",
+        "sha256": "3aaecb43d62d9e4e0d15369e825d9688d8ad2888c808567cbf06ea87d8c6293f"
+      },
+      {
+        "path": "jobs/application.py",
+        "sha256": "27dc9dc61ec17ae3be8d509ac26a69ec7e2d29df7a17bdac83a2edaeca17c724"
+      },
+      {
+        "path": "jobs/artifacts.py",
+        "sha256": "1d390bd5ee42cbb2e37270632beb7845b5a798fadc6cc6ab660035d73659f220"
+      },
+      {
+        "path": "jobs/cli.py",
+        "sha256": "159c6de279e3f63d8a0e5a8e95143b927de967f51a683e626c9a379cc1557492"
+      },
+      {
+        "path": "jobs/leases.py",
+        "sha256": "ebe608f9302011a9a22672dd6d2c4d572e6b138c830d1681b002d016a90cce6a"
+      },
+      {
+        "path": "jobs/qualification.py",
+        "sha256": "87a9d82e6c66d3b4ad95db2019ef3cb986decff3f48f2395fd416b5905ba31e1"
+      },
+      {
+        "path": "jobs/queue.py",
+        "sha256": "985cad3d16c7b904c10bda666e33f52457b90203026fb3c709216f09e1e94300"
+      },
+      {
+        "path": "jobs/records.py",
+        "sha256": "875be1f9507edd379cb4bad32c06ee17eb8c27b3dd79a3f109443850d49f3526"
+      },
+      {
+        "path": "jobs/worker.py",
+        "sha256": "9b607c0359d7ea3997c06e8d28f854cf2aef4d97b1b3f1e0eede6afc0ecd07d8"
+      },
+      {
+        "path": "pipeline.py",
+        "sha256": "123fda7345fe9865f78a0298ab5af08f9bf734311bb725e261acb570b80d4c4b"
+      },
+      {
+        "path": "pipeline_records.py",
+        "sha256": "8c9fc57e5b7faf593573229fcdface98c4d63fe540bf899f423bd4280199e09f"
+      },
+      {
+        "path": "protocols.py",
+        "sha256": "704b6a284db74c775afc5c4a24f1a57cf36e36fa027763a4c9f8d1accc5e165e"
+      },
+      {
+        "path": "selection/__init__.py",
+        "sha256": "9bce00f3d0e6936d716307a4ba032fdf6a9f3d97be281e536552f2ada9ed37d4"
+      },
+      {
+        "path": "selection/cli.py",
+        "sha256": "00b0eb74e3d070f89ffb3898838485b6f59eea299150306b2cb9876f4880f4d2"
+      },
+      {
+        "path": "selection/demo.py",
+        "sha256": "0d72f69090731c166ae5e1afa93fa90203b0b02aeec03f2da9efa0cb4d82cb6f"
+      },
+      {
+        "path": "selection/export.py",
+        "sha256": "648522a7e73ffa2b9445cd49a82a2ec1dfd71d8c34911afb61d3c960b5386d9e"
+      },
+      {
+        "path": "selection/inputs.py",
+        "sha256": "ff322ccf55bd1f9a982c0c0cca5c71add89176fcac38d9e56789ce39e3e66bc4"
+      },
+      {
+        "path": "selection/numerics.py",
+        "sha256": "695245502a1f15f4fef09023f4ca5eb72c80eeddc3cc78f3b86767dff3783b5c"
+      },
+      {
+        "path": "selection/policy.py",
+        "sha256": "70ff86b9500bd439d518393c1342a3f4a46106069704b62f8de7399195c80a44"
+      },
+      {
+        "path": "selection/records.py",
+        "sha256": "4d48fa492846741371dab90000f2b4fabe6b34b7e313721ee850ffff79f1c580"
+      },
+      {
+        "path": "selection/reference.py",
+        "sha256": "24221899f077872bb1ef446277d3268864823b371106cf7b470b500c50a32140"
+      },
+      {
+        "path": "selection/scorer.py",
+        "sha256": "8b1eb27db94dd89281717cb55b82e72b846ea2baa24d0f340d84ecaf35f936ed"
+      },
+      {
+        "path": "selection/source.py",
+        "sha256": "881bf41c78f3a2c21c13a376944b94b3bf42aee9628739f30af6fa56b966bd3c"
+      },
+      {
+        "path": "source/__init__.py",
+        "sha256": "a601bc8ab275e2ca85e5a649ed5d92a3e8cb26cce74c06249cb0d3f18a57b9dc"
+      },
+      {
+        "path": "source/chunk.py",
+        "sha256": "990b7056a4abd8e5ac8eafa42dd4e335450937acf31dec7e8bf43c0e7bd0eb6c"
+      },
+      {
+        "path": "source/dump_sample.py",
+        "sha256": "a3254291fb3458b8f446c3812709b68e04f1a744bfb14187a145178c36157897"
+      },
+      {
+        "path": "source/fixtures.py",
+        "sha256": "ddf7da24d367f3cf859938c43e49c50bf1d14ae49d1ddfa9d2d6a78ed06e0406"
+      },
+      {
+        "path": "source/inventory.py",
+        "sha256": "fb03938a441940bf8addfb9fea701e26711daff2965a7d620ba10415100acd37"
+      },
+      {
+        "path": "source/parse.py",
+        "sha256": "6baab16701d73002f96b283267f8a9a1dadf5d57d5c5b58dc606b9bfdaf04f93"
+      },
+      {
+        "path": "source/records.py",
+        "sha256": "cb42bc5bd7c07c3979b0f1cb4b7876f11fbe1a1ef8563b3e13fa1121429f9f96"
+      },
+      {
+        "path": "source/smoke.py",
+        "sha256": "d8a4a6599591f0fc4f94fa402348be6b9aa023e82acc63f34382513fbf929339"
+      },
+      {
+        "path": "source/xml_reader.py",
+        "sha256": "5e19018ebef9c8ed7de2693d94fd410e464ba4224c038a05df11f6887d359a9e"
+      },
+      {
+        "path": "storage/__init__.py",
+        "sha256": "d432c56f06e2641468f9a00b4c71efc6966952deb457992f3837a55a34838675"
+      },
+      {
+        "path": "storage/base.py",
+        "sha256": "23ae34692db8da0ae3f07cf24440c443fe18ec5c5300c196bb3c20e6bbc6043d"
+      },
+      {
+        "path": "storage/demo.py",
+        "sha256": "08e19827632e92e7db089da228a4f13907f26ad2b6bc993acfe33438a66b9f7d"
+      },
+      {
+        "path": "storage/fs.py",
+        "sha256": "18ad041f197678e9d81f9458fadfb3fec4e271c806b770a16cbd2a45fe5a87ad"
+      },
+      {
+        "path": "storage/importer.py",
+        "sha256": "04c2fce68ca9646f6ef99cf260d70c3d90d13d060f1f132d423aabbf70dd1622"
+      },
+      {
+        "path": "storage/manifests.py",
+        "sha256": "2c49e499f14d34339fa8643343372b41c17f4d55d3706b4ed27e63042e597797"
+      },
+      {
+        "path": "storage/qualification.py",
+        "sha256": "1d2161409369b065f31ffd87e76221c973afa29456e2b71ee1ec848d691ed019"
+      },
+      {
+        "path": "storage/shards.py",
+        "sha256": "4f5b900fc81117d0434f103633174f3a85b92d3d1d229ce6faec1074e01732b4"
+      },
+      {
+        "path": "workflow.py",
+        "sha256": "0b0e9b9d9544707504ad0e5b71f2c77bd33f2d53ef15c890649e99e96f0de223"
+      },
+      {
+        "path": "workflow_cli.py",
+        "sha256": "ef56f9da6ad97fc6100a926013c820bc6883ea6dc97afc4a1d4aa8b94a88d3b1"
+      },
+      {
+        "path": "workflow_records.py",
+        "sha256": "b60a75e647fced836f3eea56ab719355ed332127a939b47ec1ed73f77227dcbd"
+      }
+    ]
+  },
+  "installed_pythonpath_removed": true,
+  "requirements_lock_sha256": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300",
+  "resolved_distributions": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.4",
+    "PyYAML": "6.0.4",
+    "Pygments": "2.21.0",
+    "annotated-types": "0.8.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "cuda-bindings": "12.9.11",
+    "cuda-pathfinder": "1.9.1",
+    "cuda-toolkit": "12.8.1",
+    "filelock": "4.3.2",
+    "fsspec": "2026.9.0",
+    "hatchling": "1.29.0",
+    "hf-xet": "1.8.0",
+    "huggingface_hub": "0.36.2",
+    "hypothesis": "6.170.24",
+    "idna": "3.20",
+    "iniconfig": "2.3.1",
+    "librt": "0.17.0",
+    "mpmath": "1.3.0",
+    "mwparserfromhell": "0.7.2",
+    "mypy": "1.20.2",
+    "mypy_extensions": "1.2.0",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "nvidia-cublas-cu12": "12.8.4.1",
+    "nvidia-cuda-cupti-cu12": "12.8.90",
+    "nvidia-cuda-nvrtc-cu12": "12.8.93",
+    "nvidia-cuda-runtime-cu12": "12.8.90",
+    "nvidia-cudnn-cu12": "9.19.0.56",
+    "nvidia-cufft-cu12": "11.3.3.83",
+    "nvidia-cufile-cu12": "1.13.1.3",
+    "nvidia-curand-cu12": "10.3.9.90",
+    "nvidia-cusolver-cu12": "11.7.3.90",
+    "nvidia-cusparse-cu12": "12.5.8.93",
+    "nvidia-cusparselt-cu12": "0.7.1",
+    "nvidia-nccl-cu12": "2.28.9",
+    "nvidia-nvjitlink-cu12": "12.8.93",
+    "nvidia-nvshmem-cu12": "3.4.5",
+    "nvidia-nvtx-cu12": "12.8.90",
+    "packaging": "26.4",
+    "pathspec": "1.1.1",
+    "pluggy": "1.7.0",
+    "psycopg": "3.3.9",
+    "psycopg-binary": "3.3.9",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.4",
+    "pydantic_core": "2.50.5",
+    "pytest": "9.2.0",
+    "pytest-socket": "0.7.0",
+    "regex": "2026.11.25",
+    "requests": "2.34.2",
+    "ruff": "0.17.6",
+    "safetensors": "0.8.0",
+    "setuptools": "81.0.0",
+    "sortedcontainers": "2.4.0",
+    "sympy": "1.14.0",
+    "tokenizers": "0.22.2",
+    "torch": "2.11.0+cu128",
+    "tqdm": "4.70.1",
+    "transformers": "4.57.6",
+    "triton": "3.6.0",
+    "trove-classifiers": "2026.9.21.13",
+    "types-PyYAML": "6.0.12.20261122",
+    "typing-inspection": "0.4.5",
+    "typing_extensions": "4.16.0",
+    "urllib3": "2.8.0",
+    "uv": "0.13.9",
+    "wikivector": "0.8.0"
+  },
+  "lock_verified_distributions": 68,
+  "dependency_consistency": {
+    "status": "pass",
+    "checked_distributions": 69
+  },
+  "unit_tests": {
+    "report_path": "/workspace/scratch/1f5d9b658077/phase7-runtime/final-unit-tests.xml",
+    "report_sha256": "9dfe33d26edaf2f108d04190b344f7810481bae8d6882f5eb4806df908e98251",
+    "tests": 1626,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 97.179,
+    "cases_per_module": {
+      "tests.unit.test_bootstrap": 13,
+      "tests.unit.test_catalog_records": 33,
+      "tests.unit.test_chunk": 39,
+      "tests.unit.test_cli": 4,
+      "tests.unit.test_config": 15,
+      "tests.unit.test_contracts": 60,
+      "tests.unit.test_doctor": 20,
+      "tests.unit.test_dump_cli": 28,
+      "tests.unit.test_dump_inventory": 14,
+      "tests.unit.test_dump_pipeline": 35,
+      "tests.unit.test_dump_sample": 21,
+      "tests.unit.test_e5": 39,
+      "tests.unit.test_embedding_input": 38,
+      "tests.unit.test_filters": 82,
+      "tests.unit.test_fixtures": 7,
+      "tests.unit.test_identity": 50,
+      "tests.unit.test_job_application": 6,
+      "tests.unit.test_job_artifacts": 18,
+      "tests.unit.test_job_worker": 19,
+      "tests.unit.test_jobs_cli": 12,
+      "tests.unit.test_model_cache": 25,
+      "tests.unit.test_model_fetch": 9,
+      "tests.unit.test_parse": 39,
+      "tests.unit.test_phase1_examples": 6,
+      "tests.unit.test_phase2_examples": 13,
+      "tests.unit.test_phase4_examples": 3,
+      "tests.unit.test_phase5_deployment": 18,
+      "tests.unit.test_phase6_deployment": 11,
+      "tests.unit.test_phase6_examples": 4,
+      "tests.unit.test_phase7_deployment": 50,
+      "tests.unit.test_phase7_examples": 9,
+      "tests.unit.test_pipeline": 11,
+      "tests.unit.test_protocols": 11,
+      "tests.unit.test_pytest_policy": 1,
+      "tests.unit.test_query_config": 43,
+      "tests.unit.test_selection_cli": 31,
+      "tests.unit.test_selection_export": 54,
+      "tests.unit.test_selection_inputs": 51,
+      "tests.unit.test_selection_numerics": 25,
+      "tests.unit.test_selection_records": 66,
+      "tests.unit.test_selection_reference": 31,
+      "tests.unit.test_selection_scorer": 40,
+      "tests.unit.test_selection_source": 56,
+      "tests.unit.test_smoke_sources": 70,
+      "tests.unit.test_source_fixtures": 13,
+      "tests.unit.test_storage_cache": 10,
+      "tests.unit.test_storage_cli": 56,
+      "tests.unit.test_storage_fs": 33,
+      "tests.unit.test_storage_importer": 30,
+      "tests.unit.test_storage_manifests": 29,
+      "tests.unit.test_storage_qualification": 11,
+      "tests.unit.test_storage_shards": 57,
+      "tests.unit.test_tokenization": 35,
+      "tests.unit.test_tokenizer_fetch": 9,
+      "tests.unit.test_workflow": 38,
+      "tests.unit.test_workflow_cli": 10,
+      "tests.unit.test_workflow_review": 16,
+      "tests.unit.test_xml_reader": 49
+    }
+  },
+  "unit_test_command": "env -u PYTHONPATH python -m pytest tests/unit --strict-markers --strict-config --disable-socket --junitxml=final-unit-tests.xml -q",
+  "unit_tests_added_since_phase6": 147,
+  "live_postgres_tests": {
+    "report_path": "/workspace/scratch/1f5d9b658077/phase7-runtime/installed-catalog-tests.xml",
+    "report_sha256": "066fc5bc3480223761507cd23ab3819f450b022f55e89e765bf0e6488cb16a47",
+    "tests": 39,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 13.427,
+    "cases_per_module": {
+      "tests.integration.test_catalog_postgres": 28,
+      "tests.integration.test_job_recovery_postgres": 1,
+      "tests.integration.test_job_worker_postgres": 7,
+      "tests.integration.test_jobs_cli_postgres": 3
+    }
+  },
+  "live_test_command": "python -m pytest tests/integration/test_catalog_postgres.py tests/integration/test_job_worker_postgres.py tests/integration/test_job_recovery_postgres.py tests/integration/test_jobs_cli_postgres.py --strict-markers --strict-config -m integration --junitxml=catalog-tests.xml",
+  "postgres": {
+    "postgres_version": "postgres (PostgreSQL) 16.14",
+    "postgres_source_sha256": "f6d077142737920858ce958ccdb75c6ee137a63b5b0853c70693d401ac7e3471",
+    "postgres_archive_hash_verified_against": "https://ftp.postgresql.org/pub/source/v16.14/postgresql-16.14.tar.bz2.sha256",
+    "postgres_build_flags": [
+      "--without-readline",
+      "--without-zlib",
+      "--without-icu"
+    ],
+    "postgres_startup": {
+      "listen_address": "127.0.0.1",
+      "unix_sockets": false,
+      "fsync": "on",
+      "synchronous_commit": "on",
+      "full_page_writes": "on"
+    }
+  },
+  "catalog_schema_version": 1,
+  "migration_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+  "ruff": {
+    "status": "pass",
+    "formatted_python_files": 156
+  },
+  "mypy": {
+    "status": "pass",
+    "checked_source_and_interface_files": 63,
+    "strict": true
+  },
+  "bash": {
+    "status": "pass",
+    "scripts": 29
+  },
+  "offline_example_gates": {
+    "status": "pass",
+    "fixture_files": 9,
+    "frozen_schemas": 144,
+    "new_phase7_schemas": 14,
+    "report": "docs/phase7_example_validation.json"
+  },
+  "real_fixture": {
+    "report": "docs/phase7_fixture_workflow.json",
+    "source_documents": 4,
+    "vector_rows": 236,
+    "selected_passages": 25,
+    "source_occurrences": 25,
+    "encoder_device": "cpu",
+    "model_repository": "intfloat/e5-base-v2",
+    "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "model_fetch_separate": true
+  },
+  "recovery": {
+    "report": "docs/phase7_recovery_qualification.json",
+    "actual_sigkill_cases": 3,
+    "all_child_returncodes": [
+      -9,
+      -9,
+      -9
+    ],
+    "accepted_completions": 5,
+    "distinct_jobs": 5,
+    "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+    "query_vectors_sha256": "a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+    "encoder_calls": 0,
+    "capacity_error": "ENOSPC",
+    "capacity_paused_incomplete": true,
+    "capacity_resume_matches_baseline": true,
+    "source_inventory_unchanged": true
+  },
+  "controlled_demo": {
+    "report": "docs/phase7_demo_validation.json",
+    "vector_rows": 6,
+    "selected_passages": 2,
+    "identical_repeat_accepted_completions": 1
+  },
+  "packaging": {
+    "report": "docs/phase7_packaging_validation.json",
+    "staged_deployment_tests": 79,
+    "gnu_make_debian_package": "4.3-4.1",
+    "sql_migration_in_wheel": true
+  },
+  "scope": {
+    "local_docker_daemon_available": false,
+    "local_gpu_available": false,
+    "local_lambda_mount_available": false,
+    "actual_docker_runtime_evidence": "GitHub Actions wikivector-cpu run for this branch; artifact phase7-cpu-reports",
+    "a10_target_gate": "Run docs/PHASE7.md on the A10 with its saved actual-encoder Phase 5 workflow",
+    "qualified_failure_domain": "Worker process interruption with PostgreSQL and artifact store available",
+    "not_qualified": [
+      "Host power loss",
+      "PostgreSQL failover or crash recovery",
+      "Cross-region restore",
+      "Full-Wikipedia performance",
+      "GPU scoring"
+    ]
+  }
+}

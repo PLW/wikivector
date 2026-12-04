@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "heartbeat_seconds": {
+      "default": 10.0,
+      "exclusiveMinimum": 0,
+      "maximum": 3600,
+      "title": "Heartbeat Seconds",
+      "type": "number"
+    },
+    "lease_seconds": {
+      "default": 60.0,
+      "maximum": 86400,
+      "minimum": 0.1,
+      "title": "Lease Seconds",
+      "type": "number"
+    },
+    "maximum_output_bytes": {
+      "default": 536870912,
+      "minimum": 1,
+      "title": "Maximum Output Bytes",
+      "type": "integer"
+    },
+    "maximum_rows": {
+      "default": 1000000,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Maximum Rows",
+      "type": "integer"
+    },
+    "minimum_free_bytes": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Minimum Free Bytes",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "title": "WorkerOptions",
+  "type": "object"
+}

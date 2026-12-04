@@ -1,0 +1,32 @@
+{
+  "base_url": "https://example.org",
+  "files": [
+    {
+      "compression": "none",
+      "expected_page_count": 7,
+      "record_type": "dump_file",
+      "schema_version": 1,
+      "snapshot": {
+        "dump": {
+          "media_type": "application/xml",
+          "path": "current-revisions.xml",
+          "schema_version": 1,
+          "sha256": "2667a3378d0e7179b9ce98df5284014aaae1e775500aac4536b95ea750c82a91",
+          "size_bytes": 1813
+        },
+        "name": "phase6-reviewed-current-revisions/current-revisions.xml",
+        "record_type": "source_snapshot",
+        "schema_version": 1,
+        "snapshot_id": "snapshot:v1:e5a970974b2512a38e6ed62d8c4dd2ab05f8c58a5de772ddf2c79b03b3f17c03",
+        "wiki": "fixturewiki"
+      },
+      "source_url": null
+    }
+  ],
+  "inventory_id": "dump-inventory:v1:8c3c1ac39bf2bb3105bdd53dd9e0c1b8e98b7499936423fb6d521a9b65afa29d",
+  "language": "en",
+  "name": "phase6-reviewed-current-revisions",
+  "record_type": "dump_inventory",
+  "schema_version": 1,
+  "wiki": "fixturewiki"
+}

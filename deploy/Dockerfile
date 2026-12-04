@@ -5,7 +5,7 @@ ARG UV_VERSION
 ARG SOURCE_REVISION=unversioned
 ARG LOCK_SHA256=unknown
 LABEL org.opencontainers.image.title="wikivector" \
-      org.opencontainers.image.description="Shared A10/H100 pinned E5 encoding, selection and validation environment" \
+      org.opencontainers.image.description="Shared A10/H100 dump ingestion, pinned E5 encoding and verified selection environment" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.wikivector.requirements.sha256="${LOCK_SHA256}"
 

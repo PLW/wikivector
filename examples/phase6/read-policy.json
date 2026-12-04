@@ -1,0 +1,26 @@
+{
+  "allow_no_namespace": false,
+  "attribution": "WikiVector project fixture authors",
+  "content_models": [
+    "wikitext"
+  ],
+  "include_redirects": false,
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "max_attribute_bytes": 65536,
+  "max_attributes": 128,
+  "max_depth": 64,
+  "max_metadata_bytes": 16384,
+  "max_record_bytes": 8388608,
+  "max_siteinfo_bytes": 1048576,
+  "max_text_bytes": 4194304,
+  "max_total_decompressed_bytes": null,
+  "max_xml_token_bytes": 262144,
+  "namespaces": [
+    0
+  ],
+  "policy_version": "mediawiki-current-v1",
+  "read_chunk_bytes": 65536,
+  "record_type": "xml_read_policy",
+  "schema_version": 1
+}

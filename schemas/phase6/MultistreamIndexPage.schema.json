@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "description": "Index text is retained verbatim (Wikimedia may XML-escape its titles).",
+  "properties": {
+    "page_id": {
+      "exclusiveMinimum": 0,
+      "title": "Page Id",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "page_id",
+    "title"
+  ],
+  "title": "MultistreamIndexPage",
+  "type": "object"
+}

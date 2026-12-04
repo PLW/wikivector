@@ -1,0 +1,54 @@
+{
+  "completion": "complete",
+  "export_id": "selection-export:v1:537506eefbd708c525cec3642bfae906b80863cc37ad035905907fcc5d8038d0",
+  "member_count": 1,
+  "members_sha256": "86a80ff54611c4a880c2e10419b20509a2d7fbd89af905a755b599a86eae849d",
+  "occurrence_count": 1,
+  "part_rows": 1,
+  "parts": [
+    {
+      "artifact": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/86/86a80ff54611c4a880c2e10419b20509a2d7fbd89af905a755b599a86eae849d",
+        "schema_version": 1,
+        "sha256": "86a80ff54611c4a880c2e10419b20509a2d7fbd89af905a755b599a86eae849d",
+        "size_bytes": 1746
+      },
+      "first_passage_id": "passage:v1:5e3b65014b0223907ce2c9075a1b5dfecabdfd28f8788c77a8cf5ad75eb7ffd0",
+      "format": "jsonl",
+      "last_passage_id": "passage:v1:5e3b65014b0223907ce2c9075a1b5dfecabdfd28f8788c77a8cf5ad75eb7ffd0",
+      "members_sha256": "86a80ff54611c4a880c2e10419b20509a2d7fbd89af905a755b599a86eae849d",
+      "part_index": 0,
+      "row_count": 1,
+      "row_start": 0,
+      "schema_version": 1
+    },
+    {
+      "artifact": {
+        "media_type": "application/vnd.apache.parquet",
+        "path": "objects/sha256/e2/e2bd468015d9aa293b708e7f521e2c71ceb5db1193304da23a1f811bf5e89464",
+        "schema_version": 1,
+        "sha256": "e2bd468015d9aa293b708e7f521e2c71ceb5db1193304da23a1f811bf5e89464",
+        "size_bytes": 15705
+      },
+      "first_passage_id": "passage:v1:5e3b65014b0223907ce2c9075a1b5dfecabdfd28f8788c77a8cf5ad75eb7ffd0",
+      "format": "parquet",
+      "last_passage_id": "passage:v1:5e3b65014b0223907ce2c9075a1b5dfecabdfd28f8788c77a8cf5ad75eb7ffd0",
+      "members_sha256": "86a80ff54611c4a880c2e10419b20509a2d7fbd89af905a755b599a86eae849d",
+      "part_index": 0,
+      "row_count": 1,
+      "row_start": 0,
+      "schema_version": 1
+    }
+  ],
+  "record_type": "selection_export_manifest",
+  "result": {
+    "media_type": "application/json",
+    "path": "objects/sha256/e9/e963a695f707dae54bd135626d759cd144f7d830f6c479728b4079ec17eebbd4",
+    "schema_version": 1,
+    "sha256": "e963a695f707dae54bd135626d759cd144f7d830f6c479728b4079ec17eebbd4",
+    "size_bytes": 4865
+  },
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:04a4eaee80ef9559eb27fd6f335e8b83dff09b8c5405942d5f2bc563065e98d0"
+}

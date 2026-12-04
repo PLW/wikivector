@@ -1,0 +1,218 @@
+{
+  "excluded": 4,
+  "files": [
+    {
+      "path": "configs/phase6-dump-sample.json",
+      "sha256": "d046895aaf22a2b15ca0abfa2c63702746ca815c9968c712f7a5bb4e427c0242",
+      "size_bytes": 9571
+    },
+    {
+      "path": "examples/phase6/configuration.json",
+      "sha256": "6ca753cfbc94c8671927e2e65f4b9e528ffa6a4b9ae890ea1366e6d6e9469ac7",
+      "size_bytes": 4510
+    },
+    {
+      "path": "examples/phase6/expected.json",
+      "sha256": "b0ebb7ca930b9a2c01bc1ac0199b495f42fc1cb3ba5584286b947c8623f612e7",
+      "size_bytes": 759
+    },
+    {
+      "path": "examples/phase6/first-checkpoint.json",
+      "sha256": "b2006871c3fe86bb91e7cc565ac41a2bfe8cae50654d9a9ac970de21bb60b0c9",
+      "size_bytes": 754
+    },
+    {
+      "path": "examples/phase6/first-encoded.json",
+      "sha256": "cdb741e122464ad159523079b583282d8b4b7b289818d3d534430911cd3d113d",
+      "size_bytes": 1046
+    },
+    {
+      "path": "examples/phase6/first-prepared.json",
+      "sha256": "924641c059fe8eaadf71e9923f662ed12cc4d369441b66dad12fcedbb7d18841",
+      "size_bytes": 2824
+    },
+    {
+      "path": "examples/phase6/first-receipt.json",
+      "sha256": "06938b0fb212025112337debb7ab72a147d08253ec3c75641157597202e93d59",
+      "size_bytes": 1350
+    },
+    {
+      "path": "examples/phase6/inventory.json",
+      "sha256": "731dc61ba96540623504605b8bea5c0373d48885935e3e511658ebd513364004",
+      "size_bytes": 1042
+    },
+    {
+      "path": "examples/phase6/manifest.json",
+      "sha256": "f5d54aeb7b33ac59c8aebb263fe3ee2900e9a24d6fec1d140a40819d6085dfdd",
+      "size_bytes": 1088
+    },
+    {
+      "path": "examples/phase6/options.json",
+      "sha256": "bc5865cad38dc0c67857f6ed60399f3df65afb4625248aad40fc76cd9aa06588",
+      "size_bytes": 236
+    },
+    {
+      "path": "examples/phase6/outcomes.jsonl",
+      "sha256": "cbc906f5de42019fd6b900736541b160f195d65707f450e78756b4487020cdc9",
+      "size_bytes": 7836
+    },
+    {
+      "path": "examples/phase6/read-policy.json",
+      "sha256": "d777cf2fe07e3b502d87f5d50e64b9f96b789421cbfe604a7c8de20183a793a1",
+      "size_bytes": 690
+    },
+    {
+      "path": "examples/phase6/selection-manifest.json",
+      "sha256": "0f6e7ae4f6c0605e751364d6c3e67052f387306be33343b1df30fc949de5bd51",
+      "size_bytes": 2278
+    },
+    {
+      "path": "examples/phase6/selection.json",
+      "sha256": "5824743c644f52fbfee120716b665b09383d2c7808bfbca648777a26fe5b0576",
+      "size_bytes": 6688
+    },
+    {
+      "path": "examples/phase6/verification.json",
+      "sha256": "dbe1deadb4118cfe36c34755c7795627db50b09f416610c3e19776ecfe940602",
+      "size_bytes": 1068
+    },
+    {
+      "path": "schemas/phase6/DumpArtifactBinding.schema.json",
+      "sha256": "5669b105618d6ee4f26e1107da2cb734e760c4de59095534a4bf8f07e5f10fe2",
+      "size_bytes": 1486
+    },
+    {
+      "path": "schemas/phase6/DumpBatchReceipt.schema.json",
+      "sha256": "205c0cf072eccc2dc0d19a6baa7851840ef21b34535a7558e06f2e8308d9984b",
+      "size_bytes": 2306
+    },
+    {
+      "path": "schemas/phase6/DumpCheckpoint.schema.json",
+      "sha256": "ec14e1fef8a88b315d85f2b8badb5b1e9162f10114f021d53fc12abb2d24dd83",
+      "size_bytes": 3958
+    },
+    {
+      "path": "schemas/phase6/DumpCounts.schema.json",
+      "sha256": "cc6181337f7e92b1b7f8256cda511ae3a11b270e07f5b9e59574cb4218ff48c5",
+      "size_bytes": 1191
+    },
+    {
+      "path": "schemas/phase6/DumpCursor.schema.json",
+      "sha256": "77329fb5dbf928fb0ee65dd88d49a03d8b8a591b0825f961f89fb470d42548ca",
+      "size_bytes": 473
+    },
+    {
+      "path": "schemas/phase6/DumpDownloadPin.schema.json",
+      "sha256": "1e0f8e15527c3e7da56bcb12dcc29e008fce447c5866f17e810278b8bda43b75",
+      "size_bytes": 2409
+    },
+    {
+      "path": "schemas/phase6/DumpFile.schema.json",
+      "sha256": "7c0387ba8b973143cfe84ef002502b9df02fb3440b9d45a560d7c62ef8abf7af",
+      "size_bytes": 3201
+    },
+    {
+      "path": "schemas/phase6/DumpInventory.schema.json",
+      "sha256": "ac3d6053cb0d9881b4f9bfd10a9fa4deb75889d9bca6c73fcfbf6b67cdcf5a33",
+      "size_bytes": 4575
+    },
+    {
+      "path": "schemas/phase6/DumpOutcome.schema.json",
+      "sha256": "8b1def22804d7e450f3d7a9b9b4b7b0a6721c1e4bfb35494ad7f372173a5263a",
+      "size_bytes": 7196
+    },
+    {
+      "path": "schemas/phase6/DumpPipelineConfiguration.schema.json",
+      "sha256": "22c18ec1e05154b159914119acf2349b5986589b2594a10549fdfd2b858913a3",
+      "size_bytes": 23031
+    },
+    {
+      "path": "schemas/phase6/DumpPipelineOptions.schema.json",
+      "sha256": "cf8a150b59274e1232ea033facd275e82429f1cadb3c6a3afe7edcb832ba20ac",
+      "size_bytes": 1487
+    },
+    {
+      "path": "schemas/phase6/DumpPipelineResult.schema.json",
+      "sha256": "7d06032e1bde88f0d23a0969eee95a1591de69335cdef100082fd8402b2ba49c",
+      "size_bytes": 6766
+    },
+    {
+      "path": "schemas/phase6/DumpRunManifest.schema.json",
+      "sha256": "0169eacfed241c5d7ea2dd7e90d1872bb363dc7d79c9e9bbfc8cb1020de0c8b9",
+      "size_bytes": 4285
+    },
+    {
+      "path": "schemas/phase6/DumpRunReport.schema.json",
+      "sha256": "49e07021f5f41bcebd73916681a02b37474feaa6e38ef48f888b15d2deac4b4f",
+      "size_bytes": 1935
+    },
+    {
+      "path": "schemas/phase6/DumpRunVerification.schema.json",
+      "sha256": "1b97f4b766eade82c4ed11c8fbdebe648afd91ca509adf8638bf4a807cb14108",
+      "size_bytes": 4568
+    },
+    {
+      "path": "schemas/phase6/DumpSampleManifest.schema.json",
+      "sha256": "564a48a6bb5990f135ea0507d2b7cc15c5962aab1fa633304231827defa6a8a1",
+      "size_bytes": 6454
+    },
+    {
+      "path": "schemas/phase6/DumpSampleReceipt.schema.json",
+      "sha256": "64005af18098bef883638a1d5d6a4d1079ed223975a3fddf727f99ad4792e709",
+      "size_bytes": 2292
+    },
+    {
+      "path": "schemas/phase6/DumpShardPin.schema.json",
+      "sha256": "f5ae396102c2451f709f7cbff1c13ada4bf1bc3155d7b147eaef4096eb2c1844",
+      "size_bytes": 3712
+    },
+    {
+      "path": "schemas/phase6/EncodedDumpBatch.schema.json",
+      "sha256": "5141c6c2f028be331a2d9bba5cb63729423d176c72a1951c763eef456ee7b32e",
+      "size_bytes": 2101
+    },
+    {
+      "path": "schemas/phase6/MultistreamIndexPage.schema.json",
+      "sha256": "a787ba303597d72a7a9b527f3993774701ca949d9c528867ec27168bc5b836a1",
+      "size_bytes": 572
+    },
+    {
+      "path": "schemas/phase6/MultistreamIndexUnit.schema.json",
+      "sha256": "ff53f803247876db98283d50b59c2bc5ee3017afabd4f112df9a0efd5a4fe1b3",
+      "size_bytes": 1920
+    },
+    {
+      "path": "schemas/phase6/PreparedDumpBatch.schema.json",
+      "sha256": "6961bda391034cbe902a4957fa02a322285c11e080432e77337e52d67b5fdf7c",
+      "size_bytes": 5448
+    },
+    {
+      "path": "schemas/phase6/SourceXmlRef.schema.json",
+      "sha256": "82888a909fb3ffd8fd024ebe10cf31d647e9a7f42fde12b4007d95ecf8b67ac1",
+      "size_bytes": 1574
+    },
+    {
+      "path": "schemas/phase6/XmlReadPolicy.schema.json",
+      "sha256": "722622c05aad07740f10fc866343a5a6f1eaa21597a5766a2380978d02cc383b",
+      "size_bytes": 3336
+    },
+    {
+      "path": "schemas/phase6/XmlSourceOutcome.schema.json",
+      "sha256": "943dee86c4f972c015d1e9fcccc44e04bf0056d89a584c1d70b6751c0d39ee4c",
+      "size_bytes": 9011
+    },
+    {
+      "path": "tests/fixtures/hand_authored/current-revisions.xml",
+      "sha256": "2667a3378d0e7179b9ce98df5284014aaae1e775500aac4536b95ea750c82a91",
+      "size_bytes": 1813
+    }
+  ],
+  "model_execution": false,
+  "network_downloads": false,
+  "passages": 2,
+  "schema_version": 1,
+  "schemas": 25,
+  "selected": 1,
+  "source_pages": 7,
+  "successful": 3
+}

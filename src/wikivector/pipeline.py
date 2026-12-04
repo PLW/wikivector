@@ -1,6 +1,7 @@
 """Small, explicit Phase 2 passage build with durable provenance artifacts.
 
-This is the bounded JSONL pipeline, not the future full-Wikipedia XML worker.
+The original bounded JSONL build is preserved. Phase 6 XML ingestion is exposed
+through lazy entry points from wikivector.dump_pipeline below.
 A successful run publishes run.json last; it names and hashes every data file.
 No encoder, vector database, model download, or GPU is involved.
 """
@@ -13,7 +14,7 @@ import shutil
 import tempfile
 from collections import Counter
 from pathlib import Path
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -36,6 +37,23 @@ from wikivector.source.chunk import (
 )
 from wikivector.source.fixtures import JsonlSource
 from wikivector.source.parse import default_parser_spec, parse_source
+
+if TYPE_CHECKING:
+    from wikivector.dump_pipeline import (
+        iter_dump_outcomes as iter_dump_outcomes,
+    )
+    from wikivector.dump_pipeline import (
+        iter_dump_receipts as iter_dump_receipts,
+    )
+    from wikivector.dump_pipeline import (
+        iter_dump_releases as iter_dump_releases,
+    )
+    from wikivector.dump_pipeline import (
+        run_dump_pipeline as run_dump_pipeline,
+    )
+    from wikivector.dump_pipeline import (
+        verify_dump_run as verify_dump_run,
+    )
 
 
 class AuditCount(Record):
@@ -269,3 +287,20 @@ def build_passages(
             shutil.rmtree(destination)
             raise
     return receipt
+
+
+# Importing storage.importer depends on PassageBuildReceipt above. Resolve the
+# Phase 6 application entry points lazily so the original bounded Phase 2 API
+# remains available without introducing pipeline -> importer -> pipeline cycles.
+def __getattr__(name: str) -> object:
+    if name in {
+        "run_dump_pipeline",
+        "verify_dump_run",
+        "iter_dump_receipts",
+        "iter_dump_releases",
+        "iter_dump_outcomes",
+    }:
+        from wikivector import dump_pipeline
+
+        return getattr(dump_pipeline, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

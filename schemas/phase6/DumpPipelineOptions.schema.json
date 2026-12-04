@@ -1,0 +1,70 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "batch_artifact_bytes": {
+      "default": 67108864,
+      "maximum": 268435456,
+      "minimum": 16384,
+      "title": "Batch Artifact Bytes",
+      "type": "integer"
+    },
+    "batch_passages": {
+      "default": 8192,
+      "maximum": 65536,
+      "minimum": 1,
+      "title": "Batch Passages",
+      "type": "integer"
+    },
+    "batch_records": {
+      "default": 64,
+      "maximum": 10000,
+      "minimum": 1,
+      "title": "Batch Records",
+      "type": "integer"
+    },
+    "batch_source_bytes": {
+      "default": 16777216,
+      "maximum": 67108864,
+      "minimum": 1024,
+      "title": "Batch Source Bytes",
+      "type": "integer"
+    },
+    "encode_batch_rows": {
+      "default": 64,
+      "maximum": 4096,
+      "minimum": 1,
+      "title": "Encode Batch Rows",
+      "type": "integer"
+    },
+    "namespace": {
+      "default": "dev",
+      "enum": [
+        "dev",
+        "prod"
+      ],
+      "title": "Namespace",
+      "type": "string"
+    },
+    "partition_rows": {
+      "default": 4096,
+      "maximum": 65536,
+      "minimum": 1,
+      "title": "Partition Rows",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "worker_count": {
+      "const": 1,
+      "default": 1,
+      "title": "Worker Count",
+      "type": "integer"
+    }
+  },
+  "title": "DumpPipelineOptions",
+  "type": "object"
+}

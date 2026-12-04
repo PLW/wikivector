@@ -1,0 +1,197 @@
+{
+  "bindings": [
+    {
+      "documents": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/b8/b87719c0cad788bd37fff42e3c84053953b22fa20568c70a70f0caf3e759c458",
+        "schema_version": 1,
+        "sha256": "b87719c0cad788bd37fff42e3c84053953b22fa20568c70a70f0caf3e759c458",
+        "size_bytes": 4850
+      },
+      "kind": "storage-release",
+      "release": {
+        "media_type": "application/json",
+        "path": "releases/1376af68a2121918830b5cd0661e72f8bf44d4cb83ed970c6ab84f5efa199b0e.json",
+        "schema_version": 1,
+        "sha256": "9bfb0d480cc9739a8e79ce75c88aa0b69a45a0e9645d5fb0810db4a7c6c0ffa6",
+        "size_bytes": 4245
+      },
+      "row_count": 2,
+      "schema_version": 1,
+      "snapshot_id": "snapshot:v1:e4b3b68ae368c86632598bc6047d4921900f8f03d483fe8bd974e9768b03e7a8",
+      "source_id": "storage-release:v1:1376af68a2121918830b5cd0661e72f8bf44d4cb83ed970c6ab84f5efa199b0e",
+      "traceable_passages": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/7c/7c718b9e46ba04a9edc5fac6c62a8332b390fd8c495f674bdca9e6d389eebf7d",
+        "schema_version": 1,
+        "sha256": "7c718b9e46ba04a9edc5fac6c62a8332b390fd8c495f674bdca9e6d389eebf7d",
+        "size_bytes": 4384
+      }
+    }
+  ],
+  "completeness": "exhaustive-for-inputs",
+  "coverage": {
+    "blocks": [
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 0,
+        "row_stop": 1,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 1,
+        "row_stop": 2,
+        "schema_version": 1
+      }
+    ],
+    "eligible_rows": 2,
+    "filtered_rows": 0,
+    "phrase_count": 1,
+    "schema_version": 1,
+    "total_rows": 2
+  },
+  "input_sha256": "2e537e933db96c76ac636863e3dd5861d154c3bffa8d7f50b44ef8c8722ede4f",
+  "members": [
+    {
+      "best_phrase_id": "vector",
+      "best_score": 1.0,
+      "matches": [
+        {
+          "phrase_id": "vector",
+          "schema_version": 1,
+          "score": 1.0,
+          "threshold": 0.95
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "2c8e5fd84db0e36d3b431d45b2c0d761bddf68d62d25cc5501621c717cafd29b",
+            "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 1,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:873b22add9504078e4446d007499e7c9272df6535be512530af61e74e97ae852",
+            "schema_version": 1,
+            "source_revision_id": 101,
+            "source_url": "https://example.org/w/index.php?oldid=101",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Vector",
+            "wiki": "fixturewiki"
+          },
+          "row_index": 0,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:e4b3b68ae368c86632598bc6047d4921900f8f03d483fe8bd974e9768b03e7a8",
+          "source_id": "storage-release:v1:1376af68a2121918830b5cd0661e72f8bf44d4cb83ed970c6ab84f5efa199b0e"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:48ff44225912944a6da8080bca839e74ee3746a263f5ccd7f22b1abb15f62deb",
+        "categories": [],
+        "char_end": 25,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:cb6b15a5d3c0e339f3f97d29596ed4c3f0448585c4865342e55607fc54060188",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:5e3b65014b0223907ce2c9075a1b5dfecabdfd28f8788c77a8cf5ad75eb7ffd0",
+        "record_type": "passage",
+        "revision_id": "revision:v1:873b22add9504078e4446d007499e7c9272df6535be512530af61e74e97ae852",
+        "schema_version": 1,
+        "section_path": [],
+        "text": "A vector has coordinates.",
+        "text_sha256": "2c8e5fd84db0e36d3b431d45b2c0d761bddf68d62d25cc5501621c717cafd29b",
+        "title": "Vector"
+      },
+      "schema_version": 1
+    }
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "query": {
+    "query": {
+      "combination": "any",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 3,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.fake.prepared-manual.v1",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:8fc7ae24eae8bb94541f30d17f643f1347010bb253a5828e3a1871e43091bcae",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/test-manual-workflow",
+        "model_revision": "4444444444444444444444444444444444444444",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "wikivector/test-codepoints",
+        "tokenizer_revision": "1111111111111111111111111111111111111111",
+        "vector_dtype": "float32"
+      },
+      "filters": {
+        "all": [],
+        "schema_version": 1
+      },
+      "phrases": [
+        {
+          "phrase_id": "vector",
+          "policy": null,
+          "schema_version": 1,
+          "text": "vector definition",
+          "threshold": 0.95
+        }
+      ],
+      "query_id": "phase6-reviewed-vector-definition",
+      "record_type": "query_spec",
+      "schema_version": 1,
+      "score_comparison": "gte"
+    },
+    "record_type": "resolved_query",
+    "resolved_thresholds": [
+      {
+        "phrase_id": "vector",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 0.95
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "selection_result",
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:04a4eaee80ef9559eb27fd6f335e8b83dff09b8c5405942d5f2bc563065e98d0",
+  "selection_mode": "exact"
+}

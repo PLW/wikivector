@@ -1,4 +1,4 @@
-# WikiVector — Phases 0 through 5
+# WikiVector — Phases 0 through 6
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -12,8 +12,54 @@ Phase 4 adds an independent selection oracle, exhaustive blocked CPU selection,
 explicit numerical boundaries, complete source occurrences, and verified
 JSONL/Parquet exports. Phase 5 adds the pinned E5 encoder, CPU queries, CUDA passage
 execution, a complete source-to-selection CLI, and exact replay from saved
-vectors. Full-dump streaming, GPU selection, a serving index and API belong to
-later phases.
+vectors. Phase 6 adds pinned XML dump inventories, bounded sequential ingestion,
+explicit source outcomes, durable batch journals and recovery after interruption.
+Parallel ingestion, full-corpus selection at scale, GPU selection, a serving index
+and an API remain later work.
+
+## Phase 6 update: version 0.7.0
+
+Use branch `phase/06-dump-recovery`, based on the validated Phase 5 code. The
+[Phase 6 guide](docs/PHASE6.md) explains source policies, publication/recovery,
+bounded memory, genuine dump sampling, and exact host/container paths.
+[Phase 6 validation](docs/PHASE6_VALIDATION.md) separates observed CPU evidence
+from the A10 CUDA and mounted-storage gate.
+
+Run **on the A10 host, from the checkout**:
+
+```bash
+make WV_TARGET=a10 config-check
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 dump-fetch
+make WV_TARGET=a10 dump-sample-verify
+make WV_TARGET=a10 dump-pilot DUMP_RUN_NAME=phase6-review1
+make WV_TARGET=a10 dump-verify DUMP_RUN_NAME=phase6-review1
+make WV_TARGET=a10 dump-recovery-check DUMP_RUN_NAME=phase6-recovery1
+make WV_TARGET=a10 image-info
+```
+
+After image construction, only `dump-fetch` enables networking among these
+runtime commands; the previously verified E5 cache is reused.
+The source set is drawn from actual multistream dump bytes: 600 candidate pages
+from six complete compressed stream units across three shards, followed by a
+deterministic 64-page pilot and a separate 13-page structural stress set. The
+reviewed result accounts for **77 pages: 24 accepted, 41 redirects excluded,
+12 other namespaces excluded, no failures, and 244 passages**. This is an
+engineering sample, not a measurement of Wikipedia-wide topical recall.
+
+`dump-pilot` uses the existing GPU service. It writes immutable artifacts under
+`<WV_ARTIFACT_HOST_PATH>/phase6/store/`, with the final run manifest under
+`namespaces/dev/dump-runs/phase6-review1/manifest.json`. Disposable recovery state
+uses `<WV_STATE_HOST_PATH>/dump-pipeline/phase6-review1/`. The wrappers print the
+actual host paths; `/data/...` paths apply inside containers.
+
+The same command resumes a paused or interrupted run. `dump-recovery-check`
+uses its own new output directory, kills an encoder process after a durable batch
+receipt but before its checkpoint, resumes in another process, and verifies that
+losing all local recovery state does not change committed outputs. PostgreSQL,
+Qdrant and an HTTP server are unnecessary. Earlier schemas, model pins, selection
+rules and the shared dependency lock remain unchanged.
 
 ## Phase 5 update: version 0.6.0
 

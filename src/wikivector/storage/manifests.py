@@ -878,6 +878,56 @@ def reconcile_inventory(store: ReadableArtifactStore) -> InventoryReport:
         except (OSError, ValueError, TypeError, RecursionError) as error:
             reachable.add(key)
             problem(key, error)
+    # Phase 6 journals are separate roots, including prepared/encoded work that
+    # can be resumed after interruption. Merely residing under dump-runs does
+    # not confer reachability: a bounded independent verifier checks each named
+    # run's receipt chain and the one unaccepted head batch before yielding refs.
+    # Keep this import lazy: storage.importer imports the Phase 2 pipeline API.
+    from wikivector.dump_pipeline import iter_verified_dump_artifacts
+    from wikivector.storage.fs import FilesystemArtifactStore
+
+    dump_prefixes = sorted(
+        {
+            "/".join(key.split("/")[:4])
+            for key in all_keys - temporary
+            if key.startswith(("namespaces/dev/dump-runs/", "namespaces/prod/dump-runs/"))
+            and len(key.split("/")) >= 5
+        }
+    )
+    for prefix in dump_prefixes:
+        configuration_key = f"{prefix}/configuration.json"
+        claimed: set[str] = set()
+        try:
+            if not isinstance(store, FilesystemArtifactStore):
+                raise IntegrityError(
+                    "dump journal qualification currently requires the POSIX backend"
+                )
+            parts = prefix.split("/")
+            dump_namespace: Namespace = "dev" if parts[1] == "dev" else "prod"
+            with tempfile.TemporaryDirectory(prefix="wikivector-dump-inventory-") as state:
+                for reference in iter_verified_dump_artifacts(
+                    store, run_name=parts[3], namespace=dump_namespace, state_root=state
+                ):
+                    if reference.path.startswith(prefix + "/"):
+                        claimed.add(reference.path)
+                    visit(reference)
+            for key in all_keys - temporary:
+                if not key.startswith(prefix + "/"):
+                    continue
+                relative = key[len(prefix) + 1 :]
+                control = relative in {"configuration.json", "manifest.json"} or relative.split(
+                    "/", 1
+                )[0] in {"prepared", "encoded", "receipts", "checkpoints"}
+                if control and key not in claimed:
+                    problem(
+                        key,
+                        IntegrityError(
+                            "journal key is not part of the verified receipt prefix or resumable head"
+                        ),
+                    )
+        except (OSError, ValueError, TypeError, RuntimeError, RecursionError) as error:
+            problem(configuration_key, error)
+
     return InventoryReport(
         ok=not problems,
         accepted_stages=accepted_stages,

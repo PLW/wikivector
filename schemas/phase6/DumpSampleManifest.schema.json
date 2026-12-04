@@ -1,0 +1,282 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "DumpDownloadPin": {
+      "additionalProperties": false,
+      "description": "A complete small file or an exact inclusive HTTP byte range.",
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "byte_range": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Byte Range"
+        },
+        "parent_size_bytes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Size Bytes"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha1": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha1"
+        },
+        "url": {
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "artifact"
+      ],
+      "title": "DumpDownloadPin",
+      "type": "object"
+    },
+    "DumpShardPin": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/DumpDownloadPin"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "published_sha1": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Published Sha1",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "size_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "units": {
+          "items": {
+            "$ref": "#/$defs/DumpDownloadPin"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Units",
+          "type": "array"
+        },
+        "url": {
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "size_bytes",
+        "published_sha1",
+        "index",
+        "units"
+      ],
+      "title": "DumpShardPin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attribution": {
+      "default": "English Wikipedia contributors; exact revision/history URLs in selection.json.",
+      "minLength": 1,
+      "title": "Attribution",
+      "type": "string"
+    },
+    "dump_date": {
+      "pattern": "^[0-9]{8}$",
+      "title": "Dump Date",
+      "type": "string"
+    },
+    "dumpstatus": {
+      "$ref": "#/$defs/DumpDownloadPin"
+    },
+    "header": {
+      "$ref": "#/$defs/DumpDownloadPin"
+    },
+    "language": {
+      "const": "en",
+      "default": "en",
+      "title": "Language",
+      "type": "string"
+    },
+    "license": {
+      "const": "CC-BY-SA-4.0",
+      "default": "CC-BY-SA-4.0",
+      "title": "License",
+      "type": "string"
+    },
+    "license_url": {
+      "const": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "default": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "License Url",
+      "type": "string"
+    },
+    "limitations": {
+      "minLength": 1,
+      "title": "Limitations",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "pilot_page_count": {
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Pilot Page Count",
+      "type": "integer"
+    },
+    "record_type": {
+      "const": "dump_sample_manifest",
+      "default": "dump_sample_manifest",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "sampling_rule": {
+      "const": "sha256-shards-units-pages-v1",
+      "default": "sha256-shards-units-pages-v1",
+      "title": "Sampling Rule",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seed": {
+      "minLength": 1,
+      "title": "Seed",
+      "type": "string"
+    },
+    "shards": {
+      "items": {
+        "$ref": "#/$defs/DumpShardPin"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Shards",
+      "type": "array"
+    },
+    "stress_per_feature": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Stress Per Feature",
+      "type": "integer"
+    },
+    "wiki": {
+      "const": "enwiki",
+      "default": "enwiki",
+      "title": "Wiki",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "dump_date",
+    "seed",
+    "pilot_page_count",
+    "stress_per_feature",
+    "dumpstatus",
+    "header",
+    "shards",
+    "limitations"
+  ],
+  "title": "DumpSampleManifest",
+  "type": "object"
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/fetch_wikipedia_fixtures.py",
+      "--verify-only"
+    ],
+    "returncode": 0,
+    "stdout": "Verified 9 fixture files; downloaded 0 pinned revisions.\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/contract_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "{\"embedding_kind\": \"test-fake\", \"records\": 25, \"schemas\": 21, \"status\": \"pass\", \"verified_artifacts\": 9}\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/phase2_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "{\"actual_tokenizer_checked\": false, \"covered_blocks\": 12, \"documents\": 2, \"downloads_attempted\": false, \"json_records\": 18, \"passages\": 6, \"schemas\": 29, \"status\": \"pass\", \"verified_artifacts\": 18}\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/phase3_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "Phase 3: 17 schemas; 6 independently reconciled vector/passage/source rows\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/phase4_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "Phase 4: 26 schemas; 7 handwritten cases; 4 exact batching choices; JSONL/Parquet verified\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/phase5_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "Phase 5: 12 schemas; 24 pinned articles; 5 explicit phrases; 3 controlled passages -> 2 selected; 3 saved-vector replay batchings; no model/downloads.\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/scratch/1f5d9b658077/phase5-model-venv/bin/python",
+      "scripts/phase6_examples.py"
+    ],
+    "returncode": 0,
+    "stdout": "Phase 6: 25 schemas; 7 source outcomes; 2 vectors; 1 exact selected passage; recovery verified; no downloads/models.\n",
+    "stderr": ""
+  }
+]

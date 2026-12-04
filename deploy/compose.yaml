@@ -49,9 +49,14 @@ x-app-volumes: &app-volumes
     target: /data/reports
     bind:
       create_host_path: false
+  - type: bind
+    source: ${WV_STATE_HOST_PATH:?Set state path}
+    target: /data/state
+    bind:
+      create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase5}
+  image: ${WV_APP_IMAGE:-wikivector:phase6}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true
@@ -98,6 +103,10 @@ services:
       - type: bind
         source: ${WV_REPORT_HOST_PATH:?Set report path}
         target: /data/reports
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${WV_STATE_HOST_PATH:?Set state path}
+        target: /data/state
         bind: {create_host_path: false}
       - type: bind
         source: ./src
@@ -170,6 +179,13 @@ services:
     <<: *app
     profiles: [download]
     command: [python, scripts/fetch_smoke_sources.py, --manifest, /app/configs/phase5-smoke-sources.json, --output, /data/artifacts/phase5/sources/smoke-v1]
+
+  # Full indexes and bounded verified HTTP ranges only. This service is never
+  # started by offline ingestion, test execution or recovery qualification.
+  dump-fetch:
+    <<: *app
+    profiles: [download]
+    command: [python, scripts/fetch_dump_sample.py, --manifest, /app/configs/phase6-dump-sample.json, --output, /data/artifacts/dump-sources/sample-v1]
 
   # Optional services are not started by any Phase 0 CPU/GPU test command.
   postgres:

@@ -1,0 +1,89 @@
+{
+  "after": {
+    "file_index": 0,
+    "next_ordinal": 3,
+    "schema_version": 1
+  },
+  "before": {
+    "file_index": 0,
+    "next_ordinal": 1,
+    "schema_version": 1
+  },
+  "build_artifacts": [
+    {
+      "artifact": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/4c/4c9449e493e6b6bdc636d6f7f76b34d273da87bd2ebf1a4476d7207f4e910fbe",
+        "schema_version": 1,
+        "sha256": "4c9449e493e6b6bdc636d6f7f76b34d273da87bd2ebf1a4476d7207f4e910fbe",
+        "size_bytes": 1997
+      },
+      "relative_path": "source/records.jsonl",
+      "schema_version": 1
+    },
+    {
+      "artifact": {
+        "media_type": "application/json",
+        "path": "objects/sha256/e8/e89a463e0420e18251e99ac7d2329e16a691036faa7dd1d2a44848adfaf8b45d",
+        "schema_version": 1,
+        "sha256": "e89a463e0420e18251e99ac7d2329e16a691036faa7dd1d2a44848adfaf8b45d",
+        "size_bytes": 461
+      },
+      "relative_path": "source-snapshot.json",
+      "schema_version": 1
+    },
+    {
+      "artifact": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/b8/b87719c0cad788bd37fff42e3c84053953b22fa20568c70a70f0caf3e759c458",
+        "schema_version": 1,
+        "sha256": "b87719c0cad788bd37fff42e3c84053953b22fa20568c70a70f0caf3e759c458",
+        "size_bytes": 4850
+      },
+      "relative_path": "documents.jsonl",
+      "schema_version": 1
+    },
+    {
+      "artifact": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/7c/7c718b9e46ba04a9edc5fac6c62a8332b390fd8c495f674bdca9e6d389eebf7d",
+        "schema_version": 1,
+        "sha256": "7c718b9e46ba04a9edc5fac6c62a8332b390fd8c495f674bdca9e6d389eebf7d",
+        "size_bytes": 4384
+      },
+      "relative_path": "passages.jsonl",
+      "schema_version": 1
+    }
+  ],
+  "build_receipt": {
+    "media_type": "application/json",
+    "path": "objects/sha256/b1/b13c00c305ea1f8cd4bd1d16f865126a405aa7022c5d40696008c79c75e18102",
+    "schema_version": 1,
+    "sha256": "b13c00c305ea1f8cd4bd1d16f865126a405aa7022c5d40696008c79c75e18102",
+    "size_bytes": 3311
+  },
+  "configuration_sha256": "194122d555927a5adba2f4a70172c6bdea6188b0d32c66f0411193dc3fbbac78",
+  "delta": {
+    "completed_files": 0,
+    "excluded": 0,
+    "failed": 0,
+    "incomplete_files": 0,
+    "pages": 2,
+    "passages": 2,
+    "schema_version": 1,
+    "stream_errors": 0,
+    "successful": 2
+  },
+  "file_done": null,
+  "outcomes": {
+    "media_type": "application/x-ndjson",
+    "path": "objects/sha256/45/4582f4996479fe2a5b3703c23bfb1ee77fdefddb8482404422e67312a5eb5e86",
+    "schema_version": 1,
+    "sha256": "4582f4996479fe2a5b3703c23bfb1ee77fdefddb8482404422e67312a5eb5e86",
+    "size_bytes": 2640
+  },
+  "previous_receipt": null,
+  "record_type": "prepared_dump_batch",
+  "schema_version": 1,
+  "sequence": 0
+}

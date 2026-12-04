@@ -1,0 +1,150 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "allow_no_namespace": {
+      "default": false,
+      "title": "Allow No Namespace",
+      "type": "boolean"
+    },
+    "attribution": {
+      "default": "Wikipedia contributors",
+      "minLength": 1,
+      "title": "Attribution",
+      "type": "string"
+    },
+    "content_models": {
+      "default": [
+        "wikitext"
+      ],
+      "items": {
+        "const": "wikitext",
+        "type": "string"
+      },
+      "title": "Content Models",
+      "type": "array"
+    },
+    "include_redirects": {
+      "default": false,
+      "title": "Include Redirects",
+      "type": "boolean"
+    },
+    "license": {
+      "default": "CC-BY-SA-4.0",
+      "minLength": 1,
+      "title": "License",
+      "type": "string"
+    },
+    "license_url": {
+      "default": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "minLength": 1,
+      "title": "License Url",
+      "type": "string"
+    },
+    "max_attribute_bytes": {
+      "default": 65536,
+      "maximum": 1048576,
+      "minimum": 32,
+      "title": "Max Attribute Bytes",
+      "type": "integer"
+    },
+    "max_attributes": {
+      "default": 128,
+      "maximum": 1024,
+      "minimum": 1,
+      "title": "Max Attributes",
+      "type": "integer"
+    },
+    "max_depth": {
+      "default": 64,
+      "maximum": 256,
+      "minimum": 4,
+      "title": "Max Depth",
+      "type": "integer"
+    },
+    "max_metadata_bytes": {
+      "default": 16384,
+      "maximum": 1048576,
+      "minimum": 128,
+      "title": "Max Metadata Bytes",
+      "type": "integer"
+    },
+    "max_record_bytes": {
+      "default": 8388608,
+      "maximum": 268435456,
+      "minimum": 256,
+      "title": "Max Record Bytes",
+      "type": "integer"
+    },
+    "max_siteinfo_bytes": {
+      "default": 1048576,
+      "maximum": 8388608,
+      "minimum": 256,
+      "title": "Max Siteinfo Bytes",
+      "type": "integer"
+    },
+    "max_text_bytes": {
+      "default": 4194304,
+      "maximum": 67108864,
+      "minimum": 1,
+      "title": "Max Text Bytes",
+      "type": "integer"
+    },
+    "max_total_decompressed_bytes": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Total Decompressed Bytes"
+    },
+    "max_xml_token_bytes": {
+      "default": 262144,
+      "maximum": 4194304,
+      "minimum": 256,
+      "title": "Max Xml Token Bytes",
+      "type": "integer"
+    },
+    "namespaces": {
+      "default": [
+        0
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "title": "Namespaces",
+      "type": "array"
+    },
+    "policy_version": {
+      "const": "mediawiki-current-v1",
+      "default": "mediawiki-current-v1",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "read_chunk_bytes": {
+      "default": 65536,
+      "maximum": 1048576,
+      "minimum": 64,
+      "title": "Read Chunk Bytes",
+      "type": "integer"
+    },
+    "record_type": {
+      "const": "xml_read_policy",
+      "default": "xml_read_policy",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "title": "XmlReadPolicy",
+  "type": "object"
+}

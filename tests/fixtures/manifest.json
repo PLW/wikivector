@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "purpose": "Offline Phase 0 fixture inventory. Future parser/encoder tests must not use this small set as evidence of semantic recall.",
+  "purpose": "Offline attributed fixture inventory. Controlled vectors and small XML fixtures establish plumbing and exact contracts, not whole-Wikipedia parsing quality or semantic recall.",
   "groups": [
     "hand_authored",
     "wikipedia",
@@ -169,6 +169,20 @@
         "license": "CC-BY-SA-4.0",
         "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
         "modifications": "None: API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "id": "current-revision-dump",
+      "group": "hand_authored",
+      "path": "hand_authored/current-revisions.xml",
+      "format": "application/xml",
+      "size_bytes": 1813,
+      "sha256": "2667a3378d0e7179b9ce98df5284014aaae1e775500aac4536b95ea750c82a91",
+      "provenance": {
+        "kind": "project-authored",
+        "attribution": "WikiVector project fixture authors",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
       }
     }
   ]

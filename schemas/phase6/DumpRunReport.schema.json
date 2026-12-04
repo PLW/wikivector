@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "elapsed_seconds": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Elapsed Seconds",
+      "type": "number"
+    },
+    "encoded_rows": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Encoded Rows",
+      "type": "integer"
+    },
+    "encoding_seconds": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Encoding Seconds",
+      "type": "number"
+    },
+    "newly_committed_batches": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Newly Committed Batches",
+      "type": "integer"
+    },
+    "parse_chunk_seconds": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Parse Chunk Seconds",
+      "type": "number"
+    },
+    "publication_seconds": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Publication Seconds",
+      "type": "number"
+    },
+    "recovery_seconds": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Recovery Seconds",
+      "type": "number"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "staged_artifact_high_water_bytes": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Staged Artifact High Water Bytes",
+      "type": "integer"
+    },
+    "staged_passages_high_water": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Staged Passages High Water",
+      "type": "integer"
+    },
+    "staged_records_high_water": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Staged Records High Water",
+      "type": "integer"
+    },
+    "staged_source_high_water_bytes": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Staged Source High Water Bytes",
+      "type": "integer"
+    },
+    "worker_count": {
+      "const": 1,
+      "default": 1,
+      "title": "Worker Count",
+      "type": "integer"
+    }
+  },
+  "title": "DumpRunReport",
+  "type": "object"
+}

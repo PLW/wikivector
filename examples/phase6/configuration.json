@@ -1,0 +1,143 @@
+{
+  "chunking_policy": {
+    "algorithm": "sentence-token-windows.v1",
+    "overlap_tokens": 48,
+    "respect_section_boundaries": true,
+    "schema_version": 1,
+    "target_tokens": 384
+  },
+  "embedding": {
+    "compute_dtype": "float32",
+    "cosine_max": 1.0,
+    "cosine_min": -1.0,
+    "dimension": 3,
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.fake.prepared-manual.v1",
+    "input": {
+      "implementation_version": "wikivector.input.v2:input-policy:v1:8fc7ae24eae8bb94541f30d17f643f1347010bb253a5828e3a1871e43091bcae",
+      "include_section_path": true,
+      "include_title": true,
+      "max_tokens": 512,
+      "passage_prefix": "passage: ",
+      "query_prefix": "query: ",
+      "schema_version": 1,
+      "separator": "\n",
+      "truncation": "reject"
+    },
+    "metric": "cosine",
+    "model_repository": "wikivector/test-manual-workflow",
+    "model_revision": "4444444444444444444444444444444444444444",
+    "normalize": true,
+    "pooling": "none",
+    "schema_version": 1,
+    "tokenizer_repository": "wikivector/test-codepoints",
+    "tokenizer_revision": "1111111111111111111111111111111111111111",
+    "vector_dtype": "float32"
+  },
+  "implementation": "wikivector.dump.sequential.v1",
+  "input_policy": {
+    "implementation_version": "wikivector.input.v2",
+    "include_section_path": true,
+    "include_title": true,
+    "max_tokens": 512,
+    "metadata_max_tokens": 24,
+    "metadata_policy": "unicode-token-prefix.v1",
+    "passage_prefix": "passage: ",
+    "query_prefix": "query: ",
+    "schema_version": 1,
+    "section_label": "Section: ",
+    "section_separator": " > ",
+    "separator": "\n",
+    "title_label": "Title: ",
+    "truncation": "reject"
+  },
+  "inventory": {
+    "base_url": "https://example.org",
+    "files": [
+      {
+        "compression": "none",
+        "expected_page_count": 7,
+        "record_type": "dump_file",
+        "schema_version": 1,
+        "snapshot": {
+          "dump": {
+            "media_type": "application/xml",
+            "path": "current-revisions.xml",
+            "schema_version": 1,
+            "sha256": "2667a3378d0e7179b9ce98df5284014aaae1e775500aac4536b95ea750c82a91",
+            "size_bytes": 1813
+          },
+          "name": "phase6-reviewed-current-revisions/current-revisions.xml",
+          "record_type": "source_snapshot",
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:e5a970974b2512a38e6ed62d8c4dd2ab05f8c58a5de772ddf2c79b03b3f17c03",
+          "wiki": "fixturewiki"
+        },
+        "source_url": null
+      }
+    ],
+    "inventory_id": "dump-inventory:v1:8c3c1ac39bf2bb3105bdd53dd9e0c1b8e98b7499936423fb6d521a9b65afa29d",
+    "language": "en",
+    "name": "phase6-reviewed-current-revisions",
+    "record_type": "dump_inventory",
+    "schema_version": 1,
+    "wiki": "fixturewiki"
+  },
+  "numpy_version": "2.5.5",
+  "options": {
+    "batch_artifact_bytes": 67108864,
+    "batch_passages": 8192,
+    "batch_records": 2,
+    "batch_source_bytes": 16777216,
+    "encode_batch_rows": 1,
+    "namespace": "dev",
+    "partition_rows": 1,
+    "schema_version": 1,
+    "worker_count": 1
+  },
+  "package_version": "0.7.0",
+  "parser_spec": {
+    "implementation": "wikivector-mwparserfromhell",
+    "implementation_version": "phase2.v1",
+    "preserve_math": true,
+    "schema_version": 1,
+    "strip_templates": false,
+    "text_normalization": "unicode-nfc-lf"
+  },
+  "pyarrow_version": "26.0.1",
+  "read_policy": {
+    "allow_no_namespace": false,
+    "attribution": "WikiVector project fixture authors",
+    "content_models": [
+      "wikitext"
+    ],
+    "include_redirects": false,
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "max_attribute_bytes": 65536,
+    "max_attributes": 128,
+    "max_depth": 64,
+    "max_metadata_bytes": 16384,
+    "max_record_bytes": 8388608,
+    "max_siteinfo_bytes": 1048576,
+    "max_text_bytes": 4194304,
+    "max_total_decompressed_bytes": null,
+    "max_xml_token_bytes": 262144,
+    "namespaces": [
+      0
+    ],
+    "policy_version": "mediawiki-current-v1",
+    "read_chunk_bytes": 65536,
+    "record_type": "xml_read_policy",
+    "schema_version": 1
+  },
+  "record_type": "dump_pipeline_configuration",
+  "run_name": "reviewed-current-revisions",
+  "schema_version": 1,
+  "tokenizer_spec": {
+    "model_max_length": 512,
+    "repository": "wikivector/test-codepoints",
+    "revision": "1111111111111111111111111111111111111111",
+    "schema_version": 1
+  }
+}

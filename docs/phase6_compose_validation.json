@@ -1,0 +1,298 @@
+{
+  "compose_binary": "/workspace/scratch/1f5d9b658077/phase5-compose-validation/docker-compose",
+  "compose_binary_sha256": "7af95166a730b87e172d4fc9aefea8725d3c6c7327d59149267b452114ddb7d4",
+  "compose_file_sha256": "f45d2aeb97442f409a04c99e7097440d20e7ffa110f89979e946db455296394f",
+  "environment_method": "Public target templates plus locked image references; private environment files not read or created; explicit public placeholder credential.",
+  "profiles": [
+    {
+      "app_image": "wikivector:phase6",
+      "compose_version": "2.39.4",
+      "daemon_mount_tested": false,
+      "explicit_download_services": [
+        "model-fetch",
+        "tokenizer-fetch",
+        "smoke-fetch",
+        "dump-fetch"
+      ],
+      "gpu_access_tested": false,
+      "gpu_device_requests": [
+        {
+          "capabilities": [
+            "gpu"
+          ],
+          "count": 1,
+          "driver": "nvidia"
+        }
+      ],
+      "image_built_or_run": false,
+      "model_cache_host_path": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/cache/huggingface",
+      "model_volume": "wikivector-a10_model-cache",
+      "named_cache_mounts": {
+        "dev": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "dump-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "gpu": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "model-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "smoke-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "tokenizer-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "tool": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        }
+      },
+      "placeholder_credentials_only": true,
+      "platform": "linux/amd64",
+      "resolved_file": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10-resolved-compose.json",
+      "resolved_file_sha256": "d6174b80de9a91c851fcc64a8b36721a5d19b55253d533acd26a060f4f8ca2ca",
+      "runtime_network": {
+        "dev": "none",
+        "gpu": "none",
+        "tool": "none"
+      },
+      "schema_valid": true,
+      "services": 10,
+      "state_bind_mounts": {
+        "dev": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "dump-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "gpu": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "model-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "smoke-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "tokenizer-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "tool": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+          "target": "/data/state",
+          "type": "bind"
+        }
+      },
+      "state_host_path": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/a10/state",
+      "target": "a10",
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,mode=1777,size=1g"
+      ],
+      "torch_runtime_cache": "/tmp/torchinductor",
+      "uid": "1000:1000"
+    },
+    {
+      "app_image": "wikivector:phase6",
+      "compose_version": "2.39.4",
+      "daemon_mount_tested": false,
+      "explicit_download_services": [
+        "model-fetch",
+        "tokenizer-fetch",
+        "smoke-fetch",
+        "dump-fetch"
+      ],
+      "gpu_access_tested": false,
+      "gpu_device_requests": [
+        {
+          "capabilities": [
+            "gpu"
+          ],
+          "count": 1,
+          "driver": "nvidia"
+        }
+      ],
+      "image_built_or_run": false,
+      "model_cache_host_path": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/cache/huggingface",
+      "model_volume": "wikivector-h100_model-cache",
+      "named_cache_mounts": {
+        "dev": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "dump-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "gpu": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "model-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "smoke-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "tokenizer-fetch": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        },
+        "tool": {
+          "source": "model-cache",
+          "target": "/data/cache/huggingface",
+          "type": "volume",
+          "volume": {
+            "nocopy": true
+          }
+        }
+      },
+      "placeholder_credentials_only": true,
+      "platform": "linux/amd64",
+      "resolved_file": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100-resolved-compose.json",
+      "resolved_file_sha256": "58170292719485a3ded365038fc3a6167357ea66fe91b2b72a0c0d902b998a9a",
+      "runtime_network": {
+        "dev": "none",
+        "gpu": "none",
+        "tool": "none"
+      },
+      "schema_valid": true,
+      "services": 10,
+      "state_bind_mounts": {
+        "dev": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "dump-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "gpu": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "model-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "smoke-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "tokenizer-fetch": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        },
+        "tool": {
+          "bind": {},
+          "source": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+          "target": "/data/state",
+          "type": "bind"
+        }
+      },
+      "state_host_path": "/workspace/scratch/1f5d9b658077/phase6-compose-validation/h100/state",
+      "target": "h100",
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,mode=1777,size=1g"
+      ],
+      "torch_runtime_cache": "/tmp/torchinductor",
+      "uid": "1000:1000"
+    }
+  ],
+  "schema_version": 1,
+  "validation_kind": "official Compose schema/interpolation only; no daemon, mount or GPU execution"
+}

@@ -1,0 +1,900 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ChunkingPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sentence-token-windows.v1",
+          "default": "sentence-token-windows.v1",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "overlap_tokens": {
+          "default": 48,
+          "minimum": 0,
+          "title": "Overlap Tokens",
+          "type": "integer"
+        },
+        "respect_section_boundaries": {
+          "const": true,
+          "default": true,
+          "title": "Respect Section Boundaries",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "target_tokens": {
+          "default": 384,
+          "exclusiveMinimum": 0,
+          "title": "Target Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "ChunkingPolicy",
+      "type": "object"
+    },
+    "DumpFile": {
+      "additionalProperties": false,
+      "description": "One complete XML file (possibly concatenated bzip2 streams).",
+      "properties": {
+        "compression": {
+          "enum": [
+            "none",
+            "bz2"
+          ],
+          "title": "Compression",
+          "type": "string"
+        },
+        "expected_page_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Page Count"
+        },
+        "record_type": {
+          "const": "dump_file",
+          "default": "dump_file",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/SourceSnapshot"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        }
+      },
+      "required": [
+        "snapshot",
+        "compression"
+      ],
+      "title": "DumpFile",
+      "type": "object"
+    },
+    "DumpInventory": {
+      "additionalProperties": false,
+      "properties": {
+        "base_url": {
+          "minLength": 1,
+          "title": "Base Url",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/DumpFile"
+          },
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        },
+        "inventory_id": {
+          "minLength": 1,
+          "title": "Inventory Id",
+          "type": "string"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "dump_inventory",
+          "default": "dump_inventory",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "wiki": {
+          "minLength": 1,
+          "title": "Wiki",
+          "type": "string"
+        }
+      },
+      "required": [
+        "inventory_id",
+        "wiki",
+        "language",
+        "base_url",
+        "name",
+        "files"
+      ],
+      "title": "DumpInventory",
+      "type": "object"
+    },
+    "DumpPipelineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_artifact_bytes": {
+          "default": 67108864,
+          "maximum": 268435456,
+          "minimum": 16384,
+          "title": "Batch Artifact Bytes",
+          "type": "integer"
+        },
+        "batch_passages": {
+          "default": 8192,
+          "maximum": 65536,
+          "minimum": 1,
+          "title": "Batch Passages",
+          "type": "integer"
+        },
+        "batch_records": {
+          "default": 64,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Batch Records",
+          "type": "integer"
+        },
+        "batch_source_bytes": {
+          "default": 16777216,
+          "maximum": 67108864,
+          "minimum": 1024,
+          "title": "Batch Source Bytes",
+          "type": "integer"
+        },
+        "encode_batch_rows": {
+          "default": 64,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Encode Batch Rows",
+          "type": "integer"
+        },
+        "namespace": {
+          "default": "dev",
+          "enum": [
+            "dev",
+            "prod"
+          ],
+          "title": "Namespace",
+          "type": "string"
+        },
+        "partition_rows": {
+          "default": 4096,
+          "maximum": 65536,
+          "minimum": 1,
+          "title": "Partition Rows",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "worker_count": {
+          "const": 1,
+          "default": 1,
+          "title": "Worker Count",
+          "type": "integer"
+        }
+      },
+      "title": "DumpPipelineOptions",
+      "type": "object"
+    },
+    "EmbeddingInputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": false,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": false,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "truncation": {
+          "default": "right",
+          "enum": [
+            "right",
+            "reject"
+          ],
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "EmbeddingInputSpec",
+      "type": "object"
+    },
+    "EmbeddingSpec": {
+      "additionalProperties": false,
+      "description": "Full compatibility boundary; device and batch size are execution details.",
+      "properties": {
+        "compute_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16",
+            "bfloat16"
+          ],
+          "title": "Compute Dtype",
+          "type": "string"
+        },
+        "cosine_max": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 1.0,
+          "title": "Cosine Max",
+          "type": "number"
+        },
+        "cosine_min": {
+          "default": -1.0,
+          "maximum": -1.0,
+          "minimum": -1.0,
+          "title": "Cosine Min",
+          "type": "number"
+        },
+        "dimension": {
+          "exclusiveMinimum": 0,
+          "title": "Dimension",
+          "type": "integer"
+        },
+        "encoder_kind": {
+          "default": "huggingface",
+          "enum": [
+            "huggingface",
+            "test-fake"
+          ],
+          "title": "Encoder Kind",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "wikivector.encoder.v1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/EmbeddingInputSpec",
+          "default": {
+            "implementation_version": "1",
+            "include_section_path": false,
+            "include_title": false,
+            "max_tokens": 512,
+            "passage_prefix": "passage: ",
+            "query_prefix": "query: ",
+            "schema_version": 1,
+            "separator": "\n",
+            "truncation": "right"
+          }
+        },
+        "metric": {
+          "const": "cosine",
+          "default": "cosine",
+          "title": "Metric",
+          "type": "string"
+        },
+        "model_repository": {
+          "minLength": 1,
+          "title": "Model Repository",
+          "type": "string"
+        },
+        "model_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "normalize": {
+          "const": true,
+          "default": true,
+          "title": "Normalize",
+          "type": "boolean"
+        },
+        "pooling": {
+          "enum": [
+            "mean",
+            "cls",
+            "last-token",
+            "none"
+          ],
+          "title": "Pooling",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "tokenizer_repository": {
+          "minLength": 1,
+          "title": "Tokenizer Repository",
+          "type": "string"
+        },
+        "tokenizer_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Tokenizer Revision",
+          "type": "string"
+        },
+        "vector_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16"
+          ],
+          "title": "Vector Dtype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_repository",
+        "model_revision",
+        "tokenizer_repository",
+        "tokenizer_revision",
+        "dimension",
+        "pooling"
+      ],
+      "title": "EmbeddingSpec",
+      "type": "object"
+    },
+    "InputPolicy": {
+      "additionalProperties": false,
+      "description": "The entire rendering policy, separately versioned from Phase 1 records.\n\nMetadata includes its labels and trailing separator, but excludes the role\nprefix. Its budget is enforced using the same tokenizer as the content.\nThe algorithm takes a Unicode prefix ending at a token offset and rechecks\nit with the trailing separator; it never decodes token IDs into source text.",
+      "properties": {
+        "implementation_version": {
+          "const": "wikivector.input.v2",
+          "default": "wikivector.input.v2",
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": true,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": true,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "metadata_max_tokens": {
+          "default": 96,
+          "minimum": 0,
+          "title": "Metadata Max Tokens",
+          "type": "integer"
+        },
+        "metadata_policy": {
+          "const": "unicode-token-prefix.v1",
+          "default": "unicode-token-prefix.v1",
+          "title": "Metadata Policy",
+          "type": "string"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "section_label": {
+          "default": "Section: ",
+          "title": "Section Label",
+          "type": "string"
+        },
+        "section_separator": {
+          "default": " > ",
+          "title": "Section Separator",
+          "type": "string"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "title_label": {
+          "default": "Title: ",
+          "title": "Title Label",
+          "type": "string"
+        },
+        "truncation": {
+          "const": "reject",
+          "default": "reject",
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "InputPolicy",
+      "type": "object"
+    },
+    "ParserSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation": {
+          "default": "wikivector-wikitext",
+          "minLength": 1,
+          "title": "Implementation",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "preserve_math": {
+          "default": true,
+          "title": "Preserve Math",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "strip_templates": {
+          "default": true,
+          "title": "Strip Templates",
+          "type": "boolean"
+        },
+        "text_normalization": {
+          "default": "unicode-nfc-lf",
+          "enum": [
+            "unicode-nfc-lf",
+            "verbatim"
+          ],
+          "title": "Text Normalization",
+          "type": "string"
+        }
+      },
+      "title": "ParserSpec",
+      "type": "object"
+    },
+    "SourceSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "dump": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "source_snapshot",
+          "default": "source_snapshot",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "snapshot_id": {
+          "pattern": "^snapshot:v1:[0-9a-f]{64}$",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "wiki": {
+          "minLength": 1,
+          "title": "Wiki",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "wiki",
+        "name",
+        "dump"
+      ],
+      "title": "SourceSnapshot",
+      "type": "object"
+    },
+    "TokenizerSpec": {
+      "additionalProperties": false,
+      "description": "Declared tokenizer identity and actual finite positional capacity.",
+      "properties": {
+        "model_max_length": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Model Max Length",
+          "type": "integer"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "model_max_length"
+      ],
+      "title": "TokenizerSpec",
+      "type": "object"
+    },
+    "XmlReadPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_no_namespace": {
+          "default": false,
+          "title": "Allow No Namespace",
+          "type": "boolean"
+        },
+        "attribution": {
+          "default": "Wikipedia contributors",
+          "minLength": 1,
+          "title": "Attribution",
+          "type": "string"
+        },
+        "content_models": {
+          "default": [
+            "wikitext"
+          ],
+          "items": {
+            "const": "wikitext",
+            "type": "string"
+          },
+          "title": "Content Models",
+          "type": "array"
+        },
+        "include_redirects": {
+          "default": false,
+          "title": "Include Redirects",
+          "type": "boolean"
+        },
+        "license": {
+          "default": "CC-BY-SA-4.0",
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "license_url": {
+          "default": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "minLength": 1,
+          "title": "License Url",
+          "type": "string"
+        },
+        "max_attribute_bytes": {
+          "default": 65536,
+          "maximum": 1048576,
+          "minimum": 32,
+          "title": "Max Attribute Bytes",
+          "type": "integer"
+        },
+        "max_attributes": {
+          "default": 128,
+          "maximum": 1024,
+          "minimum": 1,
+          "title": "Max Attributes",
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 64,
+          "maximum": 256,
+          "minimum": 4,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "max_metadata_bytes": {
+          "default": 16384,
+          "maximum": 1048576,
+          "minimum": 128,
+          "title": "Max Metadata Bytes",
+          "type": "integer"
+        },
+        "max_record_bytes": {
+          "default": 8388608,
+          "maximum": 268435456,
+          "minimum": 256,
+          "title": "Max Record Bytes",
+          "type": "integer"
+        },
+        "max_siteinfo_bytes": {
+          "default": 1048576,
+          "maximum": 8388608,
+          "minimum": 256,
+          "title": "Max Siteinfo Bytes",
+          "type": "integer"
+        },
+        "max_text_bytes": {
+          "default": 4194304,
+          "maximum": 67108864,
+          "minimum": 1,
+          "title": "Max Text Bytes",
+          "type": "integer"
+        },
+        "max_total_decompressed_bytes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Total Decompressed Bytes"
+        },
+        "max_xml_token_bytes": {
+          "default": 262144,
+          "maximum": 4194304,
+          "minimum": 256,
+          "title": "Max Xml Token Bytes",
+          "type": "integer"
+        },
+        "namespaces": {
+          "default": [
+            0
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Namespaces",
+          "type": "array"
+        },
+        "policy_version": {
+          "const": "mediawiki-current-v1",
+          "default": "mediawiki-current-v1",
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "read_chunk_bytes": {
+          "default": 65536,
+          "maximum": 1048576,
+          "minimum": 64,
+          "title": "Read Chunk Bytes",
+          "type": "integer"
+        },
+        "record_type": {
+          "const": "xml_read_policy",
+          "default": "xml_read_policy",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "XmlReadPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "chunking_policy": {
+      "$ref": "#/$defs/ChunkingPolicy"
+    },
+    "embedding": {
+      "$ref": "#/$defs/EmbeddingSpec"
+    },
+    "implementation": {
+      "const": "wikivector.dump.sequential.v1",
+      "default": "wikivector.dump.sequential.v1",
+      "title": "Implementation",
+      "type": "string"
+    },
+    "input_policy": {
+      "$ref": "#/$defs/InputPolicy"
+    },
+    "inventory": {
+      "$ref": "#/$defs/DumpInventory"
+    },
+    "numpy_version": {
+      "minLength": 1,
+      "title": "Numpy Version",
+      "type": "string"
+    },
+    "options": {
+      "$ref": "#/$defs/DumpPipelineOptions"
+    },
+    "package_version": {
+      "minLength": 1,
+      "title": "Package Version",
+      "type": "string"
+    },
+    "parser_spec": {
+      "$ref": "#/$defs/ParserSpec"
+    },
+    "pyarrow_version": {
+      "minLength": 1,
+      "title": "Pyarrow Version",
+      "type": "string"
+    },
+    "read_policy": {
+      "$ref": "#/$defs/XmlReadPolicy"
+    },
+    "record_type": {
+      "const": "dump_pipeline_configuration",
+      "default": "dump_pipeline_configuration",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "run_name": {
+      "minLength": 1,
+      "title": "Run Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "tokenizer_spec": {
+      "$ref": "#/$defs/TokenizerSpec"
+    }
+  },
+  "required": [
+    "package_version",
+    "run_name",
+    "inventory",
+    "read_policy",
+    "parser_spec",
+    "input_policy",
+    "tokenizer_spec",
+    "chunking_policy",
+    "embedding",
+    "options",
+    "pyarrow_version",
+    "numpy_version"
+  ],
+  "title": "DumpPipelineConfiguration",
+  "type": "object"
+}

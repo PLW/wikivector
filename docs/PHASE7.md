@@ -1,8 +1,9 @@
 # Phase 7: catalog and durable workers
 
 Version **0.8.0** adds a PostgreSQL catalog and recoverable selection workers to
-the validated Phase 6 code. Use branch `phase/07-catalog-workers`. Its ancestry
-includes the earlier implementation phases and the XML mutation correction;
+the validated Phase 6 code. **`main` is the authoritative branch through Phase 7.**
+Phases 4–7 are merged with their histories preserved, including the XML mutation
+correction. `phase/07-catalog-workers` is a historical implementation branch;
 there is no phase tarball to overlay.
 
 The catalog holds immutable release and policy records, job inputs, leases,
@@ -21,20 +22,20 @@ Run the commands in this guide **on the A10 host, from the repository checkout**
 The Make targets invoke the containers for you. Keep your existing private
 `deploy/a10.env`, artifact directory, model cache and PostgreSQL data.
 
-For the first checkout of this branch:
+With your local changes committed or otherwise preserved, update `main`:
 
 ```bash
 git status --short
 git fetch origin
-git switch --track origin/phase/07-catalog-workers
+git switch main
+git pull --ff-only origin main
 make WV_TARGET=a10 config-check
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check
 ```
 
-If the local branch already exists, use `git switch phase/07-catalog-workers`
-followed by `git pull --ff-only` instead of the `git switch --track` command.
-Commit or otherwise preserve your own local changes before changing branches.
+The same checkout/update sequence applies when returning from a phase branch.
+Preserve your local changes before switching; no phase branches need to be recreated.
 
 Rebuilding uses the image tag already configured in your private environment
 file; the installed package version becomes 0.8.0. Reinitializing the data paths

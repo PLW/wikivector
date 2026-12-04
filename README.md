@@ -19,11 +19,32 @@ records, pinned selection jobs, lease-fenced workers and verified crash recovery
 Parallel ingestion, full-corpus selection at scale, GPU selection, a serving index
 and an API remain later work.
 
+## Authoritative checkout
+
+**`main` is the authoritative branch through Phase 7, package version 0.8.0.**
+Phases 4–7 have been merged with their commit histories preserved. Their phase
+branches and validation records remain historical references; current development
+and deployment start from `main`.
+
+With your local changes committed or otherwise preserved, update on the A10 host
+from the repository checkout:
+
+```bash
+git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+```
+
+Use the existing private `deploy/a10.env` and artifact directories. The Phase 7
+commands below rebuild and validate the consolidated code.
+
 ## Phase 7 update: version 0.8.0
 
-Use branch `phase/07-catalog-workers`, based on the validated Phase 6 code and its
-source mutation correction. The [Phase 7 guide](docs/PHASE7.md) contains the
-complete A10 instructions, submission commands and host/container paths.
+Phase 7 is merged into `main`, including the validated Phase 6 source-mutation
+correction. Its historical branch is `phase/07-catalog-workers`.
+The [Phase 7 guide](docs/PHASE7.md) contains the complete A10 instructions,
+submission commands and host/container paths.
 [Catalog and job contracts](docs/CATALOG_AND_JOBS.md) explain SQL authority,
 release pins, fencing, idempotency and recovery; [the validation record](docs/PHASE7_VALIDATION.md)
 separates observed results from the target-host qualification.
@@ -79,7 +100,7 @@ and artifacts across instance loss remains an operational backup requirement.
 
 ## Phase 6 update: version 0.7.0
 
-Use branch `phase/06-dump-recovery`, based on the validated Phase 5 code. The
+Phase 6 is merged into `main`; its historical branch is `phase/06-dump-recovery`. The
 [Phase 6 guide](docs/PHASE6.md) explains source policies, publication/recovery,
 bounded memory, genuine dump sampling, and exact host/container paths.
 [Phase 6 validation](docs/PHASE6_VALIDATION.md) separates observed CPU evidence
@@ -123,7 +144,7 @@ rules and the shared dependency lock remain unchanged.
 
 ## Phase 5 update: version 0.6.0
 
-Use branch `phase/05-real-encoder`, built on the tested Phase 4 commit. The
+Phase 5 is merged into `main`; its historical branch is `phase/05-real-encoder`. The
 [Phase 5 guide](docs/PHASE5.md) covers deployment, cache reuse, output locations,
 and regeneration/replay. [The encoder contract](docs/ENCODER.md) defines the
 pinned model, complete inputs, pooling, numerical settings and test tolerances.
@@ -173,8 +194,8 @@ operation; semantic recall and threshold calibration remain separate evaluation.
 
 ## Phase 4 update: version 0.5.0
 
-Use branch `phase/04-selection-correctness`, based on the consolidated Phase 3
-`main`. The [Phase 4 guide](docs/PHASE4.md) gives the exact host/container commands
+Phase 4 is merged into `main`; its historical branch is `phase/04-selection-correctness`.
+The [Phase 4 guide](docs/PHASE4.md) gives the exact host/container commands
 and output paths; [the selection contract](docs/SELECTION.md) specifies numerical
 boundaries, completeness, provenance, exports and cursors.
 

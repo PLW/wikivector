@@ -1,7 +1,9 @@
 # Phase 5: complete the real encoder workflow
 
-Version **0.6.0** connects the verified source, passage, storage and selection
-boundaries to the actual pinned E5 model. The default A10 workflow encodes
+Phase 5 introduced the real encoder workflow in version **0.6.0**, connecting the
+verified source, passage, storage and selection boundaries to the pinned E5 model.
+**Current development and deployment use `main`, consolidated through Phase 7
+at version 0.8.0.** The default A10 workflow encodes
 passages on CUDA, encodes queries on CPU, and selects with the authoritative
 Phase 4 CPU rule. No database, Qdrant collection or HTTP server is required.
 
@@ -19,8 +21,8 @@ appropriate container and print the corresponding host output paths.
 cd ~/dev/wikivector
 git status --short --branch
 git fetch origin
-git switch phase/05-real-encoder
-git pull --ff-only origin phase/05-real-encoder
+git switch main
+git pull --ff-only origin main
 make WV_TARGET=a10 config-check
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check
@@ -28,21 +30,21 @@ make WV_TARGET=a10 gpu-doctor
 ```
 
 Preserve intentional local edits before switching when Git reports a conflict.
-The branch was developed from Phase 4 commit
-`b267549cecf10dd614bd77379a72320165eb6b77`. Its initial PR targets the Phase 4
-branch while that PR awaits merge; ordinary merge commits preserve the ancestry.
+The historical `phase/05-real-encoder` branch was developed from Phase 4 commit
+`b267549cecf10dd614bd77379a72320165eb6b77`. Phases 4–7 are merged into `main`
+with their commit ancestry preserved.
 Use Git updates, without overlaying another tarball.
 
 Existing `deploy/a10.env` settings remain in place. An existing image tag may
 still say `phase4`; `dev-build` rebuilds the configured tag with the new package.
 Image identity is recorded from the actual image ID and source/lock labels.
-Fresh environments default to `wikivector:phase5`. The dependency lock is unchanged.
+Current fresh environments default to `wikivector:phase7`. The dependency lock is
+unchanged.
 
 `make check` runs the packaged offline CPU tests, Ruff, strict typing, original
-fixtures, all five example/schema gates and the weight-free model runtime check.
-It needs no model weights, tokenizer
-download, GPU or service. `gpu-doctor` independently checks the host/container
-NVIDIA path.
+fixtures, the example/schema gates through Phase 7 and the weight-free model
+runtime check. It needs no model weights, tokenizer download, GPU or service.
+`gpu-doctor` independently checks the host/container NVIDIA path.
 
 ## 2. Prepare the model cache explicitly
 
@@ -99,11 +101,13 @@ This is partially initialized in-process Torch state; restart the process after
 fixing the runtime configuration.
 
 The image and shared Compose environment now set
-`TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor`. Pull the corrected branch, rebuild,
+`TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor`. Update `main`, rebuild,
 and retry on the host:
 
 ```bash
-git pull --ff-only origin phase/05-real-encoder
+git fetch origin
+git switch main
+git pull --ff-only origin main
 make WV_TARGET=a10 config-check
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 model-runtime-check

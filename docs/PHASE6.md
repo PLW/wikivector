@@ -1,10 +1,14 @@
 # Phase 6: dump ingestion and stage recovery
 
-Version **0.7.0** adds the production input boundary around the existing parser,
-chunker, E5 encoder and immutable artifact store. It accepts one complete current
+Phase 6 introduced the production input boundary in version **0.7.0** around the
+parser, chunker, E5 encoder and immutable artifact store. It accepts one complete current
 revision XML document or several such files, including a sequentially read
 multistream `.xml.bz2` file. The existing selection implementation and numerical
 membership rule are unchanged.
+
+**Current development and deployment use `main`, consolidated through Phase 7
+at version 0.8.0.** The Phase 6 workflow and its source-mutation correction are
+included there.
 
 The initial scheduler has **one worker**. XML records, staging files and encoder
 microbatches have explicit bounds. There is no queue that can accumulate the
@@ -19,17 +23,18 @@ Run on the **A10 host**, from your repository directory:
 cd ~/dev/wikivector
 git status --short --branch
 git fetch origin
-git switch phase/06-dump-recovery
-git pull --ff-only origin phase/06-dump-recovery
+git switch main
+git pull --ff-only origin main
 make WV_TARGET=a10 config-check
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check
 ```
 
-Resolve or preserve intentional local edits if Git reports a conflict. This
-branch starts from Phase 5 commit `b11089dee335d1adb982f14bbc965e4f8ca33c27`.
-Its PR targets `phase/05-real-encoder` while the earlier stacked changes await
-merge. Update through Git; no tarball overlay is needed.
+Resolve or preserve intentional local edits if Git reports a conflict. The
+historical `phase/06-dump-recovery` branch started from Phase 5 commit
+`b11089dee335d1adb982f14bbc965e4f8ca33c27`. Phases 4–7 are merged into `main`
+with their commit ancestry preserved. Update through Git; no tarball overlay is
+needed.
 
 Keep the existing private `deploy/a10.env` and data. Initialization is unnecessary
 on a healthy Phase 5 deployment. Compose adds `/data/state`, bound to the existing
@@ -37,9 +42,9 @@ on a healthy Phase 5 deployment. Compose adds `/data/state`, bound to the existi
 on instance SSD, separate from canonical artifacts. The existing named model
 cache and `TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor` remain in place.
 
-Fresh environments default to image tag `wikivector:phase6`. An existing private
-environment may still name `wikivector:phase5`: `dev-build` rebuilds that configured
-tag with version 0.7.0. The actual image ID, source revision and package version
+Current fresh environments default to image tag `wikivector:phase7`. An existing
+private environment may name an earlier phase tag: `dev-build` rebuilds that configured
+tag with version 0.8.0. The actual image ID, source revision and package version
 establish what ran. The shared dependency lock has not changed.
 
 `make check` runs offline CPU tests, strict markers, Ruff, typing, all earlier

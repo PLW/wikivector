@@ -1,8 +1,11 @@
 # Phase 4 — establish selection correctness
 
-Package version **0.5.0** adds exhaustive CPU selection and verified exports.
-The implementation branch is `phase/04-selection-correctness`, based on the
-consolidated Phase 3 main commit `720c9ae3e52be89de888d5a18c8500777cd29be0`.
+Phase 4 introduced exhaustive CPU selection and verified exports in package
+version **0.5.0**. Its historical implementation branch is
+`phase/04-selection-correctness`, based on the consolidated Phase 3 main commit
+`720c9ae3e52be89de888d5a18c8500777cd29be0`.
+**Current development and deployment use `main`, consolidated through Phase 7
+at version 0.8.0.** This guide describes the Phase 4 workflow within that code.
 
 The detailed arithmetic, records and export contract is [SELECTION.md](SELECTION.md).
 Observed checks are recorded separately in [PHASE4_VALIDATION.md](PHASE4_VALIDATION.md).
@@ -18,20 +21,20 @@ git status --short --branch
 ```
 
 Preserve any local source changes before switching branches. With a clean
-checkout, fetch the Phase 4 branch:
+checkout, update the authoritative branch:
 
 ```bash
 git fetch origin
-git switch phase/04-selection-correctness
-git pull --ff-only origin phase/04-selection-correctness
+git switch main
+git pull --ff-only origin main
 ```
 
 The first `git switch` automatically creates a tracking branch when only the
 remote branch exists. The private `deploy/a10.env` and existing artifacts remain
 the environment configuration. There is no need to initialize storage again or
 replace that file. Its existing application-image tag can be reused: `dev-build`
-rebuilds the selected tag with the new source. Fresh environment templates use
-`wikivector:phase4`.
+rebuilds the selected tag with the consolidated source. Current fresh environment
+templates use `wikivector:phase7`.
 
 ## 2. Build and run the offline gate
 

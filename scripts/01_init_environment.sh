@@ -117,13 +117,13 @@ else:
     cache, state = base / 'cache', base / 'state'
     reports = artifact / 'environment-reports'
     storage_mode = 'persistent' if selected_mode == 'lambda-nfs' else 'external-copy'
-for path in (artifact, cache, state / 'postgres', state / 'qdrant', reports):
+for path in (artifact, cache, cache / 'huggingface', state / 'postgres', state / 'qdrant', reports):
     path.mkdir(parents=True, exist_ok=True)
     if not path.is_dir() or not os.access(path, os.W_OK | os.X_OK):
         raise SystemExit(f'Path is not a writable directory: {path}')
 values = {
     'WV_TARGET': target, 'WV_UID': str(os.getuid()), 'WV_GID': str(os.getgid()),
-    'WV_APP_IMAGE': 'wikivector:phase4', 'WV_STORAGE_MODE': storage_mode,
+    'WV_APP_IMAGE': 'wikivector:phase5', 'WV_STORAGE_MODE': storage_mode,
     'WV_ARTIFACT_HOST_PATH': str(artifact), 'WV_CACHE_HOST_PATH': str(cache),
     'WV_REPORT_HOST_PATH': str(reports), 'WV_STATE_HOST_PATH': str(state),
     'WV_POSTGRES_PASSWORD': secrets.token_hex(32), 'WV_OMP_NUM_THREADS': '4',

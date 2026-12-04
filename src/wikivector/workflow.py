@@ -1,0 +1,742 @@
+"""A bounded source-to-selection application with immutable, replayable results.
+
+Only an explicitly supplied encoder executes models. Replay uses the published
+source release and saved query vectors, so no tokenizer, model, GPU, service or
+network access is needed to re-establish exact selection membership.
+"""
+
+from __future__ import annotations
+
+import importlib.metadata
+import json
+import os
+import platform
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+from wikivector import __version__
+from wikivector.config import require_embedding_compatibility, resolve_query
+from wikivector.contracts import (
+    ArtifactRef,
+    EmbeddingSpec,
+    ParserSpec,
+    QuerySpec,
+    Record,
+    ResolvedQuery,
+    SourceSnapshot,
+)
+from wikivector.embedding.cache import ModelCacheManifest
+from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
+from wikivector.identity import canonical_json
+from wikivector.pipeline import PassageBuildReceipt, build_passages
+from wikivector.protocols import VectorBatch, validate_encoder_output
+from wikivector.selection.export import (
+    ExportPublication,
+    SelectionExportReader,
+    export_selection,
+)
+from wikivector.selection.inputs import SelectionInput
+from wikivector.selection.records import SelectionResult
+from wikivector.selection.scorer import blocked_select
+from wikivector.selection.source import QueryVectorIds, from_storage_releases, load_query_vectors
+from wikivector.source.chunk import ChunkingPolicy
+from wikivector.source.fixtures import JsonlSource
+from wikivector.source.parse import default_parser_spec
+from wikivector.storage.base import (
+    IntegrityError,
+    check_no_symlink_components,
+    publish_bytes,
+    publish_file,
+)
+from wikivector.storage.fs import FilesystemArtifactStore
+from wikivector.storage.importer import (
+    VectorRowIds,
+    load_passage_run,
+    publication_configuration_for_receipt,
+    publish_passage_run,
+)
+from wikivector.storage.manifests import ReleaseReader, StorageRelease
+from wikivector.workflow_records import (
+    PreparedQueries,
+    PreparedQuery,
+    WorkflowCommands,
+    WorkflowConfiguration,
+    WorkflowManifest,
+    WorkflowOptions,
+    WorkflowQueryPlan,
+    WorkflowReplay,
+)
+
+MAX_WORKFLOW_METADATA_BYTES = 16 * 1024 * 1024
+
+
+class WorkflowEncoder(Protocol):
+    """Prepared-input encoder boundary; the fake implements this without Torch."""
+
+    @property
+    def specification(self) -> EmbeddingSpec: ...
+
+    def encode_prepared(self, inputs: Sequence[RenderedInput], /) -> VectorBatch: ...
+
+    def execution_report(self) -> dict[str, object]: ...
+
+
+@dataclass(frozen=True)
+class WorkflowRun:
+    root: Path
+    manifest: WorkflowManifest
+    reused: bool
+
+
+@dataclass(frozen=True)
+class WorkflowReplayResult:
+    root: Path
+    manifest: WorkflowManifest
+    replay: WorkflowReplay
+    publication: ExportPublication | None
+
+
+def _record_bytes(record: Record) -> bytes:
+    return (canonical_json(record.model_dump(mode="json")) + "\n").encode("utf-8")
+
+
+def _unique_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate workflow JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _invalid_constant(value: str) -> None:
+    raise ValueError(f"nonfinite workflow JSON value: {value}")
+
+
+def _object(raw: bytes) -> dict[str, object]:
+    value: object = json.loads(
+        raw.decode("utf-8"), object_pairs_hook=_unique_pairs, parse_constant=_invalid_constant
+    )
+    if not isinstance(value, dict):
+        raise ValueError("workflow metadata must be a JSON object")
+    return value
+
+
+def _parse[T: Record](raw: bytes, schema: type[T]) -> T:
+    return schema.model_validate_json(canonical_json(_object(raw)))
+
+
+def _read[T: Record](
+    store: FilesystemArtifactStore,
+    reference: ArtifactRef,
+    schema: type[T],
+    *,
+    max_bytes: int = MAX_WORKFLOW_METADATA_BYTES,
+) -> T:
+    return _parse(store.read_bytes(reference, max_bytes=max_bytes), schema)
+
+
+def _save(store: FilesystemArtifactStore, name: str, record: Record) -> ArtifactRef:
+    return publish_bytes(store, _record_bytes(record), media_type="application/json", path=name)
+
+
+def _save_object(
+    store: FilesystemArtifactStore, name: str, value: dict[str, object]
+) -> ArtifactRef:
+    return publish_bytes(
+        store,
+        (canonical_json(value) + "\n").encode("utf-8"),
+        media_type="application/json",
+        path=name,
+    )
+
+
+def _overlap(first: Path, second: Path) -> bool:
+    left, right = first.resolve(), second.resolve()
+    return left.is_relative_to(right) or right.is_relative_to(left)
+
+
+def _environment() -> dict[str, object]:
+    versions: dict[str, str] = {}
+    for package in ("numpy", "pyarrow", "pydantic", "torch", "transformers", "tokenizers"):
+        try:
+            versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            versions[package] = "not installed"
+    return {
+        "package_version": __version__,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "package_versions": versions,
+        "image_id": os.environ.get("WV_IMAGE_ID") or None,
+        "image_digest": os.environ.get("WV_IMAGE_DIGEST") or None,
+        "source_revision": os.environ.get("WV_SOURCE_REVISION") or None,
+        "lock_sha256": os.environ.get("WV_LOCK_SHA256") or None,
+    }
+
+
+def _commands(config: WorkflowConfiguration) -> WorkflowCommands:
+    options = config.options
+    # Input paths are relative to the completed workflow directory. The raw
+    # source and the exact plans/policies are included in its verified inventory.
+    regenerate = [
+        "wikivector",
+        "workflow",
+        "run",
+        "--source-root",
+        "source",
+        "--snapshot",
+        "source-snapshot.json",
+        "--query",
+        "query-plan.json",
+        "--input-policy",
+        "input-policy.json",
+        "--chunking-policy",
+        "chunking-policy.json",
+        "--parser-spec",
+        "parser-spec.json",
+        "--output",
+        "NEW_RUN_ROOT",
+        "--cache-dir",
+        "PINNED_MODEL_CACHE",
+        "--passage-device",
+        options.passage_device,
+        "--namespace",
+        options.namespace,
+    ]
+    for name in (
+        "embedding_batch_size",
+        "query_batch_size",
+        "cpu_threads",
+        "minimum_documents",
+        "maximum_documents",
+        "maximum_passages",
+        "shard_rows",
+        "passage_block_size",
+        "phrase_batch_size",
+        "part_rows",
+    ):
+        regenerate.extend(("--" + name.replace("_", "-"), str(getattr(options, name))))
+    return WorkflowCommands(
+        regenerate=tuple(regenerate),
+        replay=("wikivector", "workflow", "replay", "--manifest", "workflow.json", "--json"),
+    )
+
+
+def _model_matches(manifest: ModelCacheManifest | None, specification: EmbeddingSpec) -> None:
+    if specification.encoder_kind == "test-fake":
+        if manifest is not None:
+            raise ValueError("fake workflow must not claim a real model cache receipt")
+    elif manifest is None or (
+        manifest.repository != specification.model_repository
+        or manifest.revision != specification.model_revision
+        or manifest.repository != specification.tokenizer_repository
+        or manifest.revision != specification.tokenizer_revision
+    ):
+        raise ValueError("real workflow requires the matching pinned model/tokenizer cache receipt")
+
+
+def _execution_matches(
+    report: dict[str, object], config: WorkflowConfiguration, *, role: str, rows: int
+) -> None:
+    device = config.options.query_device if role == "query" else config.options.passage_device
+    if report.get("device") != device:
+        raise ValueError(f"{role} execution device differs from its declared workflow device")
+    if report.get("embedding_space_id") != config.embedding.embedding_space_id:
+        raise ValueError(f"{role} execution embedding space differs from its declared space")
+    count = report.get("encoded_rows")
+    before = report.get("encoded_rows_before")
+    scoped = report.get("workflow_encoded_rows")
+    if (
+        type(count) is not int
+        or type(before) is not int
+        or before < 0
+        or type(scoped) is not int
+        or scoped != rows
+        or count - before != rows
+    ):
+        raise ValueError(f"{role} encoder row accounting differs from the complete input")
+    if config.embedding.encoder_kind == "huggingface":
+        batch_size = (
+            config.options.query_batch_size
+            if role == "query"
+            else config.options.embedding_batch_size
+        )
+        if (
+            report.get("downloads_attempted") is not False
+            or type(report.get("model_loads")) is not int
+            or report.get("model_loads") != 1
+            or report.get("compute_dtype") != "float32"
+            or report.get("inference_mode") is not True
+            or report.get("batch_size") != batch_size
+            or report.get("cpu_threads") != config.options.cpu_threads
+        ):
+            raise ValueError(
+                f"{role} real encoder execution does not satisfy the declared baseline"
+            )
+
+
+def _encode_with_evidence(
+    encoder: WorkflowEncoder, inputs: Sequence[RenderedInput]
+) -> tuple[VectorBatch, dict[str, object]]:
+    """Keep lifetime model counters and explicit per-workflow row accounting."""
+    before = encoder.execution_report().get("encoded_rows")
+    if type(before) is not int or before < 0:
+        raise ValueError("encoder must report a nonnegative lifetime encoded_rows counter")
+    values = encoder.encode_prepared(inputs)
+    report = {
+        **encoder.execution_report(),
+        "encoded_rows_before": before,
+        "workflow_encoded_rows": len(inputs),
+    }
+    return values, report
+
+
+def _write_npy(path: Path, vectors: VectorBatch, specification: EmbeddingSpec, rows: int) -> None:
+    validate_encoder_output(vectors, specification=specification, expected_rows=rows)
+    with path.open("xb") as handle:
+        np.lib.format.write_array(
+            handle, np.ascontiguousarray(vectors, dtype="<f4"), version=(1, 0), allow_pickle=False
+        )
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def _replay_evidence(
+    result: SelectionResult, *, passage_block_size: int, phrase_batch_size: int
+) -> WorkflowReplay:
+    return WorkflowReplay(
+        selection_id=result.selection_id,
+        members_sha256=result.members_sha256,
+        total_rows=result.coverage.total_rows,
+        selected_passages=len(result.members),
+        source_occurrences=sum(len(member.occurrences) for member in result.members),
+        compared_pairs=result.coverage.compared_pairs,
+        passage_block_size=passage_block_size,
+        phrase_batch_size=phrase_batch_size,
+    )
+
+
+def _equal_selection(first: SelectionResult, second: SelectionResult) -> None:
+    if (
+        first.selection_id != second.selection_id
+        or first.input_sha256 != second.input_sha256
+        or first.members != second.members
+        or first.members_sha256 != second.members_sha256
+    ):
+        raise IntegrityError("saved-vector replay differs from the original exact selection")
+
+
+def _verified_inputs(
+    root: Path, manifest: WorkflowManifest
+) -> tuple[SelectionInput, SelectionResult]:
+    """Reconcile every referenced byte and every cross-stage identity without a model."""
+    store = FilesystemArtifactStore(root)
+    refs = {reference.path: reference for reference in manifest.artifacts}
+    for reference in manifest.artifacts:
+        store.verify(reference)
+    config = manifest.configuration
+    expected_records: tuple[tuple[str, Record], ...] = (
+        ("configuration.json", config),
+        ("source-snapshot.json", config.source_snapshot),
+        ("query-plan.json", config.query_plan),
+        ("input-policy.json", config.input_policy),
+        ("chunking-policy.json", config.chunking_policy),
+        ("parser-spec.json", config.parser_spec),
+        ("query.json", config.query_plan.bind(config.embedding)),
+        ("commands.json", _commands(config)),
+    )
+    for name, expected in expected_records:
+        if store.read_bytes(refs[name], max_bytes=MAX_WORKFLOW_METADATA_BYTES) != _record_bytes(
+            expected
+        ):
+            raise IntegrityError(f"workflow metadata differs from its configuration: {name}")
+    query = _read(store, refs["query.json"], QuerySpec)
+    resolved = _read(store, refs["resolved-query.json"], ResolvedQuery)
+    if resolved != resolve_query(
+        query, corpus_embedding=config.embedding, encoder_embedding=config.embedding
+    ):
+        raise IntegrityError("saved resolved query differs from its explicit plan")
+    prepared = _read(store, refs["rendered-queries.json"], PreparedQueries)
+    if tuple(row.phrase_id for row in prepared.rows) != tuple(
+        phrase.phrase_id for phrase in query.phrases
+    ):
+        raise IntegrityError("prepared query rows differ from the declared phrase order")
+    for row, phrase in zip(prepared.rows, query.phrases, strict=True):
+        item = row.embedding_input
+        if (
+            item.content != phrase.text
+            or item.text != config.input_policy.query_prefix + phrase.text
+            or item.policy_id != config.input_policy.policy_id
+            or item.input_spec_id != config.embedding.input.input_spec_id
+            or item.tokenizer_spec.repository != config.embedding.tokenizer_repository
+            or item.tokenizer_spec.revision != config.embedding.tokenizer_revision
+            or item.token_count > config.input_policy.max_tokens
+        ):
+            raise IntegrityError("saved query rendering differs from its input policy or phrase")
+    model = (
+        _read(store, refs["model-cache.json"], ModelCacheManifest)
+        if "model-cache.json" in refs
+        else None
+    )
+    _model_matches(model, config.embedding)
+    environment = _object(store.read_bytes(refs["environment.json"]))
+    if environment.get("package_version") != manifest.package_version:
+        raise IntegrityError("environment package version differs from workflow receipt")
+    for role, count in (
+        ("query", len(query.phrases)),
+        ("passage", manifest.publication.verification.vector_rows),
+    ):
+        report = _object(store.read_bytes(refs[role + "-execution.json"]))
+        _execution_matches(report, config, role=role, rows=count)
+    source_rows = tuple(JsonlSource(root / "source").iter_records(config.source_snapshot))
+    if len(source_rows) != manifest.publication.verification.source_revisions:
+        raise IntegrityError("workflow source row count differs from its published release")
+    source_store = FilesystemArtifactStore(root / manifest.source_store)
+    verified = ReleaseReader(source_store, max_rows=config.options.maximum_passages).verify(
+        manifest.publication.release
+    )
+    if verified != manifest.publication.verification:
+        raise IntegrityError("source release verification differs from the workflow receipt")
+    release = _read(source_store, manifest.publication.release, StorageRelease)
+    if (
+        release.embedding != config.embedding
+        or release.sources[0].snapshot != config.source_snapshot
+        or manifest.publication.stage_receipt not in release.stage_receipts
+    ):
+        raise IntegrityError("source release configuration differs from the workflow")
+    passage_receipt = _read(source_store, release.source_receipt, PassageBuildReceipt)
+    if (
+        passage_receipt.input_policy != config.input_policy
+        or passage_receipt.chunking_policy != config.chunking_policy
+        or passage_receipt.parser_spec != config.parser_spec
+    ):
+        raise IntegrityError("source passage build policies differ from the workflow")
+    versions = environment.get("package_versions")
+    if not isinstance(versions, dict) or not isinstance(versions.get("pyarrow"), str):
+        raise IntegrityError("workflow environment omits the actual PyArrow writer version")
+    if release.configuration_sha256 != publication_configuration_for_receipt(
+        passage_receipt,
+        config.embedding,
+        partition_rows=config.options.shard_rows,
+        pyarrow_version=versions["pyarrow"],
+    ):
+        raise IntegrityError("source release partition/writer configuration differs from workflow")
+    phrase_ids, vectors = load_query_vectors(
+        store.verified_path(refs["query-vectors.npy"]),
+        store.verified_path(refs["query-vector-ids.json"]),
+        resolved,
+    )
+    data = from_storage_releases(
+        source_store,
+        (manifest.publication.release,),
+        query=resolved,
+        phrase_ids=phrase_ids,
+        phrase_vectors=vectors,
+        max_rows=config.options.maximum_passages,
+    )
+    export_store = FilesystemArtifactStore(root / manifest.selection_store)
+    export_verified = SelectionExportReader(export_store).verify(manifest.selection.artifact)
+    if export_verified != manifest.export_verification:
+        raise IntegrityError("export verification differs from the workflow receipt")
+    original = _read(
+        export_store,
+        manifest.selection.manifest.result,
+        SelectionResult,
+        max_bytes=256 * 1024 * 1024,
+    )
+    if (
+        original.query != resolved
+        or original.bindings != data.bindings
+        or original.input_sha256 != data.input_sha256
+    ):
+        raise IntegrityError("selection input fingerprint differs from the complete stored inputs")
+    if original.coverage.compared_pairs != manifest.replay.compared_pairs:
+        raise IntegrityError("replay comparison accounting differs from the selected input")
+    expected_blocks = tuple(
+        (start, min(start + config.options.passage_block_size, len(data.rows)))
+        for start in range(0, len(data.rows), config.options.passage_block_size)
+    )
+    expected_batches = tuple(
+        (start, min(start + config.options.phrase_batch_size, len(query.phrases)))
+        for start in range(0, len(query.phrases), config.options.phrase_batch_size)
+    )
+    if (
+        tuple((block.row_start, block.row_stop) for block in original.coverage.blocks)
+        != expected_blocks
+    ):
+        raise IntegrityError("original selection passage blocks differ from recorded execution")
+    if any(
+        tuple((batch.phrase_start, batch.phrase_stop) for batch in block.batches)
+        != expected_batches
+        for block in original.coverage.blocks
+    ):
+        raise IntegrityError("original selection phrase batches differ from recorded execution")
+    return data, original
+
+
+def load_workflow_manifest(path: Path) -> WorkflowManifest:
+    """Open only the caller-selected final receipt; missing means incomplete."""
+    path = Path(os.path.abspath(path))
+    if path.name != "workflow.json":
+        raise ValueError("select the final workflow.json completion record")
+    check_no_symlink_components(path)
+    if not path.is_file():
+        raise ValueError("workflow is incomplete: workflow.json completion record is absent")
+    store = FilesystemArtifactStore(path.parent)
+    return _parse(
+        store.read_key(path.name, max_bytes=MAX_WORKFLOW_METADATA_BYTES), WorkflowManifest
+    )
+
+
+def replay_workflow(
+    manifest_path: Path,
+    *,
+    passage_block_size: int = 127,
+    phrase_batch_size: int = 2,
+    part_rows: int = 500,
+    output: Path | None = None,
+) -> WorkflowReplayResult:
+    """Recompute exact membership from verified saved vectors; never load an encoder."""
+    for name, value in (
+        ("passage_block_size", passage_block_size),
+        ("phrase_batch_size", phrase_batch_size),
+        ("part_rows", part_rows),
+    ):
+        if type(value) is not int or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    manifest_path = Path(os.path.abspath(manifest_path))
+    root = manifest_path.parent
+    if output is not None and _overlap(root, output):
+        raise ValueError("replay export output must be separate from the immutable workflow")
+    manifest = load_workflow_manifest(manifest_path)
+    data, original = _verified_inputs(root, manifest)
+    result = blocked_select(
+        data, passage_block_size=passage_block_size, phrase_batch_size=phrase_batch_size
+    )
+    _equal_selection(original, result)
+    publication = (
+        export_selection(result, FilesystemArtifactStore(output), part_rows=part_rows)
+        if output is not None
+        else None
+    )
+    return WorkflowReplayResult(
+        root=root,
+        manifest=manifest,
+        replay=_replay_evidence(
+            result, passage_block_size=passage_block_size, phrase_batch_size=phrase_batch_size
+        ),
+        publication=publication,
+    )
+
+
+def run_workflow(
+    *,
+    source_root: Path,
+    snapshot: SourceSnapshot,
+    query_plan: WorkflowQueryPlan,
+    output: Path,
+    builder: EmbeddingInputBuilder,
+    passage_encoder: WorkflowEncoder,
+    query_encoder: WorkflowEncoder,
+    options: WorkflowOptions | None = None,
+    chunking_policy: ChunkingPolicy | None = None,
+    parser_spec: ParserSpec | None = None,
+    model_manifest: ModelCacheManifest | None = None,
+    scratch_root: Path | None = None,
+) -> WorkflowRun:
+    """Run the complete bounded pilot, publishing workflow.json only after replay.
+
+    Completed identical runs are verified and reused without encoder execution.
+    An incomplete output is retained for inspection; retry with a fresh run name.
+    No partial run or source release is treated as a completed workflow.
+    """
+    source_root = Path(os.path.abspath(source_root))
+    destination = Path(os.path.abspath(output))
+    if _overlap(source_root, destination):
+        raise ValueError("source root and workflow output must be separate directories")
+    check_no_symlink_components(source_root)
+    check_no_symlink_components(destination)
+    specification = EmbeddingSpec.model_validate(passage_encoder.specification)
+    require_embedding_compatibility(
+        query_encoder.specification, specification, label="query/passage encoder"
+    )
+    builder.validate_encoder(specification)
+    config = WorkflowConfiguration(
+        source_snapshot=SourceSnapshot.model_validate(snapshot),
+        query_plan=WorkflowQueryPlan.model_validate(query_plan),
+        embedding=specification,
+        input_policy=builder.policy,
+        chunking_policy=chunking_policy or ChunkingPolicy(),
+        parser_spec=parser_spec or default_parser_spec(),
+        options=options or WorkflowOptions(),
+    )
+    options = config.options
+    _model_matches(model_manifest, specification)
+    query = query_plan.bind(specification)
+    resolved = resolve_query(query, corpus_embedding=specification, encoder_embedding=specification)
+    # Reject an overlong phrase before output creation, parsing or any inference.
+    prepared_queries = PreparedQueries(
+        rows=tuple(
+            PreparedQuery(
+                phrase_id=phrase.phrase_id, embedding_input=builder.render_query(phrase.text)
+            )
+            for phrase in query.phrases
+        )
+    )
+    source_rows = tuple(JsonlSource(source_root).iter_records(snapshot))
+    if not options.minimum_documents <= len(source_rows) <= options.maximum_documents:
+        raise ValueError("source article count is outside the declared workflow document bounds")
+    if destination.exists():
+        existing = load_workflow_manifest(destination / "workflow.json")
+        if existing.configuration != config:
+            raise ValueError(
+                "completed output has a different workflow configuration; use a new name"
+            )
+        replay_workflow(destination / "workflow.json")
+        return WorkflowRun(destination, existing, True)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.mkdir()  # Exclusive attempt ownership; never replace existing user content.
+    root_store = FilesystemArtifactStore(destination)
+    source_store = FilesystemArtifactStore(destination / "store")
+    export_store = FilesystemArtifactStore(destination / "selection")
+    if scratch_root is not None:
+        scratch_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="wikivector-workflow-", dir=scratch_root) as directory:
+        scratch = Path(directory)
+        run_root = scratch / "passages"
+        build_passages(
+            source_root=source_root,
+            snapshot=snapshot,
+            builder=builder,
+            output=run_root,
+            chunking_policy=config.chunking_policy,
+            parser_spec=config.parser_spec,
+        )
+        passage_run = load_passage_run(run_root)
+        if len(passage_run.passages) > options.maximum_passages:
+            raise ValueError("passage count exceeds the explicit workflow row limit")
+        prepared_passages = tuple(
+            builder.validate_prepared(row.embedding_input) for row in passage_run.passages
+        )
+        # One encoder instance per role remains alive through all its internal
+        # length-bucketed batches. Returned row order is the caller's source order.
+        query_vectors, query_report = _encode_with_evidence(
+            query_encoder, tuple(row.embedding_input for row in prepared_queries.rows)
+        )
+        passage_vectors, passage_report = _encode_with_evidence(passage_encoder, prepared_passages)
+        # A backend must not change its advertised compatibility after execution.
+        require_embedding_compatibility(passage_encoder.specification, specification)
+        require_embedding_compatibility(query_encoder.specification, specification)
+        vectors_path = scratch / "passage-vectors.npy"
+        queries_path = scratch / "query-vectors.npy"
+        _write_npy(vectors_path, passage_vectors, specification, len(prepared_passages))
+        _write_npy(queries_path, query_vectors, specification, len(prepared_queries.rows))
+        ids = VectorRowIds(
+            passage_ids=tuple(row.passage.passage_id for row in passage_run.passages)
+        )
+        ids_path = scratch / "passage-vector-ids.json"
+        ids_path.write_bytes(_record_bytes(ids))
+        _execution_matches(passage_report, config, role="passage", rows=len(prepared_passages))
+        _execution_matches(query_report, config, role="query", rows=len(prepared_queries.rows))
+        publication = publish_passage_run(
+            source_store,
+            run_root=run_root,
+            vectors_path=vectors_path,
+            vector_ids_path=ids_path,
+            embedding=specification,
+            namespace=options.namespace,
+            partition_rows=options.shard_rows,
+            scratch_root=scratch,
+        )
+        artifacts = [
+            _save(root_store, name, record)
+            for name, record in (
+                ("configuration.json", config),
+                ("source-snapshot.json", snapshot),
+                ("query-plan.json", query_plan),
+                ("input-policy.json", config.input_policy),
+                ("chunking-policy.json", config.chunking_policy),
+                ("parser-spec.json", config.parser_spec),
+                ("query.json", query),
+                ("resolved-query.json", resolved),
+                ("rendered-queries.json", prepared_queries),
+                (
+                    "query-vector-ids.json",
+                    QueryVectorIds(
+                        embedding=specification,
+                        phrase_ids=tuple(phrase.phrase_id for phrase in query.phrases),
+                    ),
+                ),
+                ("commands.json", _commands(config)),
+            )
+        ]
+        artifacts.extend(
+            (
+                publish_file(
+                    root_store,
+                    run_root / "source" / snapshot.dump.path,
+                    path="source/" + snapshot.dump.path,
+                    media_type="application/x-ndjson",
+                ),
+                publish_file(
+                    root_store,
+                    queries_path,
+                    path="query-vectors.npy",
+                    media_type="application/x-npy",
+                ),
+                _save_object(root_store, "passage-execution.json", passage_report),
+                _save_object(root_store, "query-execution.json", query_report),
+                _save_object(root_store, "environment.json", _environment()),
+            )
+        )
+        if model_manifest is not None:
+            artifacts.append(_save(root_store, "model-cache.json", model_manifest))
+    # Select only the published release and stored query vectors. This proves the
+    # persisted row mapping, not merely the encoder's transient arrays.
+    phrase_ids, saved_queries = load_query_vectors(
+        destination / "query-vectors.npy", destination / "query-vector-ids.json", resolved
+    )
+    data = from_storage_releases(
+        source_store,
+        (publication.release,),
+        query=resolved,
+        phrase_ids=phrase_ids,
+        phrase_vectors=saved_queries,
+        max_rows=options.maximum_passages,
+    )
+    selected = blocked_select(
+        data,
+        passage_block_size=options.passage_block_size,
+        phrase_batch_size=options.phrase_batch_size,
+    )
+    selection = export_selection(selected, export_store, part_rows=options.part_rows)
+    verification = SelectionExportReader(export_store).verify(selection.artifact)
+    # A distinct partitioning must reproduce every member and all phrase evidence.
+    replay_block = 127 if options.passage_block_size != 127 else 113
+    replay_batch = 2 if options.phrase_batch_size != 2 else 1
+    replayed = blocked_select(data, passage_block_size=replay_block, phrase_batch_size=replay_batch)
+    _equal_selection(selected, replayed)
+    manifest = WorkflowManifest.create(
+        package_version=__version__,
+        configuration=config,
+        configuration_sha256=config.configuration_sha256,
+        artifacts=tuple(sorted(artifacts, key=lambda item: item.path)),
+        publication=publication,
+        selection=selection,
+        export_verification=verification,
+        replay=_replay_evidence(
+            replayed, passage_block_size=replay_block, phrase_batch_size=replay_batch
+        ),
+    )
+    checked_inputs, original = _verified_inputs(destination, manifest)
+    if checked_inputs.input_sha256 != data.input_sha256:
+        raise IntegrityError("stored workflow inputs changed before completion")
+    _equal_selection(selected, original)
+    _save(root_store, "workflow.json", manifest)  # Final guarded publication, after every check.
+    return WorkflowRun(destination, manifest, False)

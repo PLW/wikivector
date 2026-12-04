@@ -1,3 +1,3 @@
-"""Wikipedia passage infrastructure. Phase 0 deliberately has no model side effects."""
+"""Versioned Wikipedia passage workflows; importing the package never loads a model."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"

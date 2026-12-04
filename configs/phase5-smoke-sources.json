@@ -1,0 +1,705 @@
+{
+  "schema_version": 1,
+  "record_type": "smoke_source_manifest",
+  "name": "phase5-smoke-v1",
+  "purpose": "Reproducible 24-article encoder/workflow smoke corpus with primary AI topics, supporting topics, and unrelated controls. No semantic recall or threshold-calibration claim.",
+  "coverage": "complete-main-slot-wikitext",
+  "articles": [
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:7250e21a47bea941017b429efd72336efe3bd6c2a19db38bb83532d693d1aa59",
+        "revision_id": "revision:v1:bb65d01a0ec1bfcb30d322794ec18c96e41310ec2a4cf0d2e18ef9c6f8f9168e",
+        "wiki": "enwiki",
+        "page_id": 73291755,
+        "source_revision_id": 1388830828,
+        "content_sha256": "bd9bcdcfc7ceec347b6ea4d30bc09250ce89c477793cc7de3b250f59e51e7b40",
+        "timestamp": "2026-11-30T09:22:12Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388830828",
+        "title": "Generative AI",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 150589,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Generative AI",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Generative+AI&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:daa66284771166bcfffc594ff60ae104617751905bdcb6bbe07c1ab180c34085",
+        "revision_id": "revision:v1:6a2f3a3f2b47d4c38754a622f47dd8807f00da9b55fad4862921d38280718045",
+        "wiki": "enwiki",
+        "page_id": 61603971,
+        "source_revision_id": 1389250401,
+        "content_sha256": "321c8aafde364580767708ffb77e144089246cec1a31853c04636c1f33414c2a",
+        "timestamp": "2026-12-02T17:10:44Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1389250401",
+        "title": "Transformer (deep learning)",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 102786,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Transformer (deep learning)",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Transformer+%28deep+learning%29&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:2cef5859eb65c077cfb673472cee6bbd1b5265a11c9cb156656d517177b7bff0",
+        "revision_id": "revision:v1:6618ce216af594331a11db50e62cf72cb78bddb1f03cd371c8a2a746f6a24d1a",
+        "wiki": "enwiki",
+        "page_id": 73248112,
+        "source_revision_id": 1388790660,
+        "content_sha256": "b1f2f494412e6df7004091bb98a0edfe89ea7d93cc057fd022d4fdc7efe744b8",
+        "timestamp": "2026-11-30T03:09:16Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388790660",
+        "title": "Large language model",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 148117,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Large language model",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Large+language+model&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:f15a4d9eabc3a5b2b115011c5b12f55e2bd6d8861d151c19d06b2073a641dafd",
+        "revision_id": "revision:v1:a5ce117fbe690b53b2ab174eba5ba87ad7fd3624c7adc99bad88c4dbe937dda9",
+        "wiki": "enwiki",
+        "page_id": 66001552,
+        "source_revision_id": 1387528036,
+        "content_sha256": "ef7911d7deaee42b63ee08d6d9d34b1e3f1df8960cd950e58d34b211742400d7",
+        "timestamp": "2026-11-24T10:45:14Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1387528036",
+        "title": "Attention (machine learning)",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 40871,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Attention (machine learning)",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Attention+%28machine+learning%29&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:61769a1d873926b01a554ab876c2f5fb1fee39e0229a1fe3c90493e7186aa09b",
+        "revision_id": "revision:v1:20fedddc8b02b0f7365caaceeb48a83ff170dd6579b7dfe19d7e24d3fbfe7be0",
+        "wiki": "enwiki",
+        "page_id": 21523,
+        "source_revision_id": 1388980599,
+        "content_sha256": "194c511371e73306434babe4272ff4c211f95177e72f5db61a25df0d6f9ac5de",
+        "timestamp": "2026-12-01T05:17:16Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388980599",
+        "title": "Neural network (machine learning)",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 168689,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Neural network (machine learning)",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Neural+network+%28machine+learning%29&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:967e161f312f6623c8ad516197f703b6794d713d8616cedcd83d56385afd343a",
+        "revision_id": "revision:v1:5abe1b6afcfc75997d4e27103d140839ec87ed40500f55b85355e9b8141c6ca7",
+        "wiki": "enwiki",
+        "page_id": 32472154,
+        "source_revision_id": 1388989575,
+        "content_sha256": "93d15e1700ddbb6ea4ecf8898b9571f15ee610564b2b5d902803fcd16e19f4c7",
+        "timestamp": "2026-12-01T06:29:09Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388989575",
+        "title": "Deep learning",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 178068,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Deep learning",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Deep+learning&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:7201378d3d2ea2dd0865d6b7caee61677ed9bd5f04c829e6f1f829235ca74019",
+        "revision_id": "revision:v1:e2e377123cfab98d184897dcb205d4291b4c838336facd011d71c0f3d5e2f8c0",
+        "wiki": "enwiki",
+        "page_id": 21652,
+        "source_revision_id": 1389021188,
+        "content_sha256": "27b47ac46a50549e51032327900c64167f1daa4092a2099253fecdf279f8495a",
+        "timestamp": "2026-12-01T10:06:04Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1389021188",
+        "title": "Natural language processing",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 58289,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Natural language processing",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Natural+language+processing&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:9e4924ba49cba970c22fbc7c83ad99cac4a8b450017bc57778d0ce68d3f231cd",
+        "revision_id": "revision:v1:bfe400dc5651c9f980315eaa5fd5ff25aa0fe958d0fb53f5147978e9b16f8b59",
+        "wiki": "enwiki",
+        "page_id": 43561218,
+        "source_revision_id": 1386022463,
+        "content_sha256": "00bbd176b693d39d0368de436b62af7d33f340fe5bfb38dc13e4365daa796676",
+        "timestamp": "2026-11-16T12:32:12Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386022463",
+        "title": "Word embedding",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 30767,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Word embedding",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Word+embedding&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:a9471d3f1b4fcc2baa256326c9cc905b04a10c9cb200efee78c8bcb793e454e5",
+        "revision_id": "revision:v1:171641852fd663f9f21275615e731764a9e9034a927dfca07514507b3accc1cf",
+        "wiki": "enwiki",
+        "page_id": 58348103,
+        "source_revision_id": 1380979860,
+        "content_sha256": "ccf1bc4b080f57dc05e9c4f5ac7cb987e0eb722f0bd5b1ec87363b08fb45c2cf",
+        "timestamp": "2026-10-19T06:01:41Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1380979860",
+        "title": "Sentence embedding",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 11377,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Sentence embedding",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Sentence+embedding&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:8a151499f4ab28b5b3a3c9e7638cb697fee713060da63e459ce67a261720d4c5",
+        "revision_id": "revision:v1:7e3d4844c9a5afc951ad56dfc994d48f7fe242984f540ebaedbf3c0a755e6f09",
+        "wiki": "enwiki",
+        "page_id": 81251,
+        "source_revision_id": 1380827863,
+        "content_sha256": "21ab41219d1460388bda858474a0b026c8942cef32922e399f0f00ffbcd03ae7",
+        "timestamp": "2026-10-18T04:53:42Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1380827863",
+        "title": "Lexical analysis",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 27213,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Lexical analysis",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Lexical+analysis&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:ec9323e8cefb7ab74978fec76b76081648fe3a659f45bed3df4cb5b92d813e5b",
+        "revision_id": "revision:v1:aa1bceaa2da23134ff678304e88e9b2ac03b44c961b780fcb3876e1284508e4a",
+        "wiki": "enwiki",
+        "page_id": 5825526,
+        "source_revision_id": 1346605957,
+        "content_sha256": "4e40ea866951a3aade2d2b85702f8cbadf0b89ac40779b69b3ed001608c2bc0e",
+        "timestamp": "2026-04-01T20:21:51Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1346605957",
+        "title": "Byte-pair encoding",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 9734,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Byte-pair encoding",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Byte-pair+encoding&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:c7078f9da0cdd2238f15ac584f2d65e7732128e3e501b1ede9a9e66a53f5aa75",
+        "revision_id": "revision:v1:cc4e18e514478ef6cacfb3e184bfc19a6b8097d9f62b1ce6d0ab9917e9b550ad",
+        "wiki": "enwiki",
+        "page_id": 67902375,
+        "source_revision_id": 1380353226,
+        "content_sha256": "c60b4dece6cb9abd4376d9f18c33618cd84fc50800ed959252af2cf443eae6b3",
+        "timestamp": "2026-10-15T05:44:13Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1380353226",
+        "title": "Self-supervised learning",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 25503,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Self-supervised learning",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Self-supervised+learning&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:4b09e45a18cf86826d66b3d5212c3db85192272b05786f25fbb43147c1e370d9",
+        "revision_id": "revision:v1:1549ff233280c0641abba042501903f3e312cf90c849318868398c17253a5562",
+        "wiki": "enwiki",
+        "page_id": 62026514,
+        "source_revision_id": 1388591619,
+        "content_sha256": "42f3b35381a67a265bc3dc0950e18c8058bc361748704b5928ace724f159f29d",
+        "timestamp": "2026-11-28T23:17:54Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388591619",
+        "title": "BERT (language model)",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 36425,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to BERT (language model)",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=BERT+%28language+model%29&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:3094520d5b3ba3f93ea291ae44f2dc3c205618b1ee786f4cdb477b3f153e35c2",
+        "revision_id": "revision:v1:3cb109f47f98a2fcb3a63b40aa6ee382d6281092d7498b64b42f44161f0793bc",
+        "wiki": "enwiki",
+        "page_id": 1434444,
+        "source_revision_id": 1385519587,
+        "content_sha256": "494d10f8f6981429e466646596620bff2047d3e3ed6dbd2cca113b8db182a01c",
+        "timestamp": "2026-11-13T18:38:15Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1385519587",
+        "title": "Autoregressive model",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 40157,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Autoregressive model",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Autoregressive+model&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:b92995068c3f22438fa6921f3bc865a83ca5ed7de0b769c6248614ce9500158f",
+        "revision_id": "revision:v1:8228a15dbbcb34e73354393fecd7e9c0d942261520789fabd9ab832b4ee67240",
+        "wiki": "enwiki",
+        "page_id": 75229858,
+        "source_revision_id": 1388271822,
+        "content_sha256": "bd10259ff4bb51833bc450a347b1218628b2b4cd173920d687198da537c5b984",
+        "timestamp": "2026-11-27T10:37:38Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388271822",
+        "title": "Retrieval-augmented generation",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 24523,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Retrieval-augmented generation",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Retrieval-augmented+generation&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:6ccd4887c48fbfe4edbabc98f3e0c20f7dd7a2ff9f97fa163fc5563c3d791ad7",
+        "revision_id": "revision:v1:39d9fc9455681bc8525c7b0bdeb54d6662363b6883098c271416d9d6fe910d9a",
+        "wiki": "enwiki",
+        "page_id": 50073184,
+        "source_revision_id": 1388821650,
+        "content_sha256": "2ccb85670b28408454a9f0c9c39a9696c80e2627c626e0fd047a28710c232511",
+        "timestamp": "2026-11-30T07:32:57Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388821650",
+        "title": "Generative adversarial network",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 100328,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Generative adversarial network",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Generative+adversarial+network&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:7aa6ba45a8ed837ca996cb20b89335f27895bd2d0fe08c9aeb34201d0c263f6e",
+        "revision_id": "revision:v1:887594baf917b88508534aff575656d4bf10be8fb6c8426903d12db0aadcc85d",
+        "wiki": "enwiki",
+        "page_id": 71912239,
+        "source_revision_id": 1386894071,
+        "content_sha256": "95ab2bfc926755bd3bce87cd8a2bffeb975dde98a971df65ce8195f7e57d8939",
+        "timestamp": "2026-11-21T07:01:15Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386894071",
+        "title": "Diffusion model",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 86952,
+      "topic_role": "primary",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Diffusion model",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Diffusion+model&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:d8a370a62104eed78414086b3468f1ce9b886ae526e5c0715d33e3172c141dfd",
+        "revision_id": "revision:v1:fd58ba3f6f13c1c301a6ca352819d6a845a3ac8002e6a28846c2f18645f3df5e",
+        "wiki": "enwiki",
+        "page_id": 1360091,
+        "source_revision_id": 1386722640,
+        "content_sha256": "1a029765b41feb2108e0a83bbdd64ca187f57f16b2178701a7764af2834c06f1",
+        "timestamp": "2026-11-20T04:53:58Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386722640",
+        "title": "Backpropagation",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 56170,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Backpropagation",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Backpropagation&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:ac4f6ab1e545cf038e6180a2ac21c91214e023b40985516e9aa8987c39ed69bf",
+        "revision_id": "revision:v1:5f6996fd3522eb356bc56ac93cf84b27051abb4300b4121b20be72ede6e492f7",
+        "wiki": "enwiki",
+        "page_id": 201489,
+        "source_revision_id": 1388836834,
+        "content_sha256": "3acdd6219a86b5badffa49be0f82811d8597b39424a344ce2aa9395390282b3d",
+        "timestamp": "2026-11-30T10:33:34Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1388836834",
+        "title": "Gradient descent",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 40744,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Gradient descent",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Gradient+descent&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:adaa4419dfb999daf0c76e4ecc7fab1112ce92d8184a2bbf8a18b2f6584c8e8e",
+        "revision_id": "revision:v1:270e6e721ccb6e293115da6b5776dcdb033d1e3bea7e7d41928de331d2dd19e1",
+        "wiki": "enwiki",
+        "page_id": 18422,
+        "source_revision_id": 1381075036,
+        "content_sha256": "8f210e0fb9b925e07ec27eac88ec0aa7ea72f45aa03e9ca8ab3f5dd2f4f5f536",
+        "timestamp": "2026-10-19T21:20:13Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1381075036",
+        "title": "Linear algebra",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 69740,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Linear algebra",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Linear+algebra&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:7867728202afe9c99f2888085f37ab436713d0bbe35a3b5ac5d19a2470e9bcf6",
+        "revision_id": "revision:v1:fddb280a4a4ae090cb361f84ef1ca57d4209a04b9d99fcd9bd5449af48bddcab",
+        "wiki": "enwiki",
+        "page_id": 32370,
+        "source_revision_id": 1386235292,
+        "content_sha256": "f93504d13cabb781de1094a9a5e7da56df99dce7682763edc1f774df6eca9512",
+        "timestamp": "2026-11-17T11:32:37Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1386235292",
+        "title": "Vector space",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 90255,
+      "topic_role": "supporting",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Vector space",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Vector+space&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:926250374974fa09213b8ca7b3c5433c13192668a938736dcc54f6044e569302",
+        "revision_id": "revision:v1:8332b4d7167cb9b3ab36fe6b477717e2a3840e78a3dd9c278933234bc179a726",
+        "wiki": "enwiki",
+        "page_id": 13475,
+        "source_revision_id": 1387817309,
+        "content_sha256": "40c67fa30cf914537a732e5ebe74626344ff54d625acb344ec6c42aa3a499bc9",
+        "timestamp": "2026-11-25T16:13:15Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1387817309",
+        "title": "Harbor",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 4894,
+      "topic_role": "unrelated-control",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Harbor",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Harbor&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:c2eb60f3452c212e8e9746eb2d9677614d08eab8a40206858825d471368e6d60",
+        "revision_id": "revision:v1:aa45f9f9815100217d6c55634f43c25047c7581fc94d1d04635418ea13d89efb",
+        "wiki": "enwiki",
+        "page_id": 189345,
+        "source_revision_id": 1387996343,
+        "content_sha256": "d2e2cdd01d83735104c1681f3059a23d92dff98fe2ad6487b9d89b7cc0d43bf6",
+        "timestamp": "2026-11-26T07:43:53Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1387996343",
+        "title": "Sourdough",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 73708,
+      "topic_role": "unrelated-control",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Sourdough",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Sourdough&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    },
+    {
+      "schema_version": 1,
+      "revision": {
+        "schema_version": 1,
+        "record_type": "source_revision",
+        "document_id": "document:v1:cf4c2a6006a0be1d4eb68816c26b8798c80e72414a76211fcae4964632ac2941",
+        "revision_id": "revision:v1:73a915c67381541e5f1bcfb3bff3f045abc35bdd26addb64c9a71c874337eeb0",
+        "wiki": "enwiki",
+        "page_id": 24544,
+        "source_revision_id": 1389142709,
+        "content_sha256": "0934cc0b8d27ec6498668b9f2880240ea8fbd61357e8f18c96c7f0c15aa3a058",
+        "timestamp": "2026-12-02T01:08:02Z",
+        "source_url": "https://en.wikipedia.org/w/index.php?oldid=1389142709",
+        "title": "Photosynthesis",
+        "language": "en",
+        "namespace": 0,
+        "is_redirect": false
+      },
+      "wikitext_size_bytes": 111271,
+      "topic_role": "unrelated-control",
+      "attribution": {
+        "schema_version": 1,
+        "attribution": "Wikipedia contributors to Photosynthesis",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "history_url": "https://en.wikipedia.org/w/index.php?title=Photosynthesis&action=history",
+        "modifications": "None: complete API main-slot wikitext encoded as UTF-8, with no appended newline."
+      }
+    }
+  ]
+}

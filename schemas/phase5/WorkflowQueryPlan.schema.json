@@ -1,0 +1,250 @@
+{
+  "$defs": {
+    "EqFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "eq",
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/FilterValue"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "value"
+      ],
+      "title": "EqFilter",
+      "type": "object"
+    },
+    "FilterClause": {
+      "discriminator": {
+        "mapping": {
+          "eq": "#/$defs/EqFilter",
+          "in": "#/$defs/InFilter"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EqFilter"
+        },
+        {
+          "$ref": "#/$defs/InFilter"
+        }
+      ]
+    },
+    "FilterSpec": {
+      "additionalProperties": false,
+      "description": "All clauses must match. An empty tuple is the explicit match-all filter.",
+      "properties": {
+        "all": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FilterClause"
+          },
+          "title": "All",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "FilterSpec",
+      "type": "object"
+    },
+    "FilterValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "InFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "in",
+          "title": "Op",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "values"
+      ],
+      "title": "InFilter",
+      "type": "object"
+    },
+    "MetadataField": {
+      "enum": [
+        "document_id",
+        "revision_id",
+        "passage_id",
+        "language",
+        "namespace",
+        "title",
+        "section_path",
+        "categories",
+        "is_redirect"
+      ],
+      "type": "string"
+    },
+    "QueryPhrase": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": {
+          "minLength": 1,
+          "title": "Phrase Id",
+          "type": "string"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "ge": -1.0,
+              "le": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        }
+      },
+      "required": [
+        "phrase_id",
+        "text"
+      ],
+      "title": "QueryPhrase",
+      "type": "object"
+    },
+    "ThresholdPolicyRef": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "minLength": 1,
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "version"
+      ],
+      "title": "ThresholdPolicyRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Phrase/filter intent, bound to the actual encoder specification at run time.\n\nThis first application accepts explicit thresholds. Versioned policy\nresolution remains available through the lower-level query API; a workflow\nplan cannot silently consult a mutable threshold registry.",
+  "properties": {
+    "filters": {
+      "$ref": "#/$defs/FilterSpec",
+      "default": {
+        "all": [],
+        "schema_version": 1
+      }
+    },
+    "phrases": {
+      "items": {
+        "$ref": "#/$defs/QueryPhrase"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Phrases",
+      "type": "array"
+    },
+    "query_id": {
+      "default": "phase5-smoke",
+      "minLength": 1,
+      "title": "Query Id",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "workflow_query_plan",
+      "default": "workflow_query_plan",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "phrases"
+  ],
+  "title": "WorkflowQueryPlan",
+  "type": "object"
+}

@@ -1,4 +1,4 @@
-# WikiVector — Phases 0 through 4
+# WikiVector — Phases 0 through 5
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -10,8 +10,60 @@ offline passage-build command. Phase 3 adds immutable POSIX publication, aligned
 Parquet/NPY shards, stage receipts, verified releases and a bounded SSD cache.
 Phase 4 adds an independent selection oracle, exhaustive blocked CPU selection,
 explicit numerical boundaries, complete source occurrences, and verified
-JSONL/Parquet exports. The production encoder, full-dump streaming, GPU selection,
-vector serving index and API belong to later phases.
+JSONL/Parquet exports. Phase 5 adds the pinned E5 encoder, CPU queries, CUDA passage
+execution, a complete source-to-selection CLI, and exact replay from saved
+vectors. Full-dump streaming, GPU selection, a serving index and API belong to
+later phases.
+
+## Phase 5 update: version 0.6.0
+
+Use branch `phase/05-real-encoder`, built on the tested Phase 4 commit. The
+[Phase 5 guide](docs/PHASE5.md) covers deployment, cache reuse, output locations,
+and regeneration/replay. [The encoder contract](docs/ENCODER.md) defines the
+pinned model, complete inputs, pooling, numerical settings and test tolerances.
+
+Run **on the A10 host, from the checkout**:
+
+```bash
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 gpu-doctor
+make WV_TARGET=a10 model-runtime-check
+make WV_TARGET=a10 model-fetch
+make WV_TARGET=a10 model-check
+make WV_TARGET=a10 model-gpu-check
+make WV_TARGET=a10 smoke-fetch
+make WV_TARGET=a10 smoke-cli SMOKE_RUN_NAME=phase5-review1
+make WV_TARGET=a10 image-info
+```
+
+`model-fetch` and `smoke-fetch` are the explicit network operations. Tests,
+inference, selection and replay run offline without PostgreSQL, Qdrant or an HTTP
+server. The named model-cache volume exposes the existing host Hugging Face
+directory, preserving previously fetched assets. The shared dependency lock is
+unchanged.
+
+`model-runtime-check` imports the actual Torch/Transformers model classes and
+checks the writable Torch runtime cache without loading weights. It also runs
+inside `make check`, so the shared image's numeric-user runtime is exercised
+before cached-model tests. See the [numeric UID recovery steps](docs/PHASE5.md#runtime-cache-and-numeric-user-ids)
+if an older image reports `getpwuid(): uid not found`.
+
+The smoke corpus contains **24 complete, revision-pinned Wikipedia articles**
+and three unrelated controls within that total. Five explicit query phrases
+exercise the entire workflow. `smoke-cli` uses the A10 for passage encoding,
+the CPU for query encoding and authoritative selection, then replays stored
+vectors under different selection/export batching. The final `workflow.json`
+binds the source release, saved query vectors, verified JSONL/Parquet exports,
+actual execution reports, checksums, and regeneration commands.
+
+The wrapper prints the actual **host** paths. Container output is
+`/data/artifacts/phase5/phase5-review1/`; host output is
+`<WV_ARTIFACT_HOST_PATH>/phase5/phase5-review1/`. Replay an existing result without
+loading a model using `make WV_TARGET=a10 smoke-replay SMOKE_RUN_NAME=phase5-review1`.
+See [Phase 5 validation](docs/PHASE5_VALIDATION.md) for observed results and the
+separate A10 CUDA acceptance gate. The smoke thresholds demonstrate workflow
+operation; semantic recall and threshold calibration remain separate evaluation.
 
 ## Phase 4 update: version 0.5.0
 

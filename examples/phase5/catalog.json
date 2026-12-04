@@ -1,0 +1,135 @@
+{
+  "controlled_passages": 3,
+  "controlled_selected": 2,
+  "files": [
+    {
+      "path": "configs/phase5-smoke-query.json",
+      "sha256": "ce36beba52621b67ec967b22e9bbb55d45e4699c98d8c2d22dc916e38375223c",
+      "size_bytes": 1406
+    },
+    {
+      "path": "configs/phase5-smoke-sources.json",
+      "sha256": "78bc1f514ae95c07867dfc5c0d6f341c4513234575948e61b194318cc176e90a",
+      "size_bytes": 31627
+    },
+    {
+      "path": "examples/phase5/controlled-configuration.json",
+      "sha256": "2b0888a67f0415603f0f16ca970678ce87e8c2af489dfed01f1038c84e972746",
+      "size_bytes": 3430
+    },
+    {
+      "path": "examples/phase5/controlled-replay.json",
+      "sha256": "8206ff1842bd874d5eb7ce5294cb9b8d1ac07cd6367c46984157810681e8faa0",
+      "size_bytes": 505
+    },
+    {
+      "path": "examples/phase5/controlled-selection.json",
+      "sha256": "ce6955ac619af820c0569cbecb564e511adeb05bc6cdee2507f82a406eebaa1a",
+      "size_bytes": 9638
+    },
+    {
+      "path": "examples/phase5/e5-embedding-spec.json",
+      "sha256": "8c3cf624dd11a15296981cf5afd24ddba0302c0738a958af700a6f9d28647850",
+      "size_bytes": 933
+    },
+    {
+      "path": "examples/phase5/model-cache.json",
+      "sha256": "344af7920e8e54999518dfd86723b358809cd6e11836ff7fb96d8796f4245d8e",
+      "size_bytes": 1243
+    },
+    {
+      "path": "examples/phase5/query.json",
+      "sha256": "b952ef248b84c7112365bae9b244146c064a3d04555f8edbb887bbeadaa280e2",
+      "size_bytes": 2453
+    },
+    {
+      "path": "examples/phase5/smoke-fetch-receipt.json",
+      "sha256": "2c7609b4d637870b80658692d7a1edc8fe572338b8b59a4838fc8e873fee31e0",
+      "size_bytes": 1356
+    },
+    {
+      "path": "examples/phase5/source-snapshot.json",
+      "sha256": "7b546806268682fbc702ce20ee25cf22800f23c8c2148dda3449a9417f5548f4",
+      "size_bytes": 428
+    },
+    {
+      "path": "schemas/phase5/ModelCacheManifest.schema.json",
+      "sha256": "68b689e0fa13234e82788977e412a152c133a63517f5c86cae7131632763db93",
+      "size_bytes": 1405
+    },
+    {
+      "path": "schemas/phase5/PreparedQueries.schema.json",
+      "sha256": "5e25dd4b25c45535b5cf1c3d65cf6a3825601cbe49ec8b9ce1e7e9d2ef89b355",
+      "size_bytes": 4408
+    },
+    {
+      "path": "schemas/phase5/PreparedQuery.schema.json",
+      "sha256": "d0a6fcc650b239377e2eefad2ea6febda961da4aa6994e71e62f03eb011e42e6",
+      "size_bytes": 3871
+    },
+    {
+      "path": "schemas/phase5/SmokeFetchReceipt.schema.json",
+      "sha256": "79fa03399e1d983411a9d347de13da008b77acff46279f70a4ce8b38cbcd7c37",
+      "size_bytes": 3201
+    },
+    {
+      "path": "schemas/phase5/SmokeSourceManifest.schema.json",
+      "sha256": "d69fb61ba4697279cd539847daaac4c2419dafb44d2eecd50f25065d7c8a12fe",
+      "size_bytes": 5536
+    },
+    {
+      "path": "schemas/phase5/SmokeSourcePin.schema.json",
+      "sha256": "f847aaefdd83b8c0590834ba3a9d15208cb66ca5abdb30e391684872a0a91ca9",
+      "size_bytes": 4356
+    },
+    {
+      "path": "schemas/phase5/WorkflowCommands.schema.json",
+      "sha256": "d93bce6f37f2488cd5a6c7007bfdd8a7ccf73838173b198fbb8cd95786280c1d",
+      "size_bytes": 1118
+    },
+    {
+      "path": "schemas/phase5/WorkflowConfiguration.schema.json",
+      "sha256": "f5da9650d375fc0ff695afe15dee97e7c09fda128caadfc77867bc5acb08073a",
+      "size_bytes": 21301
+    },
+    {
+      "path": "schemas/phase5/WorkflowManifest.schema.json",
+      "sha256": "26d48d75bdca3fecfa1da1fc0405a3cdafeba2636daa94f11236cb6d00d60671",
+      "size_bytes": 34963
+    },
+    {
+      "path": "schemas/phase5/WorkflowOptions.schema.json",
+      "sha256": "8b7ec402c2cea31987b10a5ea8f879f831d40f55e6e5e50f8ceb060bfc524369",
+      "size_bytes": 2382
+    },
+    {
+      "path": "schemas/phase5/WorkflowQueryPlan.schema.json",
+      "sha256": "36ed06a9315b88d652fba0038cf5f93b69385a29697f3c803d521bbb617bf061",
+      "size_bytes": 5475
+    },
+    {
+      "path": "schemas/phase5/WorkflowReplay.schema.json",
+      "sha256": "d38d6a320fbdcffa3f94f01387b7095113df600dfd9ee3617a9abe7b16cbf4ac",
+      "size_bytes": 1926
+    }
+  ],
+  "model_execution": false,
+  "replay_batchings": [
+    [
+      1,
+      1
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      127,
+      32
+    ]
+  ],
+  "schema_version": 1,
+  "schemas": 12,
+  "smoke_articles": 24,
+  "smoke_phrases": 5
+}

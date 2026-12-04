@@ -1,0 +1,14 @@
+{
+  "compared_pairs": 6,
+  "completion": "verified",
+  "members_sha256": "9552b124fbf59fc90a4d39a2c079ed4caaaaf5355e02200be27c17206a485f48",
+  "mode": "saved-vectors; no encoder execution",
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "passage_block_size": 127,
+  "phrase_batch_size": 2,
+  "schema_version": 1,
+  "selected_passages": 2,
+  "selection_id": "selection-result:v1:ad900e400efa443c26da72d3ac81a9fbc1f4fc9b906037a6abfb1f8b3857ba07",
+  "source_occurrences": 2,
+  "total_rows": 3
+}

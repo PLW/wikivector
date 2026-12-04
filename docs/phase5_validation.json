@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scope": "Installed-wheel Linux CPU validation; actual Lambda A10 has not been accessed",
+  "package_version": "0.6.0",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "package_versions": {
+    "torch": "2.11.0+cu128",
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "huggingface-hub": "0.36.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.4",
+    "pytest": "9.2.0",
+    "hypothesis": "6.170.24",
+    "ruff": "0.17.6",
+    "mypy": "1.20.2",
+    "uv": "0.13.9"
+  },
+  "dependency_lock_sha256": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300",
+  "dependency_lock_changed": false,
+  "offline_additional_tests_since_phase4": 212,
+  "checks": {
+    "offline_unit": {
+      "tests": 1307,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "seconds": 65.16,
+      "junit_sha256": "5fdac7b76cb9b0ddac53882847fa70720e61dab2c52f7169b7baa67f44b62e95"
+    },
+    "actual_model_cpu": {
+      "tests": 11,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "seconds": 7.407,
+      "junit_sha256": "57a018a964f891d14f180ccc7236a056a26fb80c8f5c178f9ae3c2dc2d0c425e"
+    },
+    "ruff": {
+      "status": "pass",
+      "formatted_python_files": 109
+    },
+    "mypy": {
+      "status": "pass",
+      "checked_files": 44
+    },
+    "bash_syntax": {
+      "status": "pass",
+      "shell_scripts": 22
+    },
+    "deployment_wrappers_noexec": {
+      "status": "pass",
+      "tests": 8,
+      "seconds": 2.48,
+      "filesystem": "tmpfs",
+      "mount_options": "rw,nosuid,nodev,noexec,relatime,size=65536k,uid=1000,gid=1000",
+      "private_mount_namespace": true,
+      "sockets_disabled": true
+    },
+    "original_fixtures": {
+      "verified": 8,
+      "downloads": 0
+    },
+    "phase_examples": {
+      "phase1_schemas": 21,
+      "phase2_schemas": 29,
+      "phase3_schemas": 17,
+      "phase4_schemas": 26,
+      "phase5_schemas": 12,
+      "all_pass": true
+    },
+    "actual_model_cuda": {
+      "executed": false,
+      "tests_deselected": 2,
+      "reason": "No NVIDIA device in the local execution environment; run the A10 gate."
+    }
+  },
+  "real_cpu_smoke": {
+    "documents": 24,
+    "passages": 1001,
+    "phrase_count": 5,
+    "eligible_pairs": 5005,
+    "selected_passages": 54,
+    "selected_documents": 11,
+    "qualifying_matches": 55,
+    "matches_by_phrase": {
+      "foundations": 6,
+      "generative-ai": 11,
+      "language-models": 4,
+      "retrieval": 6,
+      "transformers": 28
+    },
+    "selected_by_document": {
+      "Attention (machine learning)": 4,
+      "BERT (language model)": 1,
+      "Backpropagation": 2,
+      "Generative AI": 11,
+      "Generative adversarial network": 1,
+      "Gradient descent": 2,
+      "Large language model": 5,
+      "Neural network (machine learning)": 3,
+      "Retrieval-augmented generation": 4,
+      "Sentence embedding": 1,
+      "Transformer (deep learning)": 20
+    },
+    "stored_vector_replay_equal": true,
+    "replay_sockets_disabled": true,
+    "replay_model_and_tokenizer_imports_blocked": true,
+    "replay_passage_block_size": 73,
+    "replay_phrase_batch_size": 3,
+    "replay_export_part_rows": 17,
+    "workflow_manifest_sha256": "5c60c115edf801985d42c48666ad98084bbaef80f2041f71ed92c4490b706a45"
+  },
+  "image_id": null,
+  "image_digest": null,
+  "ci_evidence": "See the Phase 5 pull request Actions checks and phase5-cpu-reports artifact; this JSON records local results."
+}

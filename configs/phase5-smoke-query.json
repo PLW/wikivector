@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "record_type": "workflow_query_plan",
+  "query_id": "phase5-smoke-ai-v1",
+  "phrases": [
+    {
+      "schema_version": 1,
+      "phrase_id": "generative-ai",
+      "text": "Generative artificial intelligence, generative models, and the synthesis of text, images, audio, or other data.",
+      "threshold": 0.82,
+      "policy": null
+    },
+    {
+      "schema_version": 1,
+      "phrase_id": "transformers",
+      "text": "Transformer neural networks, self-attention, and attention-based language model architecture.",
+      "threshold": 0.82,
+      "policy": null
+    },
+    {
+      "schema_version": 1,
+      "phrase_id": "language-models",
+      "text": "Large language models, language model pretraining, text generation, tokenization, and language understanding.",
+      "threshold": 0.82,
+      "policy": null
+    },
+    {
+      "schema_version": 1,
+      "phrase_id": "retrieval",
+      "text": "Retrieval-augmented generation, text embeddings, semantic similarity, and retrieval of useful passages.",
+      "threshold": 0.82,
+      "policy": null
+    },
+    {
+      "schema_version": 1,
+      "phrase_id": "foundations",
+      "text": "Mathematical foundations of machine learning: vector spaces, linear algebra, gradient descent, and backpropagation.",
+      "threshold": 0.82,
+      "policy": null
+    }
+  ],
+  "filters": {
+    "schema_version": 1,
+    "all": []
+  }
+}

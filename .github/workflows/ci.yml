@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare explicit temporary CI storage
-        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase4"
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase5"
       - name: Validate host without a GPU requirement
         run: make host-check-cpu
       - name: Build the shared CUDA-capable image
@@ -39,9 +39,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase4-cpu-reports
+          name: phase5-cpu-reports
           path: |
-            ${{ runner.temp }}/wikivector-phase4/reports/*.json
-            ${{ runner.temp }}/wikivector-phase4/reports/*.xml
-            ${{ runner.temp }}/wikivector-phase4/artifacts/phase4/
+            ${{ runner.temp }}/wikivector-phase5/reports/*.json
+            ${{ runner.temp }}/wikivector-phase5/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase5/artifacts/phase4/
           if-no-files-found: ignore

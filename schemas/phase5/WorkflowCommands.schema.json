@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "description": "Argument vectors run from the workflow directory; placeholders are explicit.",
+  "properties": {
+    "regenerate": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Regenerate",
+      "type": "array"
+    },
+    "regeneration_requires": {
+      "const": "pinned model cache; a new output directory",
+      "default": "pinned model cache; a new output directory",
+      "title": "Regeneration Requires",
+      "type": "string"
+    },
+    "replay": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Replay",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "working_directory": {
+      "const": "workflow directory",
+      "default": "workflow directory",
+      "title": "Working Directory",
+      "type": "string"
+    }
+  },
+  "required": [
+    "regenerate",
+    "replay"
+  ],
+  "title": "WorkflowCommands",
+  "type": "object"
+}

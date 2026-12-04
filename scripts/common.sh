@@ -67,8 +67,26 @@ PY
   export WV_SOURCE_REVISION WV_LOCK_SHA256 WV_ENV_FILE
 }
 
+wv_prepare_model_cache() {
+  # Older environments already have /data/cache bound from this host path.
+  # Create the named volume's backing subdirectory as the calling user, so the
+  # Docker daemon never creates a root-owned model cache or moves cached bytes.
+  local cache_host
+  cache_host="$(wv_env_value WV_CACHE_HOST_PATH)"
+  [[ "$cache_host" == /* && "$cache_host" != / ]] || wv_die 'Cache root must be an absolute non-root path.'
+  [[ -d "$cache_host" && -w "$cache_host" ]] || wv_die "Configured cache root is not writable: $cache_host"
+  mkdir -p -- "$cache_host/huggingface"
+  [[ -w "$cache_host/huggingface" && -x "$cache_host/huggingface" ]] || wv_die "Model cache is not writable: $cache_host/huggingface"
+}
+
 wv_compose() {
   wv_need docker
+  # Read-only inspection, image builds, and service shutdown must still work if
+  # the local SSD cache is absent. App container startup needs its backing path.
+  case "${1:-}" in
+    config|version|build|stop|down|kill|rm|logs|ps) ;;
+    *) wv_prepare_model_cache ;;
+  esac
   docker compose --project-directory "$WV_REPO_ROOT" \
     --env-file "$WV_ENV_FILE" -f "$WV_REPO_ROOT/deploy/compose.yaml" "$@"
 }

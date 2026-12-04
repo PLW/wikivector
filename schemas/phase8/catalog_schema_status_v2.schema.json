@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "CatalogMigration": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "title": "CatalogMigration",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "New report type; the Phase 7 schema-status example remains readable.",
+  "properties": {
+    "actual_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Actual Version",
+      "type": "integer"
+    },
+    "compatible": {
+      "const": true,
+      "default": true,
+      "title": "Compatible",
+      "type": "boolean"
+    },
+    "expected_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Expected Version",
+      "type": "integer"
+    },
+    "migrations": {
+      "items": {
+        "$ref": "#/$defs/CatalogMigration"
+      },
+      "title": "Migrations",
+      "type": "array"
+    },
+    "record_type": {
+      "const": "catalog_schema_status_v2",
+      "default": "catalog_schema_status_v2",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_name": {
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "server_version": {
+      "minimum": 160000,
+      "title": "Server Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "migrations",
+    "server_version",
+    "schema_name"
+  ],
+  "title": "CatalogSchemaStatusV2",
+  "type": "object"
+}

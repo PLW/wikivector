@@ -123,10 +123,14 @@ for path in (artifact, cache, cache / 'huggingface', state / 'postgres', state /
         raise SystemExit(f'Path is not a writable directory: {path}')
 values = {
     'WV_TARGET': target, 'WV_UID': str(os.getuid()), 'WV_GID': str(os.getgid()),
-    'WV_APP_IMAGE': 'wikivector:phase7', 'WV_STORAGE_MODE': storage_mode,
+    'WV_APP_IMAGE': 'wikivector:phase8', 'WV_STORAGE_MODE': storage_mode,
     'WV_ARTIFACT_HOST_PATH': str(artifact), 'WV_CACHE_HOST_PATH': str(cache),
     'WV_REPORT_HOST_PATH': str(reports), 'WV_STATE_HOST_PATH': str(state),
     'WV_POSTGRES_PASSWORD': secrets.token_hex(32), 'WV_OMP_NUM_THREADS': '4',
+    'WV_JOB_NAMESPACE': 'prod' if target == 'h100' else 'dev',
+    'WV_API_BIND_HOST': '127.0.0.1', 'WV_API_PORT': '8000',
+    'WV_API_CPU_THREADS': '4', 'WV_API_QUERY_BATCH_SIZE': '32',
+    'WV_QDRANT_THREADS': '4',
 }
 env_path.parent.mkdir(parents=True, exist_ok=True)
 with env_path.open('x', encoding='utf-8') as handle:

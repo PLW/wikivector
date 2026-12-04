@@ -28,25 +28,43 @@ from wikivector.catalog.errors import (
 from wikivector.catalog.records import (
     ActiveRelease,
     CatalogLabel,
+    CatalogMigration,
     CatalogNamespace,
     CatalogRelease,
-    CatalogSchemaStatus,
+    CatalogSchemaStatusV2,
     RegisteredRelease,
 )
 from wikivector.contracts import ArtifactRef, Record, ThresholdPolicy
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+_MIGRATIONS = ("0001_catalog.sql", "0002_serving.sql")
 _SCHEMA_NAME = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 type CatalogConnection = psycopg.Connection[dict[str, Any]]
 type ArtifactStoreKind = Literal["source", "result"]
 
 
-def migration_sql() -> str:
-    return files("wikivector.catalog").joinpath("migrations/0001_catalog.sql").read_text("utf-8")
+def migration_sql(version: int = 1) -> str:
+    if type(version) is not int or not 1 <= version <= SCHEMA_VERSION:
+        raise ValueError("unknown catalog migration version")
+    return (
+        files("wikivector.catalog")
+        .joinpath("migrations/" + _MIGRATIONS[version - 1])
+        .read_text("utf-8")
+    )
 
 
-def migration_checksum() -> str:
-    return hashlib.sha256(migration_sql().encode("utf-8")).hexdigest()
+def migration_checksum(version: int = 1) -> str:
+    return hashlib.sha256(migration_sql(version).encode("utf-8")).hexdigest()
+
+
+def _validate_migration_prefix(rows: list[dict[str, Any]]) -> None:
+    if len(rows) > SCHEMA_VERSION or [row["version"] for row in rows] != list(
+        range(1, len(rows) + 1)
+    ):
+        raise SchemaMismatch("catalog schema version is incompatible with this application")
+    for row in rows:
+        if row["checksum"] != migration_checksum(row["version"]):
+            raise SchemaMismatch("catalog migration checksum differs from this application")
 
 
 def advisory_key(value: str) -> int:
@@ -94,7 +112,7 @@ class Catalog:
                 f"PostgreSQL operation failed ({type(error).__name__}); DSN omitted"
             ) from None
 
-    def _check_schema(self, connection: CatalogConnection) -> CatalogSchemaStatus:
+    def _check_schema(self, connection: CatalogConnection) -> CatalogSchemaStatusV2:
         if connection.info.server_version < 160000:
             raise SchemaMismatch("catalog requires PostgreSQL 16 or newer")
         try:
@@ -107,22 +125,22 @@ class Catalog:
             raise SchemaMismatch(
                 "catalog schema is absent; run 'wikivector catalog migrate' explicitly"
             ) from None
-        if len(rows) != 1 or rows[0]["version"] != SCHEMA_VERSION:
+        _validate_migration_prefix(rows)
+        if len(rows) != SCHEMA_VERSION:
             raise SchemaMismatch("catalog schema version is incompatible with this application")
-        expected = migration_checksum()
-        if rows[0]["checksum"] != expected:
-            raise SchemaMismatch("catalog migration checksum differs from this application")
-        return CatalogSchemaStatus(
-            migration_sha256=expected,
+        return CatalogSchemaStatusV2(
+            migrations=tuple(
+                CatalogMigration(version=row["version"], sha256=row["checksum"]) for row in rows
+            ),
             server_version=connection.info.server_version,
             schema_name=self.schema,
         )
 
-    def check_schema(self) -> CatalogSchemaStatus:
+    def check_schema(self) -> CatalogSchemaStatusV2:
         with self.connection(check=False) as connection:
             return self._check_schema(connection)
 
-    def migrate(self) -> CatalogSchemaStatus:
+    def migrate(self) -> CatalogSchemaStatusV2:
         with self.connection(check=False) as connection, connection.transaction():
             connection.execute(
                 "SELECT pg_advisory_xact_lock(%s)",
@@ -142,18 +160,19 @@ class Catalog:
                     self.table("schema_migrations")
                 )
             ).fetchall()
-            if not rows:
+            _validate_migration_prefix(rows)
+            for version in range(len(rows) + 1, SCHEMA_VERSION + 1):
                 connection.execute(
                     sql.SQL("SET LOCAL search_path TO {}, pg_catalog").format(
                         sql.Identifier(self.schema)
                     )
                 )
-                connection.execute(migration_sql(), prepare=False)
+                connection.execute(migration_sql(version), prepare=False)
                 connection.execute(
                     sql.SQL("INSERT INTO {} (version, checksum) VALUES (%s, %s)").format(
                         self.table("schema_migrations")
                     ),
-                    (SCHEMA_VERSION, migration_checksum()),
+                    (version, migration_checksum(version)),
                 )
             return self._check_schema(connection)
 

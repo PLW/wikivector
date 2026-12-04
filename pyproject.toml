@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wikivector"
-version = "0.8.0"
-description = "Wikipedia passage store: PostgreSQL catalog and fenced durable selection workers"
+version = "0.9.0"
+description = "Wikipedia passage store: validated Qdrant releases and provenance-bearing HTTP service"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
@@ -19,6 +19,8 @@ dependencies = [
   "tokenizers==0.22.2",
   "mwparserfromhell==0.7.2",
   "psycopg[binary]>=3.2,<4",
+  "fastapi==0.165.0",
+  "uvicorn==0.55.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +34,7 @@ dev = [
   "ruff>=0.15,<1",
   "mypy>=1.19,<2",
   "types-PyYAML>=6,<7",
+  "httpx==0.29.0",
 ]
 
 [project.scripts]

@@ -5,12 +5,16 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import numpy.typing as npt
 
 from wikivector.contracts import EmbeddingInputSpec, EmbeddingSpec
 from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
+
+if TYPE_CHECKING:
+    from wikivector.api.encoding import QueryExecutionProfile
 
 
 @dataclass(frozen=True)
@@ -117,3 +121,51 @@ class PreparedFakeEncoder:
             "calls": self.calls,
             "purpose": "manually assigned vectors; no semantic retrieval claim",
         }
+
+
+@dataclass
+class SavedQueryEncoder:
+    """Explicit fixture lookup for HTTP plumbing; no tokenizer or semantic claim.
+
+    Only the reviewed texts supplied at construction can be encoded. The real
+    service CLI never constructs this test adapter; the smoke script requires
+    an explicit --controlled flag and a separate catalog schema.
+    """
+
+    profile: QueryExecutionProfile
+    vectors_by_text: dict[str, tuple[float, ...]]
+    calls: int = 0
+    closed: bool = False
+
+    def encode(
+        self, phrases: Sequence[str], *, expected_profile: QueryExecutionProfile
+    ) -> npt.NDArray[np.float32]:
+        from wikivector.protocols import validate_encoder_output
+
+        self.check(expected_profile)
+        if isinstance(phrases, (str, bytes)) or not phrases:
+            raise ValueError("controlled query requires individual phrase strings")
+        if any(phrase not in self.vectors_by_text for phrase in phrases):
+            raise ValueError("controlled encoder has no manually assigned vector for this text")
+        self.calls += 1
+        vectors = np.asarray([self.vectors_by_text[text] for text in phrases], dtype=np.float32)
+        validate_encoder_output(
+            vectors, specification=self.profile.embedding, expected_rows=len(phrases)
+        )
+        return vectors
+
+    def check(self, expected_profile: QueryExecutionProfile | None = None) -> dict[str, object]:
+        if self.closed:
+            raise ValueError("controlled query encoder is closed")
+        if expected_profile is not None and expected_profile != self.profile:
+            raise ValueError("query execution profile differs from the controlled fixture")
+        return {
+            "device": "cpu",
+            "backend": "test-controlled",
+            "calls": self.calls,
+            "downloads_attempted": False,
+            "purpose": "manual vectors; no semantic retrieval claim",
+        }
+
+    def close(self) -> None:
+        self.closed = True

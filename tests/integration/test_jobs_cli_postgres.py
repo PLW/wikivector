@@ -94,7 +94,8 @@ def test_cli_startup_requires_explicit_migration_without_implicit_ddl(
     assert migrated["status"] == "pass" and migrated["operation"] == "migrate"
     assert migrated["result"]["compatible"]
     assert migrated["result"]["schema_name"] == catalog.schema
-    assert migrated["result"]["actual_version"] == migrated["result"]["expected_version"] == 1
+    assert migrated["result"]["actual_version"] == migrated["result"]["expected_version"] == 2
+    assert [item["version"] for item in migrated["result"]["migrations"]] == [1, 2]
     assert _schema_exists(catalog)
     assert main(_arguments(catalog, "catalog", "check")) == 0
     checked = capsys.readouterr()

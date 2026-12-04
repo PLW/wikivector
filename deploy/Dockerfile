@@ -50,7 +50,7 @@ COPY configs /app/configs
 # Packaged offline deployment tests inspect these reviewed static inputs. Never
 # copy private target environment files into the image.
 COPY Makefile /app/Makefile
-COPY docs/PHASE7.md /app/docs/PHASE7.md
+COPY docs/PHASE7.md docs/PHASE8.md /app/docs/
 COPY deploy/Dockerfile deploy/compose.yaml deploy/images.lock.json deploy/a10.env.example deploy/h100.env.example /app/deploy/
 COPY .github/workflows/ci.yml /app/.github/workflows/ci.yml
 COPY tests /app/tests

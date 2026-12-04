@@ -1,0 +1,1025 @@
+{
+  "ann_reports": [
+    "docs/phase8_ann_ef256.json",
+    "docs/phase8_ann_ef1024.json"
+  ],
+  "ci_evidence": "The pull request checks and body record the final shared-image CI run and image ID; no local Docker build is claimed in this report.",
+  "compose_targets": {
+    "a10": {
+      "api_command": [
+        "wikivector",
+        "api",
+        "serve",
+        "--config",
+        "/app/configs/a10.yaml",
+        "--schema",
+        "wikivector",
+        "--source-store",
+        "/data/artifacts/catalog/corpus",
+        "--result-store",
+        "/data/artifacts/catalog/jobs",
+        "--namespace",
+        "dev",
+        "--label",
+        "default",
+        "--cpu-threads",
+        "4",
+        "--query-batch-size",
+        "32",
+        "--maximum-rows",
+        "100000",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ],
+      "compose_valid": true,
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "mode": "ingress",
+          "protocol": "tcp",
+          "published": "8000",
+          "target": 8000
+        }
+      ],
+      "qdrant_image": "qdrant/qdrant:v1.17.0@sha256:f1c7272cdac52b38c1a0e89313922d940ba50afd90d593a1605dbbc214e66ffb",
+      "schema_stores_match_worker": true,
+      "services": [
+        "api",
+        "postgres",
+        "qdrant",
+        "tool-http",
+        "worker"
+      ]
+    },
+    "h100": {
+      "api_command": [
+        "wikivector",
+        "api",
+        "serve",
+        "--config",
+        "/app/configs/h100.yaml",
+        "--schema",
+        "wikivector",
+        "--source-store",
+        "/data/artifacts/catalog/corpus",
+        "--result-store",
+        "/data/artifacts/catalog/jobs",
+        "--namespace",
+        "prod",
+        "--label",
+        "default",
+        "--cpu-threads",
+        "4",
+        "--query-batch-size",
+        "32",
+        "--maximum-rows",
+        "100000",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ],
+      "compose_valid": true,
+      "ports": [
+        {
+          "host_ip": "127.0.0.1",
+          "mode": "ingress",
+          "protocol": "tcp",
+          "published": "8000",
+          "target": 8000
+        }
+      ],
+      "qdrant_image": "qdrant/qdrant:v1.17.0@sha256:f1c7272cdac52b38c1a0e89313922d940ba50afd90d593a1605dbbc214e66ffb",
+      "schema_stores_match_worker": true,
+      "services": [
+        "api",
+        "postgres",
+        "qdrant",
+        "tool-http",
+        "worker"
+      ]
+    }
+  },
+  "controlled_http_smoke": {
+    "accepted_completions": 1,
+    "cli_verification": {
+      "coverage": {
+        "blocks": [
+          {
+            "batches": [
+              {
+                "compared_rows": 6,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 6,
+            "filtered_rows": 0,
+            "row_start": 0,
+            "row_stop": 6,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 6,
+        "filtered_rows": 0,
+        "phrase_count": 2,
+        "schema_version": 1,
+        "total_rows": 6
+      },
+      "input_sha256": "5b2a4740c7e66385fd22081338e17414efae49cb4b7ab0e840ab3837d7e781e9",
+      "member_count": 2,
+      "members_sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+      "selection_id": "selection-result:v1:0dcfe3d0089b93af90b8eb7698107fd0a5008e661bb065f33e1398d10598c7cc"
+    },
+    "completion_manifest": {
+      "completion": "complete",
+      "completion_id": "job-completion:v1:0dbb699a57872a1f4536de5d47334f8e1db45ec20c46d4ef39b216721ae1fffd",
+      "export": {
+        "artifact": {
+          "media_type": "application/json",
+          "path": "manifests/3ef007d711533bc8619218a5043d6b24632e595cce6acfa2124d70b68225768a.json",
+          "schema_version": 1,
+          "sha256": "0c1a2e4e6a5c667c2ea3c390db327431d4ec88baa38dab378406986c4cbc4b87",
+          "size_bytes": 1919
+        },
+        "manifest": {
+          "completion": "complete",
+          "export_id": "selection-export:v1:3ef007d711533bc8619218a5043d6b24632e595cce6acfa2124d70b68225768a",
+          "member_count": 2,
+          "members_sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+          "occurrence_count": 2,
+          "part_rows": 7,
+          "parts": [
+            {
+              "artifact": {
+                "media_type": "application/x-ndjson",
+                "path": "objects/sha256/04/04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+                "schema_version": 1,
+                "sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+                "size_bytes": 3623
+              },
+              "first_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+              "format": "jsonl",
+              "last_passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+              "members_sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+              "part_index": 0,
+              "row_count": 2,
+              "row_start": 0,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/vnd.apache.parquet",
+                "path": "objects/sha256/2c/2ccc951a07781ba5ff602d9a514d4370b7f208ce92f79e88f15a7cf2db5a5dd3",
+                "schema_version": 1,
+                "sha256": "2ccc951a07781ba5ff602d9a514d4370b7f208ce92f79e88f15a7cf2db5a5dd3",
+                "size_bytes": 16502
+              },
+              "first_passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+              "format": "parquet",
+              "last_passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+              "members_sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+              "part_index": 0,
+              "row_count": 2,
+              "row_start": 0,
+              "schema_version": 1
+            }
+          ],
+          "record_type": "selection_export_manifest",
+          "result": {
+            "media_type": "application/json",
+            "path": "objects/sha256/02/0252f075a3fabc764736b5c04df65bb6acc5ef943f218fec98aecf3565b8aeab",
+            "schema_version": 1,
+            "sha256": "0252f075a3fabc764736b5c04df65bb6acc5ef943f218fec98aecf3565b8aeab",
+            "size_bytes": 6723
+          },
+          "schema_version": 1,
+          "selection_id": "selection-result:v1:0dcfe3d0089b93af90b8eb7698107fd0a5008e661bb065f33e1398d10598c7cc"
+        },
+        "schema_version": 1
+      },
+      "job_id": "selection-job:v1:4e8b4d1d6dfca1445c2ed9f670b026ff193a4a01cf28648c85b473d9f11a9ede",
+      "prepared_query_id": "prepared-job-query:v1:cf650a2fe9a39c3d3e07541e6f5f391eaa03c88abb6b44f447475a97e77b3543",
+      "record_type": "job_completion",
+      "release_id": "catalog-release:v1:f46261a5fe870a44e5ab7430194b6a20b3900e767dbc1c4f864e8ea237b33097",
+      "request_sha256": "32f57166a3917df3122455766fa0c941bf2716f99654bdab6d799e3cf59ab348",
+      "resolved_query_id": "resolved-query:v1:5459f5d7de167659bdfb6f12b4ee41d94e4300d25effdad61f99423243e666c6",
+      "schema_version": 1
+    },
+    "exports": {
+      "jsonl": {
+        "manifest": {
+          "media_type": "application/json",
+          "path": "manifests/3ef007d711533bc8619218a5043d6b24632e595cce6acfa2124d70b68225768a.json",
+          "schema_version": 1,
+          "sha256": "0c1a2e4e6a5c667c2ea3c390db327431d4ec88baa38dab378406986c4cbc4b87",
+          "size_bytes": 1919
+        },
+        "parts": 1,
+        "rows": 2
+      },
+      "parquet": {
+        "manifest": {
+          "media_type": "application/json",
+          "path": "manifests/3ef007d711533bc8619218a5043d6b24632e595cce6acfa2124d70b68225768a.json",
+          "schema_version": 1,
+          "sha256": "0c1a2e4e6a5c667c2ea3c390db327431d4ec88baa38dab378406986c4cbc4b87",
+          "size_bytes": 1919
+        },
+        "parts": 1,
+        "rows": 2
+      }
+    },
+    "job_id": "selection-job:v1:4e8b4d1d6dfca1445c2ed9f670b026ff193a4a01cf28648c85b473d9f11a9ede",
+    "member_count": 2,
+    "members_sha256": "04f29bec5c46e731cf7baa4d8b1591ff4a1b598caa377b1a6be1c5b8ed6547e0",
+    "pages": 1,
+    "query_profile": {
+      "backend": "test-controlled",
+      "batch_size": 32,
+      "cpu_threads": 4,
+      "device": "cpu",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 3,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.handwritten.storage-oracle.v1",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/storage-oracle",
+        "model_revision": "bbd4a57c9ee94e5670837f89359a70640b8d3c6a",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "intfloat/e5-base-v2",
+        "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "vector_dtype": "float32"
+      },
+      "implementation": "wikivector.handwritten.storage-oracle.v1",
+      "input_policy": {
+        "implementation_version": "wikivector.input.v2",
+        "include_section_path": true,
+        "include_title": true,
+        "max_tokens": 512,
+        "metadata_max_tokens": 96,
+        "metadata_policy": "unicode-token-prefix.v1",
+        "passage_prefix": "passage: ",
+        "query_prefix": "query: ",
+        "schema_version": 1,
+        "section_label": "Section: ",
+        "section_separator": " > ",
+        "separator": "\n",
+        "title_label": "Title: ",
+        "truncation": "reject"
+      },
+      "numerical_policy": "test-controlled-v1",
+      "package_versions": [],
+      "profile_id": "query-execution-profile:v1:e9f13ff21bddc62743431b736ed99ef01f0dbde99014a2a59469a457db04df8f",
+      "record_type": "query_execution_profile",
+      "schema_version": 1,
+      "truncation": "reject"
+    },
+    "real_encoder": false,
+    "release_id": "catalog-release:v1:f46261a5fe870a44e5ab7430194b6a20b3900e767dbc1c4f864e8ea237b33097",
+    "saved_query_vectors": {
+      "media_type": "application/x-npy",
+      "path": "objects/sha256/56/5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "schema_version": 1,
+      "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "size_bytes": 152
+    },
+    "source_rows": 6,
+    "status": "pass",
+    "workflow_id": null
+  },
+  "dependency_change": {
+    "added": {
+      "annotated-doc": "==0.0.7",
+      "anyio": "==4.16.0",
+      "click": "==8.5.1",
+      "fastapi": "==0.165.0",
+      "h11": "==0.16.0",
+      "httpcore": "==1.0.9",
+      "httpx": "==0.29.0",
+      "opentelemetry-api": "==1.45.3",
+      "starlette": "==1.10.0",
+      "uvicorn": "==0.55.0"
+    },
+    "packages": 78,
+    "previous_packages": 68,
+    "unchanged_existing": 68
+  },
+  "dependency_lock_sha256": "d2b0ba03aabf8bdbb1519ccd7baf43abaec8f7db10b3437ca6dea77b14c10e75",
+  "environment": {
+    "docker_daemon_available": false,
+    "execution": "installed normal wheel, no PYTHONPATH override",
+    "gpu_available": false,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "postgresql": "16.14",
+    "python": "3.12.16",
+    "qdrant": "1.17.0"
+  },
+  "explicit_cli_bootstrap": {
+    "dimension": 768,
+    "model_loaded": false,
+    "qdrant_points": 236,
+    "source_rows": 236,
+    "status": "pass",
+    "steps": [
+      "migrate",
+      "import-workflow",
+      "validate",
+      "activate"
+    ]
+  },
+  "installed_versions": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.4",
+    "PyYAML": "6.0.4",
+    "Pygments": "2.21.0",
+    "annotated-doc": "0.0.7",
+    "annotated-types": "0.8.0",
+    "anyio": "4.16.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "click": "8.5.1",
+    "cuda-bindings": "12.9.11",
+    "cuda-pathfinder": "1.9.1",
+    "cuda-toolkit": "12.8.1",
+    "fastapi": "0.165.0",
+    "filelock": "4.3.2",
+    "fsspec": "2026.9.0",
+    "h11": "0.16.0",
+    "hatchling": "1.29.0",
+    "hf-xet": "1.8.0",
+    "httpcore": "1.0.9",
+    "httpx": "0.29.0",
+    "huggingface_hub": "0.36.2",
+    "hypothesis": "6.170.24",
+    "idna": "3.20",
+    "iniconfig": "2.3.1",
+    "librt": "0.17.0",
+    "mpmath": "1.3.0",
+    "mwparserfromhell": "0.7.2",
+    "mypy": "1.20.2",
+    "mypy_extensions": "1.2.0",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "nvidia-cublas-cu12": "12.8.4.1",
+    "nvidia-cuda-cupti-cu12": "12.8.90",
+    "nvidia-cuda-nvrtc-cu12": "12.8.93",
+    "nvidia-cuda-runtime-cu12": "12.8.90",
+    "nvidia-cudnn-cu12": "9.19.0.56",
+    "nvidia-cufft-cu12": "11.3.3.83",
+    "nvidia-cufile-cu12": "1.13.1.3",
+    "nvidia-curand-cu12": "10.3.9.90",
+    "nvidia-cusolver-cu12": "11.7.3.90",
+    "nvidia-cusparse-cu12": "12.5.8.93",
+    "nvidia-cusparselt-cu12": "0.7.1",
+    "nvidia-nccl-cu12": "2.28.9",
+    "nvidia-nvjitlink-cu12": "12.8.93",
+    "nvidia-nvshmem-cu12": "3.4.5",
+    "nvidia-nvtx-cu12": "12.8.90",
+    "opentelemetry-api": "1.45.3",
+    "packaging": "26.4",
+    "pathspec": "1.1.1",
+    "pluggy": "1.7.0",
+    "psycopg": "3.3.9",
+    "psycopg-binary": "3.3.9",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.4",
+    "pydantic_core": "2.50.5",
+    "pytest": "9.2.0",
+    "pytest-socket": "0.7.0",
+    "regex": "2026.11.25",
+    "requests": "2.34.2",
+    "ruff": "0.17.6",
+    "safetensors": "0.8.0",
+    "setuptools": "81.0.0",
+    "sortedcontainers": "2.4.0",
+    "starlette": "1.10.0",
+    "sympy": "1.14.0",
+    "tokenizers": "0.22.2",
+    "torch": "2.11.0+cu128",
+    "tqdm": "4.70.1",
+    "transformers": "4.57.6",
+    "triton": "3.6.0",
+    "trove-classifiers": "2026.9.21.13",
+    "types-PyYAML": "6.0.12.20261122",
+    "typing-inspection": "0.4.5",
+    "typing_extensions": "4.16.0",
+    "urllib3": "2.8.0",
+    "uv": "0.13.9",
+    "uvicorn": "0.55.0",
+    "wikivector": "0.9.0"
+  },
+  "known_test_warning": "Starlette 1.10 emits a nonfatal test-client deprecation warning for supported httpx 0.29; no production API warning path.",
+  "migration": {
+    "implicit_startup_ddl": false,
+    "migration_1_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+    "migration_2_sha256": "911b14e93dea11ae6a37ec5aeaed0c5e43503489db99ebc67843ed82401f1fc9",
+    "new_version": 2,
+    "old_version": 1,
+    "upgrade_preserves_existing_release_and_active_generation": true
+  },
+  "offline_unit": {
+    "errors": 0,
+    "failures": 0,
+    "report_sha256": "6076d9c4164ee0518f33b6f4b51f80f680706c0e4a5894a657bb3885ec4f0d0d",
+    "skipped": 0,
+    "tests": 1766,
+    "time_seconds": 119.165
+  },
+  "package_version": "0.9.0",
+  "phase": 8,
+  "qdrant_runtime_provenance": {
+    "archive_sha256": "e21ae039dbdde520683a0a6eaa5cabca7640c28e2cd7e4460e7007b736aa342f",
+    "binary_sha256": "4d71fca1d052c3578837985329c24e5d45cc53e7d07623f7589dcf0a465769fb",
+    "source": "https://github.com/qdrant/qdrant/releases/download/v1.17.0/qdrant-x86_64-unknown-linux-gnu.tar.gz",
+    "status": 0,
+    "version": "1.17.0",
+    "version_output": "qdrant 1.17.0"
+  },
+  "real_e5_http_smoke": {
+    "accepted_completions": 1,
+    "cli_verification": {
+      "coverage": {
+        "blocks": [
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 0,
+            "row_stop": 31,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 31,
+            "row_stop": 62,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 62,
+            "row_stop": 93,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 93,
+            "row_stop": 124,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 124,
+            "row_stop": 155,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 155,
+            "row_stop": 186,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 31,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 31,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 31,
+            "filtered_rows": 0,
+            "row_start": 186,
+            "row_stop": 217,
+            "schema_version": 1
+          },
+          {
+            "batches": [
+              {
+                "compared_rows": 19,
+                "phrase_start": 0,
+                "phrase_stop": 2,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 19,
+                "phrase_start": 2,
+                "phrase_stop": 4,
+                "schema_version": 1
+              },
+              {
+                "compared_rows": 19,
+                "phrase_start": 4,
+                "phrase_stop": 5,
+                "schema_version": 1
+              }
+            ],
+            "eligible_rows": 19,
+            "filtered_rows": 0,
+            "row_start": 217,
+            "row_stop": 236,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 236,
+        "filtered_rows": 0,
+        "phrase_count": 5,
+        "schema_version": 1,
+        "total_rows": 236
+      },
+      "input_sha256": "8610cddf017ace793f086a10dab984311c33a9035ea45756238906bb9af4c661",
+      "member_count": 25,
+      "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+      "selection_id": "selection-result:v1:6ef90152ec04e74735e1a6a94beb04343477d110fb1449ae483afe5ed3a83c03"
+    },
+    "completion_manifest": {
+      "completion": "complete",
+      "completion_id": "job-completion:v1:ccaee1999f348df748d0ff0872d10cc237d304050bfc8aff93e8f2788567ec5f",
+      "export": {
+        "artifact": {
+          "media_type": "application/json",
+          "path": "manifests/2bb1eb8628bd8e574d93565f26377f7e56234205d59302d9eb5b04fd83b86400.json",
+          "schema_version": 1,
+          "sha256": "87a6679e112f6c590abfa06219dbc6683efacce368c8eb00e0c65a795c9aa3ca",
+          "size_bytes": 5641
+        },
+        "manifest": {
+          "completion": "complete",
+          "export_id": "selection-export:v1:2bb1eb8628bd8e574d93565f26377f7e56234205d59302d9eb5b04fd83b86400",
+          "member_count": 25,
+          "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+          "occurrence_count": 25,
+          "part_rows": 7,
+          "parts": [
+            {
+              "artifact": {
+                "media_type": "application/x-ndjson",
+                "path": "objects/sha256/45/4596e7c284be2e04c205ff581c37905d602c66b9c00e9f970fa1fb5a040cb9f2",
+                "schema_version": 1,
+                "sha256": "4596e7c284be2e04c205ff581c37905d602c66b9c00e9f970fa1fb5a040cb9f2",
+                "size_bytes": 19111
+              },
+              "first_passage_id": "passage:v1:0ac0cfdf1dc7ab12e80a95c4afcea59cf1327babddd07dc6a01d86b01e75769b",
+              "format": "jsonl",
+              "last_passage_id": "passage:v1:4305f85d1cfa11091f8fe00287d6c31036809591de05345d9827a4a973a193a0",
+              "members_sha256": "4596e7c284be2e04c205ff581c37905d602c66b9c00e9f970fa1fb5a040cb9f2",
+              "part_index": 0,
+              "row_count": 7,
+              "row_start": 0,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/x-ndjson",
+                "path": "objects/sha256/55/55805400d6642ef91d6655e48f47e35574123124ef1057fa315677efb066c28f",
+                "schema_version": 1,
+                "sha256": "55805400d6642ef91d6655e48f47e35574123124ef1057fa315677efb066c28f",
+                "size_bytes": 21605
+              },
+              "first_passage_id": "passage:v1:4386c8c57e6b3b62f4bb82317ac572adeeea968be388f32b4db956540fc02afb",
+              "format": "jsonl",
+              "last_passage_id": "passage:v1:b9ade8af87a55764f51e7f11c73c7a68fb3a16da0f726665a3689f040a109854",
+              "members_sha256": "55805400d6642ef91d6655e48f47e35574123124ef1057fa315677efb066c28f",
+              "part_index": 1,
+              "row_count": 7,
+              "row_start": 7,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/x-ndjson",
+                "path": "objects/sha256/2b/2b5c55d65e024b49979bb8edca4b5e8fbe81fde023364b1453b593efedcf9e1c",
+                "schema_version": 1,
+                "sha256": "2b5c55d65e024b49979bb8edca4b5e8fbe81fde023364b1453b593efedcf9e1c",
+                "size_bytes": 20641
+              },
+              "first_passage_id": "passage:v1:b9ed5af4e0fdfc626798e484464c7e5b2ffebf202b968fb5fb5b15f7bfcd7085",
+              "format": "jsonl",
+              "last_passage_id": "passage:v1:d72c71c86045a0729e538247650f964aa445b716d4e701c1d14e45dc232e4342",
+              "members_sha256": "2b5c55d65e024b49979bb8edca4b5e8fbe81fde023364b1453b593efedcf9e1c",
+              "part_index": 2,
+              "row_count": 7,
+              "row_start": 14,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/x-ndjson",
+                "path": "objects/sha256/49/495eca8003959a33337d2caacd809e931f26f5830bc107271fa7f256f63af2d4",
+                "schema_version": 1,
+                "sha256": "495eca8003959a33337d2caacd809e931f26f5830bc107271fa7f256f63af2d4",
+                "size_bytes": 11845
+              },
+              "first_passage_id": "passage:v1:da0e1258d937e6a676190ba2711911bc1d6c8af08822da7591fa56bfe4d9d7a7",
+              "format": "jsonl",
+              "last_passage_id": "passage:v1:fe37a016d8aa3dc1ee9426691839d301dd3d16ad205dafedf7ff4d1952e45b19",
+              "members_sha256": "495eca8003959a33337d2caacd809e931f26f5830bc107271fa7f256f63af2d4",
+              "part_index": 3,
+              "row_count": 4,
+              "row_start": 21,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/vnd.apache.parquet",
+                "path": "objects/sha256/95/95c86da96074435b136fcf2c12d05dbd5714631384d82a603283929adb36253e",
+                "schema_version": 1,
+                "sha256": "95c86da96074435b136fcf2c12d05dbd5714631384d82a603283929adb36253e",
+                "size_bytes": 28232
+              },
+              "first_passage_id": "passage:v1:0ac0cfdf1dc7ab12e80a95c4afcea59cf1327babddd07dc6a01d86b01e75769b",
+              "format": "parquet",
+              "last_passage_id": "passage:v1:4305f85d1cfa11091f8fe00287d6c31036809591de05345d9827a4a973a193a0",
+              "members_sha256": "4596e7c284be2e04c205ff581c37905d602c66b9c00e9f970fa1fb5a040cb9f2",
+              "part_index": 0,
+              "row_count": 7,
+              "row_start": 0,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/vnd.apache.parquet",
+                "path": "objects/sha256/4f/4fff1298fb805b60532cd53885c1b812f090908a43a627026c2c47a848e90447",
+                "schema_version": 1,
+                "sha256": "4fff1298fb805b60532cd53885c1b812f090908a43a627026c2c47a848e90447",
+                "size_bytes": 33105
+              },
+              "first_passage_id": "passage:v1:4386c8c57e6b3b62f4bb82317ac572adeeea968be388f32b4db956540fc02afb",
+              "format": "parquet",
+              "last_passage_id": "passage:v1:b9ade8af87a55764f51e7f11c73c7a68fb3a16da0f726665a3689f040a109854",
+              "members_sha256": "55805400d6642ef91d6655e48f47e35574123124ef1057fa315677efb066c28f",
+              "part_index": 1,
+              "row_count": 7,
+              "row_start": 7,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/vnd.apache.parquet",
+                "path": "objects/sha256/ac/ac18f75dd8488320623367627b75f17c57980dcb6002a975a6c286393569b77c",
+                "schema_version": 1,
+                "sha256": "ac18f75dd8488320623367627b75f17c57980dcb6002a975a6c286393569b77c",
+                "size_bytes": 26718
+              },
+              "first_passage_id": "passage:v1:b9ed5af4e0fdfc626798e484464c7e5b2ffebf202b968fb5fb5b15f7bfcd7085",
+              "format": "parquet",
+              "last_passage_id": "passage:v1:d72c71c86045a0729e538247650f964aa445b716d4e701c1d14e45dc232e4342",
+              "members_sha256": "2b5c55d65e024b49979bb8edca4b5e8fbe81fde023364b1453b593efedcf9e1c",
+              "part_index": 2,
+              "row_count": 7,
+              "row_start": 14,
+              "schema_version": 1
+            },
+            {
+              "artifact": {
+                "media_type": "application/vnd.apache.parquet",
+                "path": "objects/sha256/09/09c41c4d15e4dc7ef1201401784b273a37fd8b7bcb365f7959b503dc23d71ed1",
+                "schema_version": 1,
+                "sha256": "09c41c4d15e4dc7ef1201401784b273a37fd8b7bcb365f7959b503dc23d71ed1",
+                "size_bytes": 28129
+              },
+              "first_passage_id": "passage:v1:da0e1258d937e6a676190ba2711911bc1d6c8af08822da7591fa56bfe4d9d7a7",
+              "format": "parquet",
+              "last_passage_id": "passage:v1:fe37a016d8aa3dc1ee9426691839d301dd3d16ad205dafedf7ff4d1952e45b19",
+              "members_sha256": "495eca8003959a33337d2caacd809e931f26f5830bc107271fa7f256f63af2d4",
+              "part_index": 3,
+              "row_count": 4,
+              "row_start": 21,
+              "schema_version": 1
+            }
+          ],
+          "record_type": "selection_export_manifest",
+          "result": {
+            "media_type": "application/json",
+            "path": "objects/sha256/d9/d91144cbe80b374cca8f590d80a9ae232d14f3ab2774dc10697d613c51ed056e",
+            "schema_version": 1,
+            "sha256": "d91144cbe80b374cca8f590d80a9ae232d14f3ab2774dc10697d613c51ed056e",
+            "size_bytes": 79736
+          },
+          "schema_version": 1,
+          "selection_id": "selection-result:v1:6ef90152ec04e74735e1a6a94beb04343477d110fb1449ae483afe5ed3a83c03"
+        },
+        "schema_version": 1
+      },
+      "job_id": "selection-job:v1:6fcda5854b4c8678c2f30de044b76b9ab310f3f54cd9721609acd04e60fa4b62",
+      "prepared_query_id": "prepared-job-query:v1:7d9635c5aa0f66b59706d2d58df15d970105464d04033420066b9d717cc8e1ae",
+      "record_type": "job_completion",
+      "release_id": "catalog-release:v1:2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+      "request_sha256": "4670aef8a3715feee05d3707bba05f0c9a40f057cab4b0f686f5e04f281355d4",
+      "resolved_query_id": "resolved-query:v1:12ef5d8b559e970015b8c2b8ba55e88bdc9dce0c25cf54010815b14853f794a6",
+      "schema_version": 1
+    },
+    "exports": {
+      "jsonl": {
+        "manifest": {
+          "media_type": "application/json",
+          "path": "manifests/2bb1eb8628bd8e574d93565f26377f7e56234205d59302d9eb5b04fd83b86400.json",
+          "schema_version": 1,
+          "sha256": "87a6679e112f6c590abfa06219dbc6683efacce368c8eb00e0c65a795c9aa3ca",
+          "size_bytes": 5641
+        },
+        "parts": 4,
+        "rows": 25
+      },
+      "parquet": {
+        "manifest": {
+          "media_type": "application/json",
+          "path": "manifests/2bb1eb8628bd8e574d93565f26377f7e56234205d59302d9eb5b04fd83b86400.json",
+          "schema_version": 1,
+          "sha256": "87a6679e112f6c590abfa06219dbc6683efacce368c8eb00e0c65a795c9aa3ca",
+          "size_bytes": 5641
+        },
+        "parts": 4,
+        "rows": 25
+      }
+    },
+    "job_id": "selection-job:v1:6fcda5854b4c8678c2f30de044b76b9ab310f3f54cd9721609acd04e60fa4b62",
+    "member_count": 25,
+    "members_sha256": "8db4c278de85ac99a0cc660603e71f89148605eba2936762478b540d10bc3e7a",
+    "pages": 9,
+    "query_profile": {
+      "backend": "torch-transformers",
+      "batch_size": 32,
+      "cpu_threads": 4,
+      "device": "cpu",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 768,
+        "encoder_kind": "huggingface",
+        "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "intfloat/e5-base-v2",
+        "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "normalize": true,
+        "pooling": "mean",
+        "schema_version": 1,
+        "tokenizer_repository": "intfloat/e5-base-v2",
+        "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "vector_dtype": "float32"
+      },
+      "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+      "input_policy": {
+        "implementation_version": "wikivector.input.v2",
+        "include_section_path": true,
+        "include_title": true,
+        "max_tokens": 512,
+        "metadata_max_tokens": 96,
+        "metadata_policy": "unicode-token-prefix.v1",
+        "passage_prefix": "passage: ",
+        "query_prefix": "query: ",
+        "schema_version": 1,
+        "section_label": "Section: ",
+        "section_separator": " > ",
+        "separator": "\n",
+        "title_label": "Title: ",
+        "truncation": "reject"
+      },
+      "numerical_policy": "float32-eager-masked-mean-l2-no-tf32-v1",
+      "package_versions": [
+        {
+          "name": "numpy",
+          "schema_version": 1,
+          "version": "2.5.5"
+        },
+        {
+          "name": "safetensors",
+          "schema_version": 1,
+          "version": "0.8.0"
+        },
+        {
+          "name": "tokenizers",
+          "schema_version": 1,
+          "version": "0.22.2"
+        },
+        {
+          "name": "torch",
+          "schema_version": 1,
+          "version": "2.11.0+cu128"
+        },
+        {
+          "name": "transformers",
+          "schema_version": 1,
+          "version": "4.57.6"
+        }
+      ],
+      "profile_id": "query-execution-profile:v1:3648899095b08ac942f77da8701bb7c69664106464adcc192e2d5026f659cf59",
+      "record_type": "query_execution_profile",
+      "schema_version": 1,
+      "truncation": "reject"
+    },
+    "real_encoder": true,
+    "release_id": "catalog-release:v1:2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+    "saved_query_vectors": {
+      "media_type": "application/x-npy",
+      "path": "objects/sha256/a2/a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+      "schema_version": 1,
+      "sha256": "a2302077b8ef55ed989741099c92f2e505bb67792926d2aec7024560d9648a38",
+      "size_bytes": 15488
+    },
+    "source_rows": 236,
+    "status": "pass",
+    "workflow_id": "workflow:v1:733fe2aedeb29fddeee381b74ae362cbf08e707eaa1c05ea0ac109158405e7be"
+  },
+  "real_http_repeat": {
+    "accepted_completions": 1,
+    "same_completion_manifest": true,
+    "same_job": true,
+    "same_members_sha256": true,
+    "same_query_vector_artifact": true
+  },
+  "real_services": {
+    "errors": 0,
+    "failures": 0,
+    "report_sha256": "b703b4e59b40551afbeca1a1ec3f48cacda1ec201fec577eacefa79e6077cff5",
+    "skipped": 0,
+    "tests": 63,
+    "time_seconds": 32.368
+  },
+  "schema_version": 1,
+  "source_base_commit": "c7fa93f274fa21222ca39710bcea7dc8ec38bd1d",
+  "source_python_sql_sha256": "08a8d011366f7191ab4fdbb28c27df092c11cc0ec87ce97e02560dd0dbbd8272",
+  "static_checks": {
+    "format": "pass",
+    "mypy_files": 79,
+    "phase1_to_phase8_examples": "pass",
+    "phase8_examples": 4,
+    "phase8_schemas": 9,
+    "ruff": "pass",
+    "strict_mypy": "pass"
+  },
+  "status": "pass",
+  "target_host_gate": "Run the documented make commands on the A10. No remote A10/H100 instance, CUDA scorer or Lambda network mount was qualified in this local execution.",
+  "wheel": {
+    "matching_python_sql_files": 80,
+    "sha256": "45b8641553caf31311e7334fc2a9622555f871b8e25bb6bfbd76ecc74dcba227"
+  }
+}

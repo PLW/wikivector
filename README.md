@@ -1,4 +1,4 @@
-# WikiVector — Phases 0 through 7
+# WikiVector — Phases 0 through 8
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -16,28 +16,69 @@ vectors. Phase 6 adds pinned XML dump inventories, bounded sequential ingestion,
 explicit source outcomes, durable batch journals and recovery after interruption.
 Phase 7 adds explicit PostgreSQL catalog migrations, immutable release and policy
 records, pinned selection jobs, lease-fenced workers and verified crash recovery.
-Parallel ingestion, full-corpus selection at scale, GPU selection, a serving index
-and an API remain later work.
+Phase 8 adds release-specific Qdrant collections, CPU query encoding, a bounded
+FastAPI service, durable HTTP selection submission, and committed-file results
+and exports. Parallel ingestion, full-corpus selection at scale and GPU selection
+remain later work.
 
-## Authoritative checkout
+## Authoritative checkout and Phase 8 review
 
-**`main` is the authoritative branch through Phase 7, package version 0.8.0.**
-Phases 4–7 have been merged with their commit histories preserved. Their phase
-branches and validation records remain historical references; current development
-and deployment start from `main`.
+`main` is the consolidated authoritative repository through Phase 7. The Phase 8
+implementation is **version 0.9.0** on **`phase/08-qdrant-http`**, based on that
+consolidated `main`. Review and merge its pull request before treating Phase 8 as
+part of `main`; phase tarballs are not needed.
 
-With your local changes committed or otherwise preserved, update on the A10 host
-from the repository checkout:
+[The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
+bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
+separates measured results from the A10-host gate, and [ANN qualification](docs/PHASE8_ANN.md)
+keeps approximate-search measurements separate from exhaustive correctness.
+
+Run on the **A10 host, inside the repository checkout**, with local edits already
+preserved:
 
 ```bash
 git status --short --branch
 git fetch origin
-git switch main
-git pull --ff-only origin main
+git switch phase/08-qdrant-http
+git pull --ff-only
+make WV_TARGET=a10 config-check
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 workers-down
+make WV_TARGET=a10 http-services-up
+make WV_TARGET=a10 catalog-migrate
+make WV_TARGET=a10 catalog-test
+make WV_TARGET=a10 http-test
+make WV_TARGET=a10 http-bootstrap
+make WV_TARGET=a10 smoke-http HTTP_RUN_NAME=phase8-review1
+make WV_TARGET=a10 http-up
+make WV_TARGET=a10 workers-up
+make WV_TARGET=a10 http-status
+make WV_TARGET=a10 image-info
 ```
 
-Use the existing private `deploy/a10.env` and artifact directories. The Phase 7
-commands below rebuild and validate the consolidated code.
+Use the existing private `deploy/a10.env`, persistent directories, model cache,
+and saved `/data/artifacts/phase5/phase5-review1` workflow. A different saved run
+can be selected with `HTTP_WORKFLOW_ROOT=/data/artifacts/phase5/YOUR_RUN` on both
+`http-bootstrap` and `smoke-http`. These commands do not download weights or
+re-encode the corpus. Query inference uses the cached E5 model on CPU.
+
+`http-bootstrap` explicitly migrates, imports, validates and activates through the
+CLI before API readiness is required. It safely reuses the preceding migration.
+`smoke-http` starts its own temporary loopback API, runs a real HTTP selection and
+CLI worker, checks pagination plus JSONL/Parquet reconstruction against saved-vector
+CLI replay, and stops its own server. `http-up` starts the persistent API.
+
+The API binds to `127.0.0.1:8000` on the host. `/docs` documents the request schemas;
+`/health/live` and `/health/ready` distinguish process liveness from release readiness.
+Search responses declare `bounded_ann` and their candidate limits. Exhaustive
+selections retain the existing authoritative CPU membership rule and all source
+occurrences. Their accepted files remain readable independently of Qdrant.
+
+The SQL migration upgrades schema 1 to 2 without changing migration 1 or existing
+release/job records. Restart workers with this version after migration. Preserve
+the matching PostgreSQL state and canonical artifacts together. The existing
+network-mount publication qualification remains a separate host requirement.
 
 ## Phase 7 update: version 0.8.0
 

@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare explicit temporary CI storage
-        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase7"
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase8"
       - name: Validate host without a GPU requirement
         run: make host-check-cpu
       - name: Build the shared CUDA-capable image
@@ -47,14 +47,24 @@ jobs:
           demo_schema=$(make -s jobs-demo-schema)
           make catalog-migrate CATALOG_SCHEMA="$demo_schema"
           make jobs-demo JOBS_DEMO_SCHEMA="$demo_schema"
+      - name: Start and probe Qdrant independently of API readiness
+        run: make http-services-up
+      - name: Test real Qdrant imports and HTTP service contracts
+        run: make http-test
+      - name: Reconstruct an exhaustive selection through the live HTTP server
+        run: |
+          http_schema=$(make -s smoke-http-demo-schema)
+          make catalog-migrate CATALOG_SCHEMA="$http_schema"
+          make smoke-http-demo HTTP_DEMO_SCHEMA="$http_schema"
       - name: Preserve reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase7-cpu-reports
+          name: phase8-cpu-reports
           path: |
-            ${{ runner.temp }}/wikivector-phase7/reports/*.json
-            ${{ runner.temp }}/wikivector-phase7/reports/*.xml
-            ${{ runner.temp }}/wikivector-phase7/artifacts/phase4/
-            ${{ runner.temp }}/wikivector-phase7/artifacts/phase7/demo/
+            ${{ runner.temp }}/wikivector-phase8/reports/*.json
+            ${{ runner.temp }}/wikivector-phase8/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase8/artifacts/phase4/
+            ${{ runner.temp }}/wikivector-phase8/artifacts/phase7/demo/
+            ${{ runner.temp }}/wikivector-phase8/artifacts/phase8/demo/
           if-no-files-found: ignore

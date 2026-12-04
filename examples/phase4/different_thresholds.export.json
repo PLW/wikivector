@@ -1,0 +1,98 @@
+{
+  "artifact": {
+    "media_type": "application/json",
+    "path": "manifests/1f7850708860356c1ff3a0f7289af41cf1efb9573751f827a054725a6fa4017e.json",
+    "schema_version": 1,
+    "sha256": "0e5d50b35de8a7d53895baf938680b6a1e41071a463cd96109c262b1c4a2861a",
+    "size_bytes": 3156
+  },
+  "manifest": {
+    "completion": "complete",
+    "export_id": "selection-export:v1:1f7850708860356c1ff3a0f7289af41cf1efb9573751f827a054725a6fa4017e",
+    "member_count": 3,
+    "members_sha256": "d83ee9c941fdf5ed58c38d16d92ee81f51fdd67281398a65b0f45e6bcbd12f2b",
+    "occurrence_count": 3,
+    "part_rows": 2,
+    "parts": [
+      {
+        "artifact": {
+          "media_type": "application/x-ndjson",
+          "path": "objects/sha256/cd/cdae926d6bfb8efb68bf72d02011dbed17b8c59dc65bc8353c3ffd3247c9fba0",
+          "schema_version": 1,
+          "sha256": "cdae926d6bfb8efb68bf72d02011dbed17b8c59dc65bc8353c3ffd3247c9fba0",
+          "size_bytes": 3756
+        },
+        "first_passage_id": "passage:v1:598ad4b25ac0f8276bd3780894c45dd84156e622380d1cdff041cca30025b9d5",
+        "format": "jsonl",
+        "last_passage_id": "passage:v1:66d9b3acb78e1246d1277520a62ae6e722ab9915376c214e4920b1235b5e997e",
+        "members_sha256": "cdae926d6bfb8efb68bf72d02011dbed17b8c59dc65bc8353c3ffd3247c9fba0",
+        "part_index": 0,
+        "row_count": 2,
+        "row_start": 0,
+        "schema_version": 1
+      },
+      {
+        "artifact": {
+          "media_type": "application/x-ndjson",
+          "path": "objects/sha256/c5/c504c5a0d1958e4659351b4cae9ac75cef2ab6a490ea6f69df25d97f773931d8",
+          "schema_version": 1,
+          "sha256": "c504c5a0d1958e4659351b4cae9ac75cef2ab6a490ea6f69df25d97f773931d8",
+          "size_bytes": 1862
+        },
+        "first_passage_id": "passage:v1:91c6a5b70b27c28f20b12c7443193227e94b6b38e1aea699ef285d6b49101347",
+        "format": "jsonl",
+        "last_passage_id": "passage:v1:91c6a5b70b27c28f20b12c7443193227e94b6b38e1aea699ef285d6b49101347",
+        "members_sha256": "c504c5a0d1958e4659351b4cae9ac75cef2ab6a490ea6f69df25d97f773931d8",
+        "part_index": 1,
+        "row_count": 1,
+        "row_start": 2,
+        "schema_version": 1
+      },
+      {
+        "artifact": {
+          "media_type": "application/vnd.apache.parquet",
+          "path": "objects/sha256/19/190a520e95105707f0c7a2962915ae77302729e23264af82eeaa9ee342ce0efa",
+          "schema_version": 1,
+          "sha256": "190a520e95105707f0c7a2962915ae77302729e23264af82eeaa9ee342ce0efa",
+          "size_bytes": 17272
+        },
+        "first_passage_id": "passage:v1:598ad4b25ac0f8276bd3780894c45dd84156e622380d1cdff041cca30025b9d5",
+        "format": "parquet",
+        "last_passage_id": "passage:v1:66d9b3acb78e1246d1277520a62ae6e722ab9915376c214e4920b1235b5e997e",
+        "members_sha256": "cdae926d6bfb8efb68bf72d02011dbed17b8c59dc65bc8353c3ffd3247c9fba0",
+        "part_index": 0,
+        "row_count": 2,
+        "row_start": 0,
+        "schema_version": 1
+      },
+      {
+        "artifact": {
+          "media_type": "application/vnd.apache.parquet",
+          "path": "objects/sha256/87/87f68dc45767143cfe5bf6801decf2eda22376d649e25eb06d0bbb8cd06af4ab",
+          "schema_version": 1,
+          "sha256": "87f68dc45767143cfe5bf6801decf2eda22376d649e25eb06d0bbb8cd06af4ab",
+          "size_bytes": 16379
+        },
+        "first_passage_id": "passage:v1:91c6a5b70b27c28f20b12c7443193227e94b6b38e1aea699ef285d6b49101347",
+        "format": "parquet",
+        "last_passage_id": "passage:v1:91c6a5b70b27c28f20b12c7443193227e94b6b38e1aea699ef285d6b49101347",
+        "members_sha256": "c504c5a0d1958e4659351b4cae9ac75cef2ab6a490ea6f69df25d97f773931d8",
+        "part_index": 1,
+        "row_count": 1,
+        "row_start": 2,
+        "schema_version": 1
+      }
+    ],
+    "record_type": "selection_export_manifest",
+    "result": {
+      "media_type": "application/json",
+      "path": "objects/sha256/e9/e9112c952fc1b837f3ded51b25895e50d746543170ab42fb31cd23579c1d5de5",
+      "schema_version": 1,
+      "sha256": "e9112c952fc1b837f3ded51b25895e50d746543170ab42fb31cd23579c1d5de5",
+      "size_bytes": 8524
+    },
+    "schema_version": 1,
+    "selection_id": "selection-result:v1:75e3206cb73dcde92aa140004f7c85ecaa01c94e79fc83efd5ba89d0271f4016"
+  },
+  "schema_version": 1
+}

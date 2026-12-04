@@ -1,0 +1,136 @@
+{
+  "bindings": [
+    {
+      "documents": null,
+      "kind": "synthetic",
+      "release": null,
+      "row_count": 6,
+      "schema_version": 1,
+      "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+      "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62",
+      "traceable_passages": null
+    }
+  ],
+  "completeness": "exhaustive-for-inputs",
+  "coverage": {
+    "blocks": [
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 0,
+        "row_stop": 2,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 2,
+        "row_stop": 4,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 4,
+        "row_stop": 6,
+        "schema_version": 1
+      }
+    ],
+    "eligible_rows": 6,
+    "filtered_rows": 0,
+    "phrase_count": 1,
+    "schema_version": 1,
+    "total_rows": 6
+  },
+  "input_sha256": "c0f158bfc113fa814989957e7cfff230127f41716a14cf2ff58b4e220742b9b9",
+  "members": [],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "query": {
+    "query": {
+      "combination": "any",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 4,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.handwritten.selection-oracle.v1",
+        "input": {
+          "implementation_version": "1",
+          "include_section_path": false,
+          "include_title": false,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "right"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/selection-oracle",
+        "model_revision": "4444444444444444444444444444444444444444",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "wikivector/selection-oracle",
+        "tokenizer_revision": "4444444444444444444444444444444444444444",
+        "vector_dtype": "float32"
+      },
+      "filters": {
+        "all": [],
+        "schema_version": 1
+      },
+      "phrases": [
+        {
+          "phrase_id": "q_empty",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Synthetic empty result",
+          "threshold": 1.0
+        }
+      ],
+      "query_id": "phase4-empty_result",
+      "record_type": "query_spec",
+      "schema_version": 1,
+      "score_comparison": "gte"
+    },
+    "record_type": "resolved_query",
+    "resolved_thresholds": [
+      {
+        "phrase_id": "q_empty",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 1.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "selection_result",
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:e86da856baa69a469d07e483a062e037dcae33bbfabadae1d6851fc4fead2301",
+  "selection_mode": "exact"
+}

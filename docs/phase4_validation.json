@@ -1,0 +1,97 @@
+{
+  "base_commit": "720c9ae3e52be89de888d5a18c8500777cd29be0",
+  "deployment": {
+    "a10_executed_here": false,
+    "h100_executed_here": false,
+    "local_docker_executed": false,
+    "network_mount_qualified_here": false,
+    "shared_image_ci": "Observed separately in the pull request and GitHub Actions artifact"
+  },
+  "environment": {
+    "installed_wheel": true,
+    "machine": "x86_64",
+    "platform": "Linux",
+    "python": "3.12.16",
+    "pythonpath_override": false,
+    "resolved_versions": {
+      "hatchling": "1.29.0",
+      "hypothesis": "6.170.24",
+      "mypy": "1.20.2",
+      "numpy": "2.5.5",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.4",
+      "pytest": "9.2.0",
+      "pytest-socket": "0.7.0",
+      "ruff": "0.17.6",
+      "uv": "0.13.9",
+      "wikivector": "0.5.0"
+    }
+  },
+  "fixtures": {
+    "batching_choices": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        256,
+        32
+      ]
+    ],
+    "downloads": 0,
+    "handwritten_cases": 7,
+    "installed_cli_review": "docs/phase4_cli_review.json",
+    "original_pinned_files": 8,
+    "phase4_schemas": 26
+  },
+  "independent_review": "Two runtime floating-point environment gaps found, fixed, and independently rechecked; no remaining blocking issue reported.",
+  "numeric_environment_subprocess_cases": [
+    "upward",
+    "downward",
+    "toward-zero",
+    "DAZ",
+    "FTZ",
+    "DAZ+FTZ"
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "observed_at_utc": "2026-12-02T09:07:58.498034+00:00",
+  "package_version": "0.5.0",
+  "phase": 4,
+  "previous_phase_schemas_and_examples_unchanged": true,
+  "requirements_lock": {
+    "changed": false,
+    "sha256": "838737a39585d7356fc4339be426937a7d0148b2c2a0ec574c69acdae7a29300"
+  },
+  "schema_version": 1,
+  "scope": [
+    "Precomputed normalized float32 input vectors",
+    "Exhaustive CPU selection for the complete declared bounded inputs",
+    "No encoder inference, model download, PostgreSQL or Qdrant",
+    "Bounded pilot retains metadata/vectors/results in RAM; not full-dump streaming",
+    "Export verification checks pinned result and complete coverage; it does not recompute original scoring from external source vectors"
+  ],
+  "static_checks": {
+    "bash_syntax_files": 18,
+    "ruff_format_python_files": 93,
+    "ruff_lint": "pass",
+    "strict_mypy_source_files": 38
+  },
+  "unit_tests": {
+    "errors": 0,
+    "failures": 0,
+    "new_phase4_tests": 357,
+    "seconds": 29.424,
+    "skipped": 0,
+    "sockets_disabled": true,
+    "strict_markers": true,
+    "tests": 1095
+  }
+}

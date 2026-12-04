@@ -42,7 +42,7 @@ x-app-volumes: &app-volumes
       create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase3}
+  image: ${WV_APP_IMAGE:-wikivector:phase4}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true

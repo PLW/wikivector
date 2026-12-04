@@ -5,7 +5,7 @@ ARG UV_VERSION
 ARG SOURCE_REVISION=unversioned
 ARG LOCK_SHA256=unknown
 LABEL org.opencontainers.image.title="wikivector" \
-      org.opencontainers.image.description="Shared A10/H100 immutable artifact publication and validation environment" \
+      org.opencontainers.image.description="Shared A10/H100 exhaustive passage selection and validation environment" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       io.wikivector.requirements.sha256="${LOCK_SHA256}"
 
@@ -18,6 +18,7 @@ ENV PYTHONUNBUFFERED=1 \
     XDG_CACHE_HOME=/tmp/cache \
     RUFF_CACHE_DIR=/tmp/ruff \
     MYPY_CACHE_DIR=/tmp/mypy \
+    HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \
     WV_CONFIG=/app/configs/a10.yaml \
     WV_ARTIFACT_ROOT=/data/artifacts \
     WV_CACHE_ROOT=/data/cache \

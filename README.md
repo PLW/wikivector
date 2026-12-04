@@ -1,4 +1,4 @@
-# WikiVector — Phases 0 through 3
+# WikiVector — Phases 0 through 4
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -8,12 +8,48 @@ and source/encoder/artifact protocols. Phase 2 adds traceable wikitext parsing,
 tokenizer-aware passage construction, a verified JSONL source adapter, and an
 offline passage-build command. Phase 3 adds immutable POSIX publication, aligned
 Parquet/NPY shards, stage receipts, verified releases and a bounded SSD cache.
-The production encoder, selector, vector serving index,
-API and full XML reader belong to later phases.
+Phase 4 adds an independent selection oracle, exhaustive blocked CPU selection,
+explicit numerical boundaries, complete source occurrences, and verified
+JSONL/Parquet exports. The production encoder, full-dump streaming, GPU selection,
+vector serving index and API belong to later phases.
+
+## Phase 4 update: version 0.5.0
+
+Use branch `phase/04-selection-correctness`, based on the consolidated Phase 3
+`main`. The [Phase 4 guide](docs/PHASE4.md) gives the exact host/container commands
+and output paths; [the selection contract](docs/SELECTION.md) specifies numerical
+boundaries, completeness, provenance, exports and cursors.
+
+Run **on the A10 host, from the checkout**:
+
+```bash
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 selection-demo SELECTION_RUN_NAME=phase4-review1 PASSAGE_BLOCK_SIZE=2 PHRASE_BATCH_SIZE=1 EXPORT_PART_ROWS=2
+make WV_TARGET=a10 selection-demo SELECTION_RUN_NAME=phase4-review2 PASSAGE_BLOCK_SIZE=5 PHRASE_BATCH_SIZE=3 EXPORT_PART_ROWS=3
+make WV_TARGET=a10 image-info
+```
+
+The seven handwritten cases include empty/all-match selections, exact inclusive
+boundaries, different phrase thresholds, and the regression in which only phrase
+B qualifies despite phrase A having a higher score. `make check` verifies four
+batching choices against the same independent reference and hand expectations.
+These commands run offline in the shared image, without a model or service.
+
+Container outputs are `/data/artifacts/phase4/<run>/<case>/`; the wrapper prints
+the matching **host** paths and a separate JSON report. Each case has immutable
+JSONL and Parquet parts, complete source links, a complete scan ledger, and a
+manifest published last. Selection IDs remain stable when only batching or
+export partition sizes change. Exports use their own store alongside the Phase 3
+store. The original dependency lock and all earlier schemas remain unchanged.
+
+This is an exhaustive arithmetic oracle over the supplied vectors. It retains
+bounded pilot inputs and results in RAM; full-Wikipedia streaming and semantic
+recall evaluation remain later work. See [the Phase 4 validation record](docs/PHASE4_VALIDATION.md).
 
 ## Phase 3 update: version 0.4.0
 
-Use branch `phase/03-immutable-artifacts`, based on the validated Phase 2 commit.
+Phase 3 is merged into `main`; its historical branch is `phase/03-immutable-artifacts`.
 The [Phase 3 guide](docs/PHASE3.md) explains the publication protocol, formats,
 retry rules, cross-region storage choices and deployment gate. Every command
 below runs **on the A10 host, from the checkout**; the wrappers run the shared

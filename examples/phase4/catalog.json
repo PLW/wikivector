@@ -1,0 +1,286 @@
+{
+  "batchings": [
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      256,
+      32
+    ]
+  ],
+  "files": [
+    {
+      "path": "examples/phase4/all_match.export.json",
+      "sha256": "0f91a74859dc0427bf363689c42fb4fea29523c72cc527fd34d7ca5c508c5bfb",
+      "size_bytes": 5876
+    },
+    {
+      "path": "examples/phase4/all_match.selection.json",
+      "sha256": "a0634dac663fdaefd7f8bef1aa3346d44feeb38cb9a082350c97417c04cec5f8",
+      "size_bytes": 18803
+    },
+    {
+      "path": "examples/phase4/all_match.verification.json",
+      "sha256": "c5f0dd45463b4f058f1b7336eeaee94e64e345df92d4eda12a170a9b870badd7",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/best_qualifying_regression.export.json",
+      "sha256": "bae49a0e3ed300238c42b391b1c5e153e40c30609b510fba05e2220b9c59f7a5",
+      "size_bytes": 2709
+    },
+    {
+      "path": "examples/phase4/best_qualifying_regression.selection.json",
+      "sha256": "9711d8496db1ce6a45fed6f800d5f1d754056f05c38dda2a5864147ab5a51ad3",
+      "size_bytes": 6995
+    },
+    {
+      "path": "examples/phase4/best_qualifying_regression.verification.json",
+      "sha256": "1778e2a49030f69499a9c377186664f182dd0e2b7fe511f56ed8710812f746c1",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/different_thresholds.export.json",
+      "sha256": "827790e58bd6bdb196ae62291fc7640be98ffde2304197e829746dc03fd63973",
+      "size_bytes": 4292
+    },
+    {
+      "path": "examples/phase4/different_thresholds.selection.json",
+      "sha256": "b10ad1711b37a6bc99169616646be91d0089998ff5e181be67187692e1f98148",
+      "size_bytes": 12043
+    },
+    {
+      "path": "examples/phase4/different_thresholds.verification.json",
+      "sha256": "8b400d76c5d1d4c1eb0844f70776806a97b80831aea9da6f082114a2a4130688",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/empty_result.export.json",
+      "sha256": "e440e7daf41bf4ef1cd59f1670d42ee2bf982324b25e04ca567aafce598e4d49",
+      "size_bytes": 2413
+    },
+    {
+      "path": "examples/phase4/empty_result.selection.json",
+      "sha256": "3aa1da117635a7f480ff76355b6fbc3f7a67295e561462a591c86fe375f9116b",
+      "size_bytes": 3676
+    },
+    {
+      "path": "examples/phase4/empty_result.verification.json",
+      "sha256": "8da758a2e749b1575ae849571882781f90ae1589c2263cf71fb32fe5879be4d9",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/inclusive_union.export.json",
+      "sha256": "d98e196df5095b684d7b9e915a97a0cbb80cc60d7fd45f117861b5947b1df29d",
+      "size_bytes": 4293
+    },
+    {
+      "path": "examples/phase4/inclusive_union.selection.json",
+      "sha256": "9f1e98f96ebd5a8187303dcbaad9c184c74de47a67fb8e6b2b472c4b0da7932b",
+      "size_bytes": 14700
+    },
+    {
+      "path": "examples/phase4/inclusive_union.verification.json",
+      "sha256": "af3aa2356f318aa8cd13b0d37f36c1b6e6824e5483d51b759b4616c023c072be",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/negative_direction.export.json",
+      "sha256": "903d8e553435a1b2c8e13f8378f3209a724a851c839a8811c5b82e9b171df3ee",
+      "size_bytes": 2709
+    },
+    {
+      "path": "examples/phase4/negative_direction.selection.json",
+      "sha256": "33fe853cf07273e15af6b82ad0ae5072e896fb8a6c6883248cf44d97ae06f8c8",
+      "size_bytes": 6213
+    },
+    {
+      "path": "examples/phase4/negative_direction.verification.json",
+      "sha256": "49ff65035a991f9c20cd7a727051f1fb1b5cb29a081dfdf86cc8a22c1c7ba47b",
+      "size_bytes": 466
+    },
+    {
+      "path": "examples/phase4/oracle.json",
+      "sha256": "7b62337c52241a5fabd871652e7f87a4a1d1c6e7216fdb224956270b1c4b0e62",
+      "size_bytes": 5992
+    },
+    {
+      "path": "examples/phase4/selection-input.json",
+      "sha256": "57f61f95aac46842ebbd1333f765fd258eef9653a43e821c6737e437fa61ff4e",
+      "size_bytes": 17540
+    },
+    {
+      "path": "examples/phase4/storage-query-vector-ids.json",
+      "sha256": "e0ce74299aabbddb76d4e6ccdced2ff5cca3fc49cc9f0598804683d4aa28108f",
+      "size_bytes": 1058
+    },
+    {
+      "path": "examples/phase4/storage-query-vectors.npy",
+      "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "size_bytes": 152
+    },
+    {
+      "path": "examples/phase4/storage-query.json",
+      "sha256": "e8af8fd754253b758eb675ec3d31728c188610e338f1111094117aaaa99cadc0",
+      "size_bytes": 1524
+    },
+    {
+      "path": "examples/phase4/zero_boundary.export.json",
+      "sha256": "0b1d2d54f98806fb5576d9c5d00e8ac75258cb45324c53f781852550c746172c",
+      "size_bytes": 5876
+    },
+    {
+      "path": "examples/phase4/zero_boundary.selection.json",
+      "sha256": "d4c88d89b5c9e3059ca17da9aeed942c0958c58de13927441f8192eb83cbd331",
+      "size_bytes": 16278
+    },
+    {
+      "path": "examples/phase4/zero_boundary.verification.json",
+      "sha256": "379560f9047f8482fadaa06cf88d1b62f880bb6e37df92ff8fdb9fe478a51d09",
+      "size_bytes": 466
+    },
+    {
+      "path": "schemas/phase4/BatchCoverage.schema.json",
+      "sha256": "1db71a17f1dc03cc409f06fabed663198401fd1904ddf0fe8bff703364f7e835",
+      "size_bytes": 715
+    },
+    {
+      "path": "schemas/phase4/BlockCoverage.schema.json",
+      "sha256": "5bd0f7730d8b270f7504b92c5373da96b676ae7cc817b14a4c3bc92d691fc5fb",
+      "size_bytes": 1893
+    },
+    {
+      "path": "schemas/phase4/CorpusBinding.schema.json",
+      "sha256": "3025d00abfa79a10ab8326fd6a7e1600674e55f62ba5224e02edd9132b4731e2",
+      "size_bytes": 2447
+    },
+    {
+      "path": "schemas/phase4/DemoCaseResult.schema.json",
+      "sha256": "b7faeea99f45edb850693d0d74782c428852c8c6d96dc13bc39c483a2b2d7940",
+      "size_bytes": 2145
+    },
+    {
+      "path": "schemas/phase4/ExportPage.schema.json",
+      "sha256": "dede04a5a1c6577b7072a75dcf9368cc739cdc5d90db58b75e795738761c87f5",
+      "size_bytes": 10083
+    },
+    {
+      "path": "schemas/phase4/ExportPart.schema.json",
+      "sha256": "22c3b55c49da792b23ae7e0ca9a00301a8c7b65427d7928a6a210e3b244bdd45",
+      "size_bytes": 2620
+    },
+    {
+      "path": "schemas/phase4/ExportPublication.schema.json",
+      "sha256": "7af12ed41019572e624de2614579cde021d89d0cf8c7267667d3f72d9eafa10f",
+      "size_bytes": 5405
+    },
+    {
+      "path": "schemas/phase4/ExportVerification.schema.json",
+      "sha256": "ed88405919177027a61330bb1a04fe146eb997c224a3f1b6117280aa19529675",
+      "size_bytes": 1493
+    },
+    {
+      "path": "schemas/phase4/OracleCase.schema.json",
+      "sha256": "656bfa17759663169dc53294e2d1f685a045ce9b198a5d668c8043d6faba56b2",
+      "size_bytes": 3011
+    },
+    {
+      "path": "schemas/phase4/OracleExpectedMember.schema.json",
+      "sha256": "0cc7d2186e1addc61b5753a1556b34264b26a259e5095aadfbc9f2855a75594e",
+      "size_bytes": 1454
+    },
+    {
+      "path": "schemas/phase4/OracleMatch.schema.json",
+      "sha256": "bc259eabab53cb823b8f99e36e774cf0a0cddb67f9c3a3ae8f1372d44df79493",
+      "size_bytes": 483
+    },
+    {
+      "path": "schemas/phase4/OraclePassage.schema.json",
+      "sha256": "059cd7cfa1668613ca17e61742c1f8ff74cf1d06fe7eda9694addbed0d78e309",
+      "size_bytes": 858
+    },
+    {
+      "path": "schemas/phase4/OraclePhrase.schema.json",
+      "sha256": "3f5f541e3eeea5b16a7428deef42b5fac072cb3ff51e37f70e8a5c3f649bec30",
+      "size_bytes": 624
+    },
+    {
+      "path": "schemas/phase4/OracleThreshold.schema.json",
+      "sha256": "7e92aacc8145634c142a9d2b1dbed7c796cb051f1fccc063a915dc5536aa73c9",
+      "size_bytes": 499
+    },
+    {
+      "path": "schemas/phase4/QualifyingMatch.schema.json",
+      "sha256": "ea44316d3ea899048148c6302e798a27b13fcf9fa0454986dec7610c3af303d1",
+      "size_bytes": 616
+    },
+    {
+      "path": "schemas/phase4/QueryVectorIds.schema.json",
+      "sha256": "0f04db762f5b68d3dfb117ceee4412f745e20d2621b5c2c3af11fa41b08903c6",
+      "size_bytes": 5566
+    },
+    {
+      "path": "schemas/phase4/SelectedPassage.schema.json",
+      "sha256": "f1be169259390ac1affb48997334976c3f5f855ae309343a92b18df123b4fa54",
+      "size_bytes": 8134
+    },
+    {
+      "path": "schemas/phase4/SelectionCoverage.schema.json",
+      "sha256": "7f86042c4b5614f194e2b133d43cb2111f8f7ded80ca866b6fd1fb64736e0d8a",
+      "size_bytes": 3009
+    },
+    {
+      "path": "schemas/phase4/SelectionCursor.schema.json",
+      "sha256": "e3118108a36b168c45bb06469adb015f07f483b8579f02c286d7e474d7a37b3a",
+      "size_bytes": 825
+    },
+    {
+      "path": "schemas/phase4/SelectionDataset.schema.json",
+      "sha256": "0d33ea50b3bbd607f1fdef45c65189c8c59be3bd84f04169b83d6afd47fc1053",
+      "size_bytes": 23777
+    },
+    {
+      "path": "schemas/phase4/SelectionDemoReport.schema.json",
+      "sha256": "8430559169c5198cb6e225e3ee062a6d9d525a20f83aa810a54a3c3aa2926b67",
+      "size_bytes": 3933
+    },
+    {
+      "path": "schemas/phase4/SelectionExportManifest.schema.json",
+      "sha256": "4579efe22019ef32dbf9f254db94a83c3ccc22e04b333ac73be1057ee6539330",
+      "size_bytes": 4643
+    },
+    {
+      "path": "schemas/phase4/SelectionOracle.schema.json",
+      "sha256": "17364b30c21c7e14b4af0c151d287ce1d9501e92f88cabe3704831161f54ed98",
+      "size_bytes": 6231
+    },
+    {
+      "path": "schemas/phase4/SelectionResult.schema.json",
+      "sha256": "41fad9f6055847fffc27a647718404b140d4b4f80c8270f843a4813ae72575a3",
+      "size_bytes": 28341
+    },
+    {
+      "path": "schemas/phase4/SerializedSelectionRow.schema.json",
+      "sha256": "738adc755583165946b7ca7063aa8dfc8ecb22c2f262e45f09e97a155b9cd513",
+      "size_bytes": 6979
+    },
+    {
+      "path": "schemas/phase4/SourceOccurrence.schema.json",
+      "sha256": "b1c27c05e4677f142c100b49151073e4b1dd201b9d5ca8ee6ff8b06aead8b24d",
+      "size_bytes": 3144
+    }
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "oracle_cases": 7,
+  "schema_version": 1,
+  "schemas": 26
+}

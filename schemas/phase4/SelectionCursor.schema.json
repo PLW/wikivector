@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "Exclusive position, stable across physical part and scoring batch sizes.",
+  "properties": {
+    "after_index": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "After Index",
+      "type": "integer"
+    },
+    "after_passage_id": {
+      "pattern": "^passage:v1:[0-9a-f]{64}$",
+      "title": "After Passage Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection_id": {
+      "pattern": "^selection-result:v1:[0-9a-f]{64}$",
+      "title": "Selection Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "selection_id",
+    "after_passage_id",
+    "after_index"
+  ],
+  "title": "SelectionCursor",
+  "type": "object"
+}

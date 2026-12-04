@@ -1,0 +1,229 @@
+{
+  "bindings": [
+    {
+      "documents": null,
+      "kind": "synthetic",
+      "release": null,
+      "row_count": 6,
+      "schema_version": 1,
+      "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+      "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62",
+      "traceable_passages": null
+    }
+  ],
+  "completeness": "exhaustive-for-inputs",
+  "coverage": {
+    "blocks": [
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          },
+          {
+            "compared_rows": 2,
+            "phrase_start": 1,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 0,
+        "row_stop": 2,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          },
+          {
+            "compared_rows": 2,
+            "phrase_start": 1,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 2,
+        "row_stop": 4,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 2,
+            "phrase_start": 0,
+            "phrase_stop": 1,
+            "schema_version": 1
+          },
+          {
+            "compared_rows": 2,
+            "phrase_start": 1,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 2,
+        "filtered_rows": 0,
+        "row_start": 4,
+        "row_stop": 6,
+        "schema_version": 1
+      }
+    ],
+    "eligible_rows": 6,
+    "filtered_rows": 0,
+    "phrase_count": 2,
+    "schema_version": 1,
+    "total_rows": 6
+  },
+  "input_sha256": "3ae2dce11ade4fb46785dc31b6424382bae731c1c3d93993807de4c0257c2af9",
+  "members": [
+    {
+      "best_phrase_id": "B",
+      "best_score": 0.8700000047683716,
+      "matches": [
+        {
+          "phrase_id": "B",
+          "schema_version": 1,
+          "score": 0.8700000047683716,
+          "threshold": 0.85
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "18f8de2ac3ae18cff341d7dc37368ab144734988b227927adc511d956b990368",
+            "document_id": "document:v1:825ece3935fef7fc2060bf020e8c10e9403e86e8818caefb381b699dab411be0",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 1,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:4b46171bd5d44904cebb51d61d4763a15c2067a949912edb867430edc8933456",
+            "schema_version": 1,
+            "source_revision_id": 4001,
+            "source_url": "https://example.org/wiki/attention?oldid=4001",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Synthetic attention",
+            "wiki": "selectionfixture"
+          },
+          "row_index": 0,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:17a311d52ec05097d6223f13f8741dea1e02ad961cd495c2da57402c314a61cb",
+          "source_id": "selection-fixture:v1:5d7580696d189cf03ad0a2b038f026f9a73b6021bba00f075f7e1cb673bb1a62"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:a0e9d3cf4808b0bd3507b89c8e5645db2b58e68ced01138e744bf53465472658",
+        "categories": [
+          "Machine learning"
+        ],
+        "char_end": 64,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:910c43656eae5e32ec15d307bdf19379227c14fac6dd95c53cefaff2329775b2",
+        "document_id": "document:v1:825ece3935fef7fc2060bf020e8c10e9403e86e8818caefb381b699dab411be0",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:598ad4b25ac0f8276bd3780894c45dd84156e622380d1cdff041cca30025b9d5",
+        "record_type": "passage",
+        "revision_id": "revision:v1:4b46171bd5d44904cebb51d61d4763a15c2067a949912edb867430edc8933456",
+        "schema_version": 1,
+        "section_path": [
+          "Synthetic examples"
+        ],
+        "text": "Synthetic useful passage about attention: α and weighted values.",
+        "text_sha256": "18f8de2ac3ae18cff341d7dc37368ab144734988b227927adc511d956b990368",
+        "title": "Synthetic attention"
+      },
+      "schema_version": 1
+    }
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "query": {
+    "query": {
+      "combination": "any",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 4,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.handwritten.selection-oracle.v1",
+        "input": {
+          "implementation_version": "1",
+          "include_section_path": false,
+          "include_title": false,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "right"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/selection-oracle",
+        "model_revision": "4444444444444444444444444444444444444444",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "wikivector/selection-oracle",
+        "tokenizer_revision": "4444444444444444444444444444444444444444",
+        "vector_dtype": "float32"
+      },
+      "filters": {
+        "all": [],
+        "schema_version": 1
+      },
+      "phrases": [
+        {
+          "phrase_id": "A",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Higher score below its own threshold",
+          "threshold": 0.95
+        },
+        {
+          "phrase_id": "B",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Lower score exceeding its own threshold",
+          "threshold": 0.85
+        }
+      ],
+      "query_id": "phase4-best_qualifying_regression",
+      "record_type": "query_spec",
+      "schema_version": 1,
+      "score_comparison": "gte"
+    },
+    "record_type": "resolved_query",
+    "resolved_thresholds": [
+      {
+        "phrase_id": "A",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 0.95
+      },
+      {
+        "phrase_id": "B",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 0.85
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "selection_result",
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:a544f3a90e12cb00bab95a50d1ebfa31d3ddb02044fa2b5c9f7334a961d271f5",
+  "selection_mode": "exact"
+}

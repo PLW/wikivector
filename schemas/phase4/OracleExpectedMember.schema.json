@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "OracleMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": {
+          "minLength": 1,
+          "title": "Phrase Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "score": {
+          "ge": -1.0,
+          "le": 1.0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phrase_id",
+        "score"
+      ],
+      "title": "OracleMatch",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "best_phrase_id": {
+      "minLength": 1,
+      "title": "Best Phrase Id",
+      "type": "string"
+    },
+    "best_score": {
+      "ge": -1.0,
+      "le": 1.0,
+      "title": "Best Score",
+      "type": "number"
+    },
+    "matches": {
+      "items": {
+        "$ref": "#/$defs/OracleMatch"
+      },
+      "minItems": 1,
+      "title": "Matches",
+      "type": "array"
+    },
+    "name": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "name",
+    "matches",
+    "best_phrase_id",
+    "best_score"
+  ],
+  "title": "OracleExpectedMember",
+  "type": "object"
+}

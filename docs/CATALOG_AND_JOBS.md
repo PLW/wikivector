@@ -52,6 +52,7 @@ incompatible schema. It must not call `migrate()` automatically:
 ```python
 from wikivector.catalog.repository import Catalog
 from wikivector.jobs.queue import JobQueue
+
 catalog = Catalog(config.services.postgres_dsn.get_secret_value(), schema=schema)
 status = catalog.check_schema()  # Compatibility only; no DDL.
 queue = JobQueue(catalog)

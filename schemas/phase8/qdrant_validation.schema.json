@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "IndexSpecification": {
+      "additionalProperties": false,
+      "description": "One physical collection policy, recorded before import and never retuned in place.\n\nThresholds are Qdrant's kibibyte units. Small correctness fixtures may remain\nbelow the HNSW build threshold; their successful searches do not qualify ANN\nrecall. The separate benchmark explicitly requires an indexed large corpus.",
+      "properties": {
+        "collection_prefix": {
+          "default": "wv",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "title": "Collection Prefix",
+          "type": "string"
+        },
+        "distance": {
+          "const": "Cosine",
+          "default": "Cosine",
+          "title": "Distance",
+          "type": "string"
+        },
+        "full_scan_threshold_kb": {
+          "default": 10000,
+          "maximum": 1000000,
+          "minimum": 10,
+          "title": "Full Scan Threshold Kb",
+          "type": "integer"
+        },
+        "hnsw_ef_construct": {
+          "default": 128,
+          "maximum": 1024,
+          "minimum": 16,
+          "title": "Hnsw Ef Construct",
+          "type": "integer"
+        },
+        "hnsw_m": {
+          "default": 16,
+          "maximum": 128,
+          "minimum": 4,
+          "title": "Hnsw M",
+          "type": "integer"
+        },
+        "hnsw_on_disk": {
+          "default": true,
+          "title": "Hnsw On Disk",
+          "type": "boolean"
+        },
+        "import_batch_rows": {
+          "default": 256,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Import Batch Rows",
+          "type": "integer"
+        },
+        "indexing_threshold_kb": {
+          "default": 1,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Indexing Threshold Kb",
+          "type": "integer"
+        },
+        "payload_schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Payload Schema Version",
+          "type": "integer"
+        },
+        "quantization": {
+          "const": "none",
+          "default": "none",
+          "title": "Quantization",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "qdrant_index_specification",
+          "default": "qdrant_index_specification",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "vector_dtype": {
+          "const": "float32",
+          "default": "float32",
+          "title": "Vector Dtype",
+          "type": "string"
+        },
+        "vectors_on_disk": {
+          "default": true,
+          "title": "Vectors On Disk",
+          "type": "boolean"
+        }
+      },
+      "title": "IndexSpecification",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Full source/payload/vector reconciliation; publishing this precedes activation.",
+  "properties": {
+    "collection_name": {
+      "minLength": 1,
+      "title": "Collection Name",
+      "type": "string"
+    },
+    "dimension": {
+      "minimum": 1,
+      "title": "Dimension",
+      "type": "integer"
+    },
+    "embedding_space_id": {
+      "pattern": "^embedding-space:v1:[0-9a-f]{64}$",
+      "title": "Embedding Space Id",
+      "type": "string"
+    },
+    "index_spec": {
+      "$ref": "#/$defs/IndexSpecification"
+    },
+    "inventory_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Inventory Sha256",
+      "type": "string"
+    },
+    "payload_fields": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Payload Fields",
+      "type": "array"
+    },
+    "point_count": {
+      "minimum": 0,
+      "title": "Point Count",
+      "type": "integer"
+    },
+    "record_type": {
+      "const": "qdrant_validation",
+      "default": "qdrant_validation",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "release_id": {
+      "pattern": "^catalog-release:v1:[0-9a-f]{64}$",
+      "title": "Release Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "server_version": {
+      "minLength": 1,
+      "title": "Server Version",
+      "type": "string"
+    },
+    "source_rows": {
+      "minimum": 0,
+      "title": "Source Rows",
+      "type": "integer"
+    },
+    "state": {
+      "const": "validated",
+      "default": "validated",
+      "title": "State",
+      "type": "string"
+    },
+    "validation_id": {
+      "pattern": "^qdrant-validation:v1:[0-9a-f]{64}$",
+      "title": "Validation Id",
+      "type": "string"
+    },
+    "vector_comparison": {
+      "const": "qdrant-cosine-f32-normalized-atol2e-6-rtol2e-6-v1",
+      "default": "qdrant-cosine-f32-normalized-atol2e-6-rtol2e-6-v1",
+      "title": "Vector Comparison",
+      "type": "string"
+    }
+  },
+  "required": [
+    "validation_id",
+    "release_id",
+    "embedding_space_id",
+    "collection_name",
+    "index_spec",
+    "dimension",
+    "source_rows",
+    "point_count",
+    "inventory_sha256",
+    "server_version",
+    "payload_fields"
+  ],
+  "title": "QdrantValidation",
+  "type": "object"
+}

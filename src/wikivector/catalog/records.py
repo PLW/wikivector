@@ -77,3 +77,20 @@ class CatalogSchemaStatus(Record):
     server_version: int = Field(ge=160000)
     schema_name: str
     compatible: Literal[True] = True
+
+
+class CatalogMigration(Record):
+    version: int = Field(ge=1)
+    sha256: str
+
+
+class CatalogSchemaStatusV2(Record):
+    """New report type; the Phase 7 schema-status example remains readable."""
+
+    record_type: Literal["catalog_schema_status_v2"] = "catalog_schema_status_v2"
+    expected_version: Literal[2] = 2
+    actual_version: Literal[2] = 2
+    migrations: tuple[CatalogMigration, ...]
+    server_version: int = Field(ge=160000)
+    schema_name: str
+    compatible: Literal[True] = True

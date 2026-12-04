@@ -1,0 +1,83 @@
+{
+  "backend": "torch-transformers",
+  "batch_size": 32,
+  "cpu_threads": 4,
+  "device": "cpu",
+  "embedding": {
+    "compute_dtype": "float32",
+    "cosine_max": 1.0,
+    "cosine_min": -1.0,
+    "dimension": 768,
+    "encoder_kind": "huggingface",
+    "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+    "input": {
+      "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+      "include_section_path": true,
+      "include_title": true,
+      "max_tokens": 512,
+      "passage_prefix": "passage: ",
+      "query_prefix": "query: ",
+      "schema_version": 1,
+      "separator": "\n",
+      "truncation": "reject"
+    },
+    "metric": "cosine",
+    "model_repository": "intfloat/e5-base-v2",
+    "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "normalize": true,
+    "pooling": "mean",
+    "schema_version": 1,
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "vector_dtype": "float32"
+  },
+  "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+  "input_policy": {
+    "implementation_version": "wikivector.input.v2",
+    "include_section_path": true,
+    "include_title": true,
+    "max_tokens": 512,
+    "metadata_max_tokens": 96,
+    "metadata_policy": "unicode-token-prefix.v1",
+    "passage_prefix": "passage: ",
+    "query_prefix": "query: ",
+    "schema_version": 1,
+    "section_label": "Section: ",
+    "section_separator": " > ",
+    "separator": "\n",
+    "title_label": "Title: ",
+    "truncation": "reject"
+  },
+  "numerical_policy": "float32-eager-masked-mean-l2-no-tf32-v1",
+  "package_versions": [
+    {
+      "name": "numpy",
+      "schema_version": 1,
+      "version": "2.5.5"
+    },
+    {
+      "name": "safetensors",
+      "schema_version": 1,
+      "version": "0.8.0"
+    },
+    {
+      "name": "tokenizers",
+      "schema_version": 1,
+      "version": "0.22.2"
+    },
+    {
+      "name": "torch",
+      "schema_version": 1,
+      "version": "2.11.0+cu128"
+    },
+    {
+      "name": "transformers",
+      "schema_version": 1,
+      "version": "4.57.6"
+    }
+  ],
+  "profile_id": "query-execution-profile:v1:3648899095b08ac942f77da8701bb7c69664106464adcc192e2d5026f659cf59",
+  "record_type": "query_execution_profile",
+  "schema_version": 1,
+  "truncation": "reject"
+}

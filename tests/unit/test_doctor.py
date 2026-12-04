@@ -63,6 +63,23 @@ def test_missing_cache_only_fails_when_explicitly_required(tmp_path: Path) -> No
     assert by_name(report, "model_cache").status == "fail"
 
 
+def test_version_inventory_includes_http_distributions_without_importing_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    names = ("fastapi", "uvicorn", "starlette", "httpx")
+    distributions = [
+        types.SimpleNamespace(metadata={"Name": name}, version=f"1.0.{index}")
+        for index, name in enumerate(names)
+    ]
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: distributions)
+
+    def unexpected(*args: object, **kwargs: object) -> Any:
+        raise AssertionError("Distribution inventory imported a runtime library")
+
+    monkeypatch.setattr(importlib, "import_module", unexpected)
+    assert doctor.installed_versions() == {name: f"1.0.{index}" for index, name in enumerate(names)}
+
+
 def test_only_complete_pinned_cache_passes(tmp_path: Path) -> None:
     config = config_at(tmp_path)
     snapshot = (

@@ -22,7 +22,7 @@ from wikivector.catalog.errors import (
     SchemaMismatch,
 )
 from wikivector.catalog.records import record_reference
-from wikivector.catalog.repository import Catalog
+from wikivector.catalog.repository import SCHEMA_VERSION, Catalog
 from wikivector.contracts import QueryPhrase, QuerySpec, ThresholdPolicy
 from wikivector.jobs.queue import JobQueue
 from wikivector.jobs.records import JobClaim, JobOptions, PreparedJobQuery, SelectionJobRequest
@@ -108,10 +108,10 @@ def test_competing_explicit_migrations_are_serialized(catalog_unmigrated: Catalo
 def test_unknown_schema_version_fails_startup(catalog: Catalog) -> None:
     with catalog.connection() as connection:
         connection.execute(
-            sql.SQL("INSERT INTO {} (version, checksum) VALUES (2, %s)").format(
+            sql.SQL("INSERT INTO {} (version, checksum) VALUES (%s, %s)").format(
                 catalog.table("schema_migrations")
             ),
-            ("f" * 64,),
+            (SCHEMA_VERSION + 1, "f" * 64),
         )
     with pytest.raises(SchemaMismatch, match="version"):
         JobQueue(catalog)

@@ -56,7 +56,7 @@ x-app-volumes: &app-volumes
       create_host_path: false
 
 x-app: &app
-  image: ${WV_APP_IMAGE:-wikivector:phase7}
+  image: ${WV_APP_IMAGE:-wikivector:phase8}
   platform: linux/amd64
   user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
   init: true
@@ -128,7 +128,7 @@ services:
         source: ./pyproject.toml
         target: /workspace/pyproject.toml
         read_only: true
-    command: [python, -m, pytest, tests/unit, --strict-markers, --disable-socket, -o, cache_dir=/tmp/pytest]
+    command: [python, -m, pytest, tests/unit, --strict-markers, --disable-socket, --allow-unix-socket, -o, cache_dir=/tmp/pytest]
 
   tool:
     <<: *app
@@ -191,7 +191,7 @@ services:
   postgres:
     image: ${WV_POSTGRES_IMAGE:?Load deploy/images.lock.json}
     platform: linux/amd64
-    profiles: [services, catalog, workers]
+    profiles: [services, catalog, workers, http]
     networks: [catalog]
     environment:
       POSTGRES_USER: wikivector
@@ -213,12 +213,15 @@ services:
   qdrant:
     image: ${WV_QDRANT_IMAGE:?Load deploy/images.lock.json}
     platform: linux/amd64
-    profiles: [services]
+    profiles: [services, http]
+    networks: [catalog]
     user: ${WV_UID:?Set user id}:${WV_GID:?Set group id}
     environment:
       QDRANT__TELEMETRY_DISABLED: "true"
       QDRANT__STORAGE__STORAGE_PATH: /qdrant/storage
       QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
+      QDRANT__STORAGE__PERFORMANCE__MAX_SEARCH_THREADS: ${WV_QDRANT_THREADS:-4}
+      QDRANT__STORAGE__PERFORMANCE__MAX_OPTIMIZATION_THREADS: ${WV_QDRANT_THREADS:-4}
     volumes:
       - type: bind
         source: ${WV_STATE_HOST_PATH:?Set state path}/qdrant
@@ -249,6 +252,77 @@ services:
       WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
       WV_TEST_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
     command: [wikivector, catalog, check, --config, "/app/configs/${WV_TARGET:-a10}.yaml", --schema, "${WV_CATALOG_SCHEMA:-wikivector}", --json]
+
+  # CLI bootstrap and service integration tests reach both databases directly.
+  # Neither command requires a running API or performs an implicit migration.
+  tool-http:
+    <<: *app
+    profiles: [http]
+    networks: [catalog]
+    environment:
+      <<: *app-environment
+      WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+      WV_TEST_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+      WV_QDRANT_URL: http://qdrant:6333
+      WV_TEST_QDRANT_URL: http://qdrant:6333
+    command: [wikivector, doctor, --device, cpu, --services, --json]
+
+  api:
+    <<: *app
+    profiles: [http]
+    networks: [default, catalog]
+    environment:
+      <<: *app-environment
+      WV_POSTGRES_DSN: postgresql://wikivector:${WV_POSTGRES_PASSWORD:?Set credential}@postgres:5432/wikivector
+      WV_QDRANT_URL: http://qdrant:6333
+      OMP_NUM_THREADS: ${WV_API_CPU_THREADS:-4}
+      MKL_NUM_THREADS: ${WV_API_CPU_THREADS:-4}
+      OPENBLAS_NUM_THREADS: ${WV_API_CPU_THREADS:-4}
+    ports:
+      - "${WV_API_BIND_HOST:-127.0.0.1}:${WV_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Qdrant readiness is checked by the application and http-services-up;
+      # the upstream image does not promise curl, wget or Python for a probe.
+      qdrant:
+        condition: service_started
+    # The CLI launches exactly one Uvicorn process; CPU encoding has its own
+    # bounded executor. GPU reservations remain exclusive to the bulk encoder.
+    command:
+      - wikivector
+      - api
+      - serve
+      - --config
+      - "/app/configs/${WV_TARGET:-a10}.yaml"
+      - --schema
+      - "${WV_CATALOG_SCHEMA:-wikivector}"
+      - --source-store
+      - "${WV_JOB_SOURCE_STORE:-/data/artifacts/catalog/corpus}"
+      - --result-store
+      - "${WV_JOB_RESULT_STORE:-/data/artifacts/catalog/jobs}"
+      - --namespace
+      - "${WV_JOB_NAMESPACE:-dev}"
+      - --label
+      - "${WV_API_RELEASE_LABEL:-default}"
+      - --cpu-threads
+      - "${WV_API_CPU_THREADS:-4}"
+      - --query-batch-size
+      - "${WV_API_QUERY_BATCH_SIZE:-32}"
+      - --maximum-rows
+      - "${WV_JOB_MAXIMUM_ROWS:-100000}"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5).read()"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+    restart: unless-stopped
 
   worker:
     <<: *app

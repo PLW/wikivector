@@ -71,7 +71,7 @@ def test_catalog_network_is_internal_and_worker_startup_never_migrates() -> None
     for name in ("postgres", "tool-catalog", "worker"):
         assert services[name]["networks"] == ["catalog"]
         assert not services[name].get("ports")
-    assert set(services["postgres"]["profiles"]) == {"catalog", "services", "workers"}
+    assert set(services["postgres"]["profiles"]) == {"catalog", "services", "workers", "http"}
     assert services["tool"]["network_mode"] == "none"
     assert set(services["tool-services"]["networks"]) == {"catalog", "default"}
     assert "WV_QDRANT_URL" in services["tool-services"]["environment"]
@@ -510,14 +510,14 @@ def test_catalog_record_examples_remain_in_the_offline_gate(
     assert not any("migrate" in command or "tool-catalog" in command for command in commands)
 
 
-def test_fresh_environments_use_phase7_without_rewriting_existing_private_settings(
+def test_fresh_environments_use_current_image_without_rewriting_existing_private_settings(
     catalog_host: tuple[Path, dict[str, str], Path],
 ) -> None:
     checkout = catalog_host[0]
-    assert "WV_APP_IMAGE=wikivector:phase7" in (checkout / "deploy/a10.env").read_text()
+    assert "WV_APP_IMAGE=wikivector:phase8" in (checkout / "deploy/a10.env").read_text()
     for target in ("a10", "h100"):
         assert (
-            "WV_APP_IMAGE=wikivector:phase7" in (REPO / f"deploy/{target}.env.example").read_text()
+            "WV_APP_IMAGE=wikivector:phase8" in (REPO / f"deploy/{target}.env.example").read_text()
         )
 
 
@@ -544,5 +544,5 @@ def test_ci_orders_offline_checks_before_explicit_catalog_migration_and_live_tes
     reports = next(
         step["with"] for step in steps if step.get("uses", "").startswith("actions/upload-artifact")
     )
-    assert reports["name"] == "phase7-cpu-reports"
+    assert reports["name"] == "phase8-cpu-reports"
     assert "artifacts/phase4/" in reports["path"] and "artifacts/phase7/demo/" in reports["path"]

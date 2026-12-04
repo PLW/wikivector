@@ -1,0 +1,95 @@
+{
+  "additionalProperties": false,
+  "description": "One physical collection policy, recorded before import and never retuned in place.\n\nThresholds are Qdrant's kibibyte units. Small correctness fixtures may remain\nbelow the HNSW build threshold; their successful searches do not qualify ANN\nrecall. The separate benchmark explicitly requires an indexed large corpus.",
+  "properties": {
+    "collection_prefix": {
+      "default": "wv",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$",
+      "title": "Collection Prefix",
+      "type": "string"
+    },
+    "distance": {
+      "const": "Cosine",
+      "default": "Cosine",
+      "title": "Distance",
+      "type": "string"
+    },
+    "full_scan_threshold_kb": {
+      "default": 10000,
+      "maximum": 1000000,
+      "minimum": 10,
+      "title": "Full Scan Threshold Kb",
+      "type": "integer"
+    },
+    "hnsw_ef_construct": {
+      "default": 128,
+      "maximum": 1024,
+      "minimum": 16,
+      "title": "Hnsw Ef Construct",
+      "type": "integer"
+    },
+    "hnsw_m": {
+      "default": 16,
+      "maximum": 128,
+      "minimum": 4,
+      "title": "Hnsw M",
+      "type": "integer"
+    },
+    "hnsw_on_disk": {
+      "default": true,
+      "title": "Hnsw On Disk",
+      "type": "boolean"
+    },
+    "import_batch_rows": {
+      "default": 256,
+      "maximum": 4096,
+      "minimum": 1,
+      "title": "Import Batch Rows",
+      "type": "integer"
+    },
+    "indexing_threshold_kb": {
+      "default": 1,
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Indexing Threshold Kb",
+      "type": "integer"
+    },
+    "payload_schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Payload Schema Version",
+      "type": "integer"
+    },
+    "quantization": {
+      "const": "none",
+      "default": "none",
+      "title": "Quantization",
+      "type": "string"
+    },
+    "record_type": {
+      "const": "qdrant_index_specification",
+      "default": "qdrant_index_specification",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "vector_dtype": {
+      "const": "float32",
+      "default": "float32",
+      "title": "Vector Dtype",
+      "type": "string"
+    },
+    "vectors_on_disk": {
+      "default": true,
+      "title": "Vectors On Disk",
+      "type": "boolean"
+    }
+  },
+  "title": "IndexSpecification",
+  "type": "object"
+}

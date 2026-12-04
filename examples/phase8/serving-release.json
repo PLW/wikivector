@@ -1,0 +1,193 @@
+{
+  "artifact": {
+    "media_type": "application/json",
+    "path": "objects/sha256/6c/6cc533fb2b8570bb207a4286760b5c8455f83927647131badd01124cbd97101c",
+    "schema_version": 1,
+    "sha256": "6cc533fb2b8570bb207a4286760b5c8455f83927647131badd01124cbd97101c",
+    "size_bytes": 4888
+  },
+  "binding": {
+    "query_profile": {
+      "backend": "torch-transformers",
+      "batch_size": 32,
+      "cpu_threads": 4,
+      "device": "cpu",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 768,
+        "encoder_kind": "huggingface",
+        "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "intfloat/e5-base-v2",
+        "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "normalize": true,
+        "pooling": "mean",
+        "schema_version": 1,
+        "tokenizer_repository": "intfloat/e5-base-v2",
+        "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "vector_dtype": "float32"
+      },
+      "implementation": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+      "input_policy": {
+        "implementation_version": "wikivector.input.v2",
+        "include_section_path": true,
+        "include_title": true,
+        "max_tokens": 512,
+        "metadata_max_tokens": 96,
+        "metadata_policy": "unicode-token-prefix.v1",
+        "passage_prefix": "passage: ",
+        "query_prefix": "query: ",
+        "schema_version": 1,
+        "section_label": "Section: ",
+        "section_separator": " > ",
+        "separator": "\n",
+        "title_label": "Title: ",
+        "truncation": "reject"
+      },
+      "numerical_policy": "float32-eager-masked-mean-l2-no-tf32-v1",
+      "package_versions": [
+        {
+          "name": "numpy",
+          "schema_version": 1,
+          "version": "2.5.5"
+        },
+        {
+          "name": "safetensors",
+          "schema_version": 1,
+          "version": "0.8.0"
+        },
+        {
+          "name": "tokenizers",
+          "schema_version": 1,
+          "version": "0.22.2"
+        },
+        {
+          "name": "torch",
+          "schema_version": 1,
+          "version": "2.11.0+cu128"
+        },
+        {
+          "name": "transformers",
+          "schema_version": 1,
+          "version": "4.57.6"
+        }
+      ],
+      "profile_id": "query-execution-profile:v1:3648899095b08ac942f77da8701bb7c69664106464adcc192e2d5026f659cf59",
+      "record_type": "query_execution_profile",
+      "schema_version": 1,
+      "truncation": "reject"
+    },
+    "record_type": "serving_release",
+    "release": {
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 768,
+        "encoder_kind": "huggingface",
+        "implementation_version": "wikivector.e5.v1:float32-eager-masked-mean-l2-no-tf32",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "intfloat/e5-base-v2",
+        "model_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "normalize": true,
+        "pooling": "mean",
+        "schema_version": 1,
+        "tokenizer_repository": "intfloat/e5-base-v2",
+        "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "vector_dtype": "float32"
+      },
+      "record_type": "catalog_release",
+      "release_id": "catalog-release:v1:2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+      "schema_version": 1,
+      "sources": [
+        {
+          "media_type": "application/json",
+          "path": "releases/aa26c28c153e205392d64f64b26970ee575bf8dccd6b0a5e327ebb2f223af5c7.json",
+          "schema_version": 1,
+          "sha256": "a72d22675a58b8589b4e06cbd08cff8713e23cc6f16890b1fe87b57e30fd1d5c",
+          "size_bytes": 4009
+        }
+      ],
+      "vector_rows": 236
+    },
+    "schema_version": 1,
+    "serving_release_id": "serving-release:v1:cf1788830632fa183f70424618650665c40cffae452fd744457a137753bce1c8",
+    "validation": {
+      "collection_name": "wv_2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+      "dimension": 768,
+      "embedding_space_id": "embedding-space:v1:6774bafb4adb84554c3d510ff982dc09c0c7522bdaae882237f25065454eb829",
+      "index_spec": {
+        "collection_prefix": "wv",
+        "distance": "Cosine",
+        "full_scan_threshold_kb": 10000,
+        "hnsw_ef_construct": 128,
+        "hnsw_m": 16,
+        "hnsw_on_disk": true,
+        "import_batch_rows": 256,
+        "indexing_threshold_kb": 1,
+        "payload_schema_version": 1,
+        "quantization": "none",
+        "record_type": "qdrant_index_specification",
+        "schema_version": 1,
+        "vector_dtype": "float32",
+        "vectors_on_disk": true
+      },
+      "inventory_sha256": "3a7c163b2ff800d804f53172f25df3fb082850dfbfc2b6105eaf9209c95e9c31",
+      "payload_fields": [
+        "canonical_document_id",
+        "categories",
+        "document_id",
+        "embedding_space_id",
+        "is_redirect",
+        "language",
+        "namespace",
+        "passage_id",
+        "release_id",
+        "revision_id",
+        "section_path",
+        "title"
+      ],
+      "point_count": 236,
+      "record_type": "qdrant_validation",
+      "release_id": "catalog-release:v1:2eabeedbe2c9c03872a1ea6f282b35a9e29a524a1c2d9707afa7e34690cde815",
+      "schema_version": 1,
+      "server_version": "1.17.0",
+      "source_rows": 236,
+      "state": "validated",
+      "validation_id": "qdrant-validation:v1:19d2c5545779bed405be58d456b4b15e55830681f7368b1f1910dd7c89d66ea9",
+      "vector_comparison": "qdrant-cosine-f32-normalized-atol2e-6-rtol2e-6-v1"
+    },
+    "validation_artifact": {
+      "media_type": "application/json",
+      "path": "objects/sha256/98/98a650b3410a83b62b77391a34872011414f5d5e2943e0e631afb4e80f93fa89",
+      "schema_version": 1,
+      "sha256": "98a650b3410a83b62b77391a34872011414f5d5e2943e0e631afb4e80f93fa89",
+      "size_bytes": 1256
+    }
+  },
+  "schema_version": 1
+}

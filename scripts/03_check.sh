@@ -19,16 +19,17 @@ run_check() {
     selection) wv_compose run --rm --no-deps tool python scripts/phase4_examples.py ;;
     workflow) wv_compose run --rm --no-deps tool python scripts/phase5_examples.py ;;
     dump) wv_compose run --rm --no-deps tool python scripts/phase6_examples.py ;;
+    catalog-records) wv_compose run --rm --no-deps tool python scripts/phase7_examples.py ;;
     runtime)
       wv_compose run --rm --no-deps tool python scripts/check_model_runtime.py --report /data/reports/model-runtime.json
       printf 'Model runtime report on host: %s/model-runtime.json\n' "$(wv_env_value WV_REPORT_HOST_PATH)"
       ;;
     doctor) wv_compose run --rm --no-deps tool wikivector doctor --device cpu --json --output /data/reports/doctor-cpu.json ;;
-    *) wv_die "Check must be all, lint, typecheck, unit, fixtures, contracts, passages, storage, selection, workflow, dump, runtime or doctor" ;;
+    *) wv_die "Check must be all, lint, typecheck, unit, fixtures, contracts, passages, storage, selection, workflow, dump, catalog-records, runtime or doctor" ;;
   esac
 }
 if [[ "$check" == all ]]; then
-  for selected in lint typecheck fixtures contracts passages storage selection workflow dump unit doctor runtime; do
+  for selected in lint typecheck fixtures contracts passages storage selection workflow dump unit catalog-records doctor runtime; do
     printf 'Running %s inside the shared image with network disabled.\n' "$selected"
     run_check "$selected"
   done

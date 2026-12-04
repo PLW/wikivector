@@ -79,16 +79,20 @@ wv_prepare_model_cache() {
   [[ -w "$cache_host/huggingface" && -x "$cache_host/huggingface" ]] || wv_die "Model cache is not writable: $cache_host/huggingface"
 }
 
-wv_compose() {
+wv_compose_base() {
   wv_need docker
+  docker compose --project-directory "$WV_REPO_ROOT" \
+    --env-file "$WV_ENV_FILE" -f "$WV_REPO_ROOT/deploy/compose.yaml" "$@"
+}
+
+wv_compose() {
   # Read-only inspection, image builds, and service shutdown must still work if
   # the local SSD cache is absent. App container startup needs its backing path.
   case "${1:-}" in
     config|version|build|stop|down|kill|rm|logs|ps) ;;
     *) wv_prepare_model_cache ;;
   esac
-  docker compose --project-directory "$WV_REPO_ROOT" \
-    --env-file "$WV_ENV_FILE" -f "$WV_REPO_ROOT/deploy/compose.yaml" "$@"
+  wv_compose_base "$@"
 }
 
 wv_image_metadata() {

@@ -1,4 +1,4 @@
-# WikiVector — Phases 0 through 6
+# WikiVector — Phases 0 through 7
 
 A Bash-driven environment for developing the Wikipedia passage store on Lambda
 A10 and promoting the same software to Lambda H100. Phase 0 supplies packaging,
@@ -14,8 +14,68 @@ JSONL/Parquet exports. Phase 5 adds the pinned E5 encoder, CPU queries, CUDA pas
 execution, a complete source-to-selection CLI, and exact replay from saved
 vectors. Phase 6 adds pinned XML dump inventories, bounded sequential ingestion,
 explicit source outcomes, durable batch journals and recovery after interruption.
+Phase 7 adds explicit PostgreSQL catalog migrations, immutable release and policy
+records, pinned selection jobs, lease-fenced workers and verified crash recovery.
 Parallel ingestion, full-corpus selection at scale, GPU selection, a serving index
 and an API remain later work.
+
+## Phase 7 update: version 0.8.0
+
+Use branch `phase/07-catalog-workers`, based on the validated Phase 6 code and its
+source mutation correction. The [Phase 7 guide](docs/PHASE7.md) contains the
+complete A10 instructions, submission commands and host/container paths.
+[Catalog and job contracts](docs/CATALOG_AND_JOBS.md) explain SQL authority,
+release pins, fencing, idempotency and recovery; [the validation record](docs/PHASE7_VALIDATION.md)
+separates observed results from the target-host qualification.
+
+Run **on the A10 host, from the checkout**:
+
+```bash
+make WV_TARGET=a10 config-check
+make WV_TARGET=a10 dev-build
+make WV_TARGET=a10 check
+make WV_TARGET=a10 catalog-up
+make WV_TARGET=a10 catalog-migrate
+make WV_TARGET=a10 catalog-check
+make WV_TARGET=a10 catalog-test
+
+WV_DEMO_SCHEMA=$(make -s WV_TARGET=a10 jobs-demo-schema JOBS_RUN_NAME=phase7-review1)
+make WV_TARGET=a10 catalog-migrate CATALOG_SCHEMA="$WV_DEMO_SCHEMA"
+make WV_TARGET=a10 jobs-demo JOBS_RUN_NAME=phase7-review1
+
+WV_RECOVERY_SCHEMA=$(make -s WV_TARGET=a10 jobs-recovery-schema JOBS_RECOVERY_RUN_NAME=phase7-recovery1)
+make WV_TARGET=a10 catalog-migrate CATALOG_SCHEMA="$WV_RECOVERY_SCHEMA"
+make WV_TARGET=a10 jobs-recovery-check \
+  JOBS_RECOVERY_RUN_NAME=phase7-recovery1 \
+  JOBS_WORKFLOW_RUN_NAME=phase5-review1
+make WV_TARGET=a10 image-info
+```
+
+`make check` remains offline and service-independent. `catalog-up` starts only
+PostgreSQL; `catalog-migrate` is an explicit operator action. Workers check schema
+compatibility at startup and never race to apply migrations. A separate
+`tool-catalog` container reaches PostgreSQL over a private network; the existing
+`tool` container retains network isolation. Qdrant is unnecessary.
+
+The controlled demo selects the two expected members from six manually specified
+vectors. The real recovery gate uses the saved Phase 5 corpus and actual query
+vectors, kills worker processes at three publication boundaries, resumes them,
+and requires identical membership, complete source evidence and exactly one
+accepted completion. It also simulates disk exhaustion and verifies paused,
+incomplete work can resume. No encoder is loaded during these worker tests.
+
+Demo and recovery runs have separate schemas because their artifact stores are
+isolated. Normal jobs use the `wikivector` schema and default roots
+`/data/artifacts/catalog/corpus/` and `/data/artifacts/catalog/jobs/`. The wrappers
+print the equivalent host paths and report locations. Use a fresh run name and
+its corresponding explicitly migrated schema for each full recovery campaign.
+
+PostgreSQL stores metadata and work state; bodies, vectors and exports stay in
+immutable artifacts. A durable candidate becomes accepted only through a guarded
+SQL completion transaction. The original dependency lock, source identities,
+model pins and numerical selection policy remain unchanged. This phase qualifies
+process recovery with available PostgreSQL/storage; preserving both the database
+and artifacts across instance loss remains an operational backup requirement.
 
 ## Phase 6 update: version 0.7.0
 

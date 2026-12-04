@@ -174,10 +174,12 @@ def build_parser() -> argparse.ArgumentParser:
                 command.add_argument("--limit", type=int, default=100)
                 command.add_argument("--format", choices=("jsonl", "parquet"), default="jsonl")
     from wikivector.dump_cli import add_dump_parser
+    from wikivector.jobs.cli import add_catalog_job_parsers
     from wikivector.workflow_cli import add_workflow_parser
 
     add_workflow_parser(commands)
     add_dump_parser(commands)
+    add_catalog_job_parsers(commands)
     return parser
 
 
@@ -358,6 +360,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from wikivector.dump_cli import run_dump_command
 
         return run_dump_command(arguments)
+    if arguments.command in {"catalog", "jobs"}:
+        from wikivector.jobs.cli import run_catalog_job_command
+
+        return run_catalog_job_command(arguments)
     device = cast(Device, arguments.device)
     try:
         config = load_config(arguments.config)

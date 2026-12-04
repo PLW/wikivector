@@ -1,0 +1,43 @@
+{
+  "embedding": {
+    "compute_dtype": "float32",
+    "cosine_max": 1.0,
+    "cosine_min": -1.0,
+    "dimension": 3,
+    "encoder_kind": "test-fake",
+    "implementation_version": "wikivector.handwritten.storage-oracle.v1",
+    "input": {
+      "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+      "include_section_path": true,
+      "include_title": true,
+      "max_tokens": 512,
+      "passage_prefix": "passage: ",
+      "query_prefix": "query: ",
+      "schema_version": 1,
+      "separator": "\n",
+      "truncation": "reject"
+    },
+    "metric": "cosine",
+    "model_repository": "wikivector/storage-oracle",
+    "model_revision": "bbd4a57c9ee94e5670837f89359a70640b8d3c6a",
+    "normalize": true,
+    "pooling": "none",
+    "schema_version": 1,
+    "tokenizer_repository": "intfloat/e5-base-v2",
+    "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+    "vector_dtype": "float32"
+  },
+  "record_type": "catalog_release",
+  "release_id": "catalog-release:v1:bb4e5adbc499d6da426be42c5692bf17b82667d223001e198a3206a37a3b31a1",
+  "schema_version": 1,
+  "sources": [
+    {
+      "media_type": "application/json",
+      "path": "releases/0112a604d8275e9a3420fcf1ac099fd51a2b61d52a395d2e9cbcd5d43871fa29.json",
+      "schema_version": 1,
+      "sha256": "9bcced00389fe9d1b22afd41f628edbfe728f0b135ae6218cbe85f738cfe0c0c",
+      "size_bytes": 4461
+    }
+  ],
+  "vector_rows": 6
+}

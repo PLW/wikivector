@@ -1,0 +1,235 @@
+{
+  "accepted_completions": 1,
+  "files": [
+    {
+      "path": "examples/phase2/attention.chunked.json",
+      "sha256": "e2e7e6b887c8df6ed4fe5dda0d390d9a8b713cf2774f39999e7977938cfc3d5e",
+      "size_bytes": 42584
+    },
+    {
+      "path": "examples/phase2/harbor.chunked.json",
+      "sha256": "ac92da7a23deda589387a4d0b3837c933aae3583b0978983005689c51c364185",
+      "size_bytes": 19936
+    },
+    {
+      "path": "examples/phase2/source.jsonl",
+      "sha256": "35e4db0399ecd5d89a428e0ff3ee623a0754974bd70f55a62d89d506adc7235c",
+      "size_bytes": 2401
+    },
+    {
+      "path": "examples/phase2/source_snapshot.json",
+      "sha256": "68bc42aa2635a10655dd66aab379e29a667ba7e6143ead5e280f97eb78b9ac04",
+      "size_bytes": 443
+    },
+    {
+      "path": "examples/phase3/storage_oracle.json",
+      "sha256": "6952dc7c1329af863ce93d6350c2889d9318c691e209aaea1a672e5573f58fbb",
+      "size_bytes": 2358
+    },
+    {
+      "path": "examples/phase4/storage-query-vectors.npy",
+      "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+      "size_bytes": 152
+    },
+    {
+      "path": "examples/phase4/storage-query.json",
+      "sha256": "e8af8fd754253b758eb675ec3d31728c188610e338f1111094117aaaa99cadc0",
+      "size_bytes": 1524
+    },
+    {
+      "path": "examples/phase7/active-release.json",
+      "sha256": "0b7e042eb9a6cec7615c54184f6879e032bebf0071343ec0f89a022fb159f633",
+      "size_bytes": 232
+    },
+    {
+      "path": "examples/phase7/active-selector.json",
+      "sha256": "caa305788b44f4520ba97afda714cd46280afff6364b7b0e6da63a130d40b8f8",
+      "size_bytes": 77
+    },
+    {
+      "path": "examples/phase7/candidate.json",
+      "sha256": "6ede79a3efa3d5a11245fd351bb3d26f4c72804407502e9ff785e939537866a1",
+      "size_bytes": 4030
+    },
+    {
+      "path": "examples/phase7/claim.json",
+      "sha256": "58d5088144954301cd3830331b9fa5fdece2a9878d9d609129fa2e80f13bc8d0",
+      "size_bytes": 8099
+    },
+    {
+      "path": "examples/phase7/completed-job.json",
+      "sha256": "59c8e647c7b420387922a993c6ec3f6086a12722c9e48af973acece92f841a2f",
+      "size_bytes": 11773
+    },
+    {
+      "path": "examples/phase7/completion.json",
+      "sha256": "9e5fc48e32a7232965a4109cfa6f11420b53744024472bc0e53efe92a3d26773",
+      "size_bytes": 3552
+    },
+    {
+      "path": "examples/phase7/expected.json",
+      "sha256": "f9bf619fbc7716b43f99b2da8f556629c52b2bb54e692d6e03df82b29fd69105",
+      "size_bytes": 654
+    },
+    {
+      "path": "examples/phase7/idle-outcome.json",
+      "sha256": "c936c0f813f062964cad74254bb2b927d82de2736f043a6099e341fde77ff5e4",
+      "size_bytes": 151
+    },
+    {
+      "path": "examples/phase7/immutable-selector.json",
+      "sha256": "f3adb9b3303f62e9f4882c1470ab79f49dfcc208d646207430c463c639ab5e3f",
+      "size_bytes": 153
+    },
+    {
+      "path": "examples/phase7/job-options.json",
+      "sha256": "4dc1ccdf54f1c1ee5a308a90061aea77831f8947820e523bebcd9a1485f7be66",
+      "size_bytes": 97
+    },
+    {
+      "path": "examples/phase7/prepared-query.json",
+      "sha256": "6da2ab300d5a7071bc908a17960e92cbd1082b645c10d66cc4867dc5183b0d23",
+      "size_bytes": 2201
+    },
+    {
+      "path": "examples/phase7/queued-job.json",
+      "sha256": "c606f2469c58b4b04f85b3d2bf75db9760cf3ea9d26892926c89d4c09ac22f9d",
+      "size_bytes": 7542
+    },
+    {
+      "path": "examples/phase7/reference-selection.json",
+      "sha256": "12897e589ae99333d694083d44928c31421d2a6aa4f58eccb323095f36d055ed",
+      "size_bytes": 10832
+    },
+    {
+      "path": "examples/phase7/registered-release.json",
+      "sha256": "877c36f7a8d527d940b048295950b605238d462c0009a0002fbfbad156407a78",
+      "size_bytes": 1892
+    },
+    {
+      "path": "examples/phase7/release.json",
+      "sha256": "de87231e135259e55fcbac3da127c554226c7d01b0b0d7b2d4b46220bb705549",
+      "size_bytes": 1481
+    },
+    {
+      "path": "examples/phase7/request.json",
+      "sha256": "a16fd878dbd0dc0c3da2dfec9d6f67b892429fa7c3b4ead84de5e09825d998cd",
+      "size_bytes": 2724
+    },
+    {
+      "path": "examples/phase7/running-job.json",
+      "sha256": "b509cc2e41f83e664167919965b0627ee9fb0244ad11603b2383e236f68a12bf",
+      "size_bytes": 7599
+    },
+    {
+      "path": "examples/phase7/schema-status.json",
+      "sha256": "97906d706b6b985cbdf3d1ea1164dc04e92fe8b1a8ef861b1074291f6b128f04",
+      "size_bytes": 245
+    },
+    {
+      "path": "examples/phase7/selection-manifest.json",
+      "sha256": "e09e7dba69abe02e8950f68c57a5c5addd934963c6dfba2c7eeeb6144b23cbd0",
+      "size_bytes": 2278
+    },
+    {
+      "path": "examples/phase7/selection.json",
+      "sha256": "ef44c2ab627bb00ee041f15572da54edde5de8a523a6792e3ef666674491567b",
+      "size_bytes": 10295
+    },
+    {
+      "path": "examples/phase7/worker-options.json",
+      "sha256": "a7ffdb49afa73c6f058c7ef35fe79be6a07be50ec3c0d886cd872f8d316c0740",
+      "size_bytes": 168
+    },
+    {
+      "path": "examples/phase7/worker-outcome.json",
+      "sha256": "31f7b0de1d052b65dd53e555ed95b9fd29527b15e82e140ab26e8ab0e489e4e6",
+      "size_bytes": 12556
+    },
+    {
+      "path": "schemas/phase7/ActiveRelease.schema.json",
+      "sha256": "43037b97b371b92e116d86cdd05ef63114545b730b2a8530fece4afed1add372",
+      "size_bytes": 996
+    },
+    {
+      "path": "schemas/phase7/CandidateOutput.schema.json",
+      "sha256": "6abe38da86eb0fd6a84cca17ec1b64b6990f174f12b0d508b324ab519537f66e",
+      "size_bytes": 7873
+    },
+    {
+      "path": "schemas/phase7/CatalogRelease.schema.json",
+      "sha256": "2fe96ee7a77d989d68a7c10423ebe8300874424ca185bcb9a340dccfc53ac92b",
+      "size_bytes": 6940
+    },
+    {
+      "path": "schemas/phase7/CatalogSchemaStatus.schema.json",
+      "sha256": "f7767b719beec1b18bdafb877e5e1ed0b25974218aa5af1f94842ab47e0346c3",
+      "size_bytes": 988
+    },
+    {
+      "path": "schemas/phase7/JobClaim.schema.json",
+      "sha256": "b019444f5e79c1a522b8873a0407b560306d705ee98d931cb5ed872579a93ab3",
+      "size_bytes": 31209
+    },
+    {
+      "path": "schemas/phase7/JobCompletion.schema.json",
+      "sha256": "4e2c770db036c8c134261f9a6f1bc222e14fb2250a217c55ab72621819c33d0d",
+      "size_bytes": 7169
+    },
+    {
+      "path": "schemas/phase7/JobOptions.schema.json",
+      "sha256": "c50afd01e2e2340aa7cf7d3bf0016e1187287ffa53dabd7f185355e04a04aac2",
+      "size_bytes": 697
+    },
+    {
+      "path": "schemas/phase7/JobSnapshot.schema.json",
+      "sha256": "8a3a64fc71275a5ff18207536e974f2a42a88280273c96c9de2ab607a938e5b7",
+      "size_bytes": 30075
+    },
+    {
+      "path": "schemas/phase7/PreparedJobQuery.schema.json",
+      "sha256": "fe924198d1b6c5a42142b030f9db4c45fba24757089191e82f652f5bab8d06f4",
+      "size_bytes": 12761
+    },
+    {
+      "path": "schemas/phase7/RegisteredRelease.schema.json",
+      "sha256": "72cfe6e1bf6426241601c5c0b81871a237b8bb9c5128a28eced56e1126416243",
+      "size_bytes": 7562
+    },
+    {
+      "path": "schemas/phase7/ReleaseSelector.schema.json",
+      "sha256": "e8bba69ce6f3227da89a4fb32993d94361a03f4b2e8ea16e1ba7e86470932ef6",
+      "size_bytes": 749
+    },
+    {
+      "path": "schemas/phase7/SelectionJobRequest.schema.json",
+      "sha256": "c0126e6141fce599f23fbe9a15bdedb63a9affdba8417fb6e5ac5cdddf95aeb3",
+      "size_bytes": 15927
+    },
+    {
+      "path": "schemas/phase7/WorkerOptions.schema.json",
+      "sha256": "48dbecef12e65d7af80dfefb2dcc56ff03ade0a6e72fff9230b2e2596cea591b",
+      "size_bytes": 994
+    },
+    {
+      "path": "schemas/phase7/WorkerOutcome.schema.json",
+      "sha256": "28e1b1abf3c0a77cb7991d5a7420f19034af002560d2ba24292849bdd0c703fc",
+      "size_bytes": 32016
+    },
+    {
+      "path": "src/wikivector/catalog/migrations/0001_catalog.sql",
+      "sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+      "size_bytes": 5111
+    }
+  ],
+  "model_execution": false,
+  "network_downloads": false,
+  "passages": 6,
+  "phrases": 2,
+  "postgresql_concurrency_qualified": false,
+  "postgresql_execution": false,
+  "queue": "tests.job_fixtures.FakeQueue",
+  "schema_version": 1,
+  "schemas": 14,
+  "selected": 2
+}

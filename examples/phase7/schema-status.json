@@ -1,0 +1,9 @@
+{
+  "actual_version": 1,
+  "compatible": true,
+  "expected_version": 1,
+  "migration_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+  "schema_name": "wikivector",
+  "schema_version": 1,
+  "server_version": 160014
+}

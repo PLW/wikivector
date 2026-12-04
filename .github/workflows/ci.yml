@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare explicit temporary CI storage
-        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase6"
+        run: bash scripts/01_init_environment.sh --target a10 --scratch "$RUNNER_TEMP/wikivector-phase7"
       - name: Validate host without a GPU requirement
         run: make host-check-cpu
       - name: Build the shared CUDA-capable image
@@ -35,13 +35,26 @@ jobs:
         run: |
           make selection-demo SELECTION_RUN_NAME=phase4-review1 PASSAGE_BLOCK_SIZE=2 PHRASE_BATCH_SIZE=1 EXPORT_PART_ROWS=2
           make selection-demo SELECTION_RUN_NAME=phase4-review2 PASSAGE_BLOCK_SIZE=5 PHRASE_BATCH_SIZE=3 EXPORT_PART_ROWS=3
+      - name: Start PostgreSQL and explicitly migrate the catalog
+        run: |
+          make catalog-up
+          make catalog-migrate
+          make catalog-check
+      - name: Test live PostgreSQL leases, fencing and process recovery
+        run: make catalog-test
+      - name: Select the controlled fixture through the durable worker
+        run: |
+          demo_schema=$(make -s jobs-demo-schema)
+          make catalog-migrate CATALOG_SCHEMA="$demo_schema"
+          make jobs-demo JOBS_DEMO_SCHEMA="$demo_schema"
       - name: Preserve reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase6-cpu-reports
+          name: phase7-cpu-reports
           path: |
-            ${{ runner.temp }}/wikivector-phase6/reports/*.json
-            ${{ runner.temp }}/wikivector-phase6/reports/*.xml
-            ${{ runner.temp }}/wikivector-phase6/artifacts/phase4/
+            ${{ runner.temp }}/wikivector-phase7/reports/*.json
+            ${{ runner.temp }}/wikivector-phase7/reports/*.xml
+            ${{ runner.temp }}/wikivector-phase7/artifacts/phase4/
+            ${{ runner.temp }}/wikivector-phase7/artifacts/phase7/demo/
           if-no-files-found: ignore

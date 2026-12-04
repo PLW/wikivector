@@ -1,0 +1,278 @@
+{
+  "commands": [
+    [
+      "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+      "-m",
+      "wikivector",
+      "catalog",
+      "migrate",
+      "--config",
+      "configs/a10.yaml",
+      "--schema",
+      "phase7_demo_validation",
+      "--json"
+    ],
+    [
+      "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+      "scripts/phase7_demo.py",
+      "--output",
+      "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1",
+      "--report",
+      "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-1.json",
+      "--config",
+      "configs/a10.yaml",
+      "--schema",
+      "phase7_demo_validation"
+    ],
+    [
+      "/workspace/scratch/1f5d9b658077/phase7-venv/bin/python",
+      "scripts/phase7_demo.py",
+      "--output",
+      "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1",
+      "--report",
+      "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-2.json",
+      "--config",
+      "configs/a10.yaml",
+      "--schema",
+      "phase7_demo_validation"
+    ]
+  ],
+  "reports": [
+    {
+      "status": "pass",
+      "operation": "migrate",
+      "result": {
+        "schema_version": 1,
+        "expected_version": 1,
+        "actual_version": 1,
+        "migration_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+        "server_version": 160014,
+        "schema_name": "phase7_demo_validation",
+        "compatible": true
+      }
+    },
+    {
+      "schema_version": 1,
+      "record_type": "phase7_controlled_demo_report",
+      "status": "pass",
+      "scope": "handwritten vectors and real PostgreSQL; no semantic retrieval quality claim",
+      "package_version": "0.8.0",
+      "schema": {
+        "schema_version": 1,
+        "expected_version": 1,
+        "actual_version": 1,
+        "migration_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+        "server_version": 160014,
+        "schema_name": "phase7_demo_validation",
+        "compatible": true
+      },
+      "source_store": "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1/corpus",
+      "result_store": "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1/results",
+      "namespace": "dev",
+      "active_release": {
+        "schema_version": 1,
+        "namespace": "dev",
+        "label": "phase7-demo-07004faaf3acace044591c6a",
+        "release_id": "catalog-release:v1:bb4e5adbc499d6da426be42c5692bf17b82667d223001e198a3206a37a3b31a1",
+        "generation": 1,
+        "updated_at": "2026-12-04T00:12:52.125935Z"
+      },
+      "job_id": "selection-job:v1:8cbf390bfd8fabc0240dbb04410a8454c6b3bb4a47df269e9f7d37ab9d3943de",
+      "request_sha256": "79e594b3038c0b7afd9b7183d3ad1149d90a5e059c362cc4e2c30c0c30289376",
+      "release": {
+        "schema_version": 1,
+        "path": "objects/sha256/7d/7d7524766959cb6976351a3d2b5129ee8f781934a3e4d239c6dea87b258a15b9",
+        "sha256": "7d7524766959cb6976351a3d2b5129ee8f781934a3e4d239c6dea87b258a15b9",
+        "size_bytes": 1227,
+        "media_type": "application/json"
+      },
+      "prepared_query": {
+        "schema_version": 1,
+        "path": "objects/sha256/51/51cd278ddf8661db96103d04d66ec43729ec7ec2638d20091ea4956ba5f658e8",
+        "sha256": "51cd278ddf8661db96103d04d66ec43729ec7ec2638d20091ea4956ba5f658e8",
+        "size_bytes": 1691,
+        "media_type": "application/json"
+      },
+      "saved_query_vectors": {
+        "schema_version": 1,
+        "path": "objects/sha256/56/5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+        "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+        "size_bytes": 152,
+        "media_type": "application/x-npy"
+      },
+      "completion": {
+        "schema_version": 1,
+        "path": "objects/sha256/42/4238552355ce6e13aae51b7f9cedc05adb4017a8f4f45151249517d1433c682c",
+        "sha256": "4238552355ce6e13aae51b7f9cedc05adb4017a8f4f45151249517d1433c682c",
+        "size_bytes": 2874,
+        "media_type": "application/json"
+      },
+      "export_manifest": {
+        "schema_version": 1,
+        "path": "manifests/68aa364946fcd587e27ccd312bd790da61af0dcaa4eca6f50d8fae0ab0a1a494.json",
+        "sha256": "d1822bfa3ff1a110dea90b4dc788e220be0d4475e3cbc9a115e5e6a606c76e35",
+        "size_bytes": 1919,
+        "media_type": "application/json"
+      },
+      "selection_id": "selection-result:v1:ffa815589c86ed009c843ecec9672bda8a6cd85c32d250529346e6e61aebb810",
+      "members_sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+      "passage_rows": 6,
+      "eligible_rows": 6,
+      "phrase_count": 2,
+      "selected": [
+        {
+          "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+          "best_phrase_id": "y",
+          "best_score": 1.0
+        },
+        {
+          "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+          "best_phrase_id": "x",
+          "best_score": 1.0
+        }
+      ],
+      "exact_revision_links": [
+        "https://example.invalid/wiki/attention?oldid=10"
+      ],
+      "accepted_completions": 1,
+      "accepted_fencing_token": 1,
+      "reused_completed_job": false,
+      "replay_status": "idle",
+      "artifact_inventory_unchanged_on_replay": true,
+      "source_artifact_files": 27,
+      "result_artifact_files": 8,
+      "configuration": {
+        "job_options": {
+          "schema_version": 1,
+          "passage_block_size": 2,
+          "phrase_batch_size": 1,
+          "part_rows": 2
+        },
+        "worker_options": {
+          "schema_version": 1,
+          "lease_seconds": 60.0,
+          "heartbeat_seconds": 10.0,
+          "maximum_rows": 1000,
+          "maximum_output_bytes": 536870912,
+          "minimum_free_bytes": 0
+        }
+      },
+      "postgresql_execution": true,
+      "model_execution": false,
+      "network_downloads": false,
+      "gpu_execution": false
+    },
+    {
+      "schema_version": 1,
+      "record_type": "phase7_controlled_demo_report",
+      "status": "pass",
+      "scope": "handwritten vectors and real PostgreSQL; no semantic retrieval quality claim",
+      "package_version": "0.8.0",
+      "schema": {
+        "schema_version": 1,
+        "expected_version": 1,
+        "actual_version": 1,
+        "migration_sha256": "47d6baba1c16a283c47443aa8ddf8975ceacfba3e3dbfe33a898655c48535d33",
+        "server_version": 160014,
+        "schema_name": "phase7_demo_validation",
+        "compatible": true
+      },
+      "source_store": "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1/corpus",
+      "result_store": "/workspace/scratch/1f5d9b658077/phase7-runtime/controlled-demo-validation-1/results",
+      "namespace": "dev",
+      "active_release": {
+        "schema_version": 1,
+        "namespace": "dev",
+        "label": "phase7-demo-07004faaf3acace044591c6a",
+        "release_id": "catalog-release:v1:bb4e5adbc499d6da426be42c5692bf17b82667d223001e198a3206a37a3b31a1",
+        "generation": 1,
+        "updated_at": "2026-12-04T00:12:52.125935Z"
+      },
+      "job_id": "selection-job:v1:8cbf390bfd8fabc0240dbb04410a8454c6b3bb4a47df269e9f7d37ab9d3943de",
+      "request_sha256": "79e594b3038c0b7afd9b7183d3ad1149d90a5e059c362cc4e2c30c0c30289376",
+      "release": {
+        "schema_version": 1,
+        "path": "objects/sha256/7d/7d7524766959cb6976351a3d2b5129ee8f781934a3e4d239c6dea87b258a15b9",
+        "sha256": "7d7524766959cb6976351a3d2b5129ee8f781934a3e4d239c6dea87b258a15b9",
+        "size_bytes": 1227,
+        "media_type": "application/json"
+      },
+      "prepared_query": {
+        "schema_version": 1,
+        "path": "objects/sha256/51/51cd278ddf8661db96103d04d66ec43729ec7ec2638d20091ea4956ba5f658e8",
+        "sha256": "51cd278ddf8661db96103d04d66ec43729ec7ec2638d20091ea4956ba5f658e8",
+        "size_bytes": 1691,
+        "media_type": "application/json"
+      },
+      "saved_query_vectors": {
+        "schema_version": 1,
+        "path": "objects/sha256/56/5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+        "sha256": "5627075baf7dd1d6049fd6d03f2400daa20d4a909b3db072a8b6c0c59a943458",
+        "size_bytes": 152,
+        "media_type": "application/x-npy"
+      },
+      "completion": {
+        "schema_version": 1,
+        "path": "objects/sha256/42/4238552355ce6e13aae51b7f9cedc05adb4017a8f4f45151249517d1433c682c",
+        "sha256": "4238552355ce6e13aae51b7f9cedc05adb4017a8f4f45151249517d1433c682c",
+        "size_bytes": 2874,
+        "media_type": "application/json"
+      },
+      "export_manifest": {
+        "schema_version": 1,
+        "path": "manifests/68aa364946fcd587e27ccd312bd790da61af0dcaa4eca6f50d8fae0ab0a1a494.json",
+        "sha256": "d1822bfa3ff1a110dea90b4dc788e220be0d4475e3cbc9a115e5e6a606c76e35",
+        "size_bytes": 1919,
+        "media_type": "application/json"
+      },
+      "selection_id": "selection-result:v1:ffa815589c86ed009c843ecec9672bda8a6cd85c32d250529346e6e61aebb810",
+      "members_sha256": "2bb387195a1a534e91b4551a80d35e4f13b0e200051a994a3c60b908554ec776",
+      "passage_rows": 6,
+      "eligible_rows": 6,
+      "phrase_count": 2,
+      "selected": [
+        {
+          "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+          "best_phrase_id": "y",
+          "best_score": 1.0
+        },
+        {
+          "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+          "best_phrase_id": "x",
+          "best_score": 1.0
+        }
+      ],
+      "exact_revision_links": [
+        "https://example.invalid/wiki/attention?oldid=10"
+      ],
+      "accepted_completions": 1,
+      "accepted_fencing_token": 1,
+      "reused_completed_job": true,
+      "replay_status": "idle",
+      "artifact_inventory_unchanged_on_replay": true,
+      "source_artifact_files": 27,
+      "result_artifact_files": 8,
+      "configuration": {
+        "job_options": {
+          "schema_version": 1,
+          "passage_block_size": 2,
+          "phrase_batch_size": 1,
+          "part_rows": 2
+        },
+        "worker_options": {
+          "schema_version": 1,
+          "lease_seconds": 60.0,
+          "heartbeat_seconds": 10.0,
+          "maximum_rows": 1000,
+          "maximum_output_bytes": 536870912,
+          "minimum_free_bytes": 0
+        }
+      },
+      "postgresql_execution": true,
+      "model_execution": false,
+      "network_downloads": false,
+      "gpu_execution": false
+    }
+  ],
+  "status": "pass"
+}

@@ -1,0 +1,8 @@
+{
+  "heartbeat_seconds": 10.0,
+  "lease_seconds": 60.0,
+  "maximum_output_bytes": 536870912,
+  "maximum_rows": 1000,
+  "minimum_free_bytes": 0,
+  "schema_version": 1
+}

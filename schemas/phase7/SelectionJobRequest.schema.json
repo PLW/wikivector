@@ -1,0 +1,675 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "Content-addressed reference within a release, independent of its root URI.",
+      "properties": {
+        "media_type": {
+          "default": "application/octet-stream",
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "CatalogNamespace": {
+      "enum": [
+        "dev",
+        "prod"
+      ],
+      "type": "string"
+    },
+    "EmbeddingInputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "implementation_version": {
+          "default": "1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "include_section_path": {
+          "default": false,
+          "title": "Include Section Path",
+          "type": "boolean"
+        },
+        "include_title": {
+          "default": false,
+          "title": "Include Title",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "passage_prefix": {
+          "default": "passage: ",
+          "title": "Passage Prefix",
+          "type": "string"
+        },
+        "query_prefix": {
+          "default": "query: ",
+          "title": "Query Prefix",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "separator": {
+          "default": "\n",
+          "title": "Separator",
+          "type": "string"
+        },
+        "truncation": {
+          "default": "right",
+          "enum": [
+            "right",
+            "reject"
+          ],
+          "title": "Truncation",
+          "type": "string"
+        }
+      },
+      "title": "EmbeddingInputSpec",
+      "type": "object"
+    },
+    "EmbeddingSpec": {
+      "additionalProperties": false,
+      "description": "Full compatibility boundary; device and batch size are execution details.",
+      "properties": {
+        "compute_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16",
+            "bfloat16"
+          ],
+          "title": "Compute Dtype",
+          "type": "string"
+        },
+        "cosine_max": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 1.0,
+          "title": "Cosine Max",
+          "type": "number"
+        },
+        "cosine_min": {
+          "default": -1.0,
+          "maximum": -1.0,
+          "minimum": -1.0,
+          "title": "Cosine Min",
+          "type": "number"
+        },
+        "dimension": {
+          "exclusiveMinimum": 0,
+          "title": "Dimension",
+          "type": "integer"
+        },
+        "encoder_kind": {
+          "default": "huggingface",
+          "enum": [
+            "huggingface",
+            "test-fake"
+          ],
+          "title": "Encoder Kind",
+          "type": "string"
+        },
+        "implementation_version": {
+          "default": "wikivector.encoder.v1",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/EmbeddingInputSpec",
+          "default": {
+            "implementation_version": "1",
+            "include_section_path": false,
+            "include_title": false,
+            "max_tokens": 512,
+            "passage_prefix": "passage: ",
+            "query_prefix": "query: ",
+            "schema_version": 1,
+            "separator": "\n",
+            "truncation": "right"
+          }
+        },
+        "metric": {
+          "const": "cosine",
+          "default": "cosine",
+          "title": "Metric",
+          "type": "string"
+        },
+        "model_repository": {
+          "minLength": 1,
+          "title": "Model Repository",
+          "type": "string"
+        },
+        "model_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "normalize": {
+          "const": true,
+          "default": true,
+          "title": "Normalize",
+          "type": "boolean"
+        },
+        "pooling": {
+          "enum": [
+            "mean",
+            "cls",
+            "last-token",
+            "none"
+          ],
+          "title": "Pooling",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "tokenizer_repository": {
+          "minLength": 1,
+          "title": "Tokenizer Repository",
+          "type": "string"
+        },
+        "tokenizer_revision": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Tokenizer Revision",
+          "type": "string"
+        },
+        "vector_dtype": {
+          "default": "float32",
+          "enum": [
+            "float32",
+            "float16"
+          ],
+          "title": "Vector Dtype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_repository",
+        "model_revision",
+        "tokenizer_repository",
+        "tokenizer_revision",
+        "dimension",
+        "pooling"
+      ],
+      "title": "EmbeddingSpec",
+      "type": "object"
+    },
+    "EqFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "eq",
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/FilterValue"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "value"
+      ],
+      "title": "EqFilter",
+      "type": "object"
+    },
+    "FilterClause": {
+      "discriminator": {
+        "mapping": {
+          "eq": "#/$defs/EqFilter",
+          "in": "#/$defs/InFilter"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/EqFilter"
+        },
+        {
+          "$ref": "#/$defs/InFilter"
+        }
+      ]
+    },
+    "FilterSpec": {
+      "additionalProperties": false,
+      "description": "All clauses must match. An empty tuple is the explicit match-all filter.",
+      "properties": {
+        "all": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FilterClause"
+          },
+          "title": "All",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "FilterSpec",
+      "type": "object"
+    },
+    "FilterValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "InFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/MetadataField"
+        },
+        "op": {
+          "const": "in",
+          "title": "Op",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "field",
+        "values"
+      ],
+      "title": "InFilter",
+      "type": "object"
+    },
+    "JobOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "part_rows": {
+          "default": 1000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Part Rows",
+          "type": "integer"
+        },
+        "passage_block_size": {
+          "default": 256,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Passage Block Size",
+          "type": "integer"
+        },
+        "phrase_batch_size": {
+          "default": 32,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Phrase Batch Size",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "JobOptions",
+      "type": "object"
+    },
+    "MetadataField": {
+      "enum": [
+        "document_id",
+        "revision_id",
+        "passage_id",
+        "language",
+        "namespace",
+        "title",
+        "section_path",
+        "categories",
+        "is_redirect"
+      ],
+      "type": "string"
+    },
+    "PreparedJobQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Phrase Ids",
+          "type": "array"
+        },
+        "prepared_query_id": {
+          "pattern": "^prepared-job-query:v1:[0-9a-f]{64}$",
+          "title": "Prepared Query Id",
+          "type": "string"
+        },
+        "query": {
+          "$ref": "#/$defs/QuerySpec"
+        },
+        "record_type": {
+          "const": "prepared_job_query",
+          "default": "prepared_job_query",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "vector_encoding": {
+          "const": "npy-float32-little-endian-v1",
+          "default": "npy-float32-little-endian-v1",
+          "title": "Vector Encoding",
+          "type": "string"
+        },
+        "vectors": {
+          "$ref": "#/$defs/ArtifactRef"
+        }
+      },
+      "required": [
+        "prepared_query_id",
+        "query",
+        "phrase_ids",
+        "vectors"
+      ],
+      "title": "PreparedJobQuery",
+      "type": "object"
+    },
+    "QueryPhrase": {
+      "additionalProperties": false,
+      "properties": {
+        "phrase_id": {
+          "minLength": 1,
+          "title": "Phrase Id",
+          "type": "string"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "ge": -1.0,
+              "le": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        }
+      },
+      "required": [
+        "phrase_id",
+        "text"
+      ],
+      "title": "QueryPhrase",
+      "type": "object"
+    },
+    "QuerySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "combination": {
+          "const": "any",
+          "default": "any",
+          "title": "Combination",
+          "type": "string"
+        },
+        "embedding": {
+          "$ref": "#/$defs/EmbeddingSpec"
+        },
+        "filters": {
+          "$ref": "#/$defs/FilterSpec",
+          "default": {
+            "all": [],
+            "schema_version": 1
+          }
+        },
+        "phrases": {
+          "items": {
+            "$ref": "#/$defs/QueryPhrase"
+          },
+          "minItems": 1,
+          "title": "Phrases",
+          "type": "array"
+        },
+        "query_id": {
+          "minLength": 1,
+          "title": "Query Id",
+          "type": "string"
+        },
+        "record_type": {
+          "const": "query_spec",
+          "default": "query_spec",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "score_comparison": {
+          "const": "gte",
+          "default": "gte",
+          "title": "Score Comparison",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query_id",
+        "embedding",
+        "phrases"
+      ],
+      "title": "QuerySpec",
+      "type": "object"
+    },
+    "ReleaseSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "active_label": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Active Label"
+        },
+        "release_id": {
+          "anyOf": [
+            {
+              "pattern": "^catalog-release:v1:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release Id"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "title": "ReleaseSelector",
+      "type": "object"
+    },
+    "ThresholdPolicyRef": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "minLength": 1,
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "version"
+      ],
+      "title": "ThresholdPolicyRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "idempotency_key": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "namespace": {
+      "$ref": "#/$defs/CatalogNamespace",
+      "default": "dev"
+    },
+    "options": {
+      "$ref": "#/$defs/JobOptions",
+      "default": {
+        "part_rows": 1000,
+        "passage_block_size": 256,
+        "phrase_batch_size": 32,
+        "schema_version": 1
+      }
+    },
+    "prepared_query": {
+      "$ref": "#/$defs/PreparedJobQuery"
+    },
+    "record_type": {
+      "const": "selection_job_request",
+      "default": "selection_job_request",
+      "title": "Record Type",
+      "type": "string"
+    },
+    "release": {
+      "$ref": "#/$defs/ReleaseSelector"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "release",
+    "prepared_query"
+  ],
+  "title": "SelectionJobRequest",
+  "type": "object"
+}

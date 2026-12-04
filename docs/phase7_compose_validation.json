@@ -1,0 +1,164 @@
+{
+  "compose_version": "Docker Compose version v2.39.4",
+  "compose_binary_sha256": "7af95166a730b87e172d4fc9aefea8725d3c6c7327d59149267b452114ddb7d4",
+  "compose_file_sha256": "3b5837d85deb1c4428e3dc063b8c8de720c8ac1ab913c68e331b6d21d774c372",
+  "profiles": [
+    {
+      "target": "a10",
+      "app_image": "wikivector:phase7",
+      "postgres_image": "library/postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8",
+      "catalog_network_internal": true,
+      "published_catalog_ports": [],
+      "worker_command": [
+        "wikivector",
+        "jobs",
+        "worker",
+        "--config",
+        "/app/configs/a10.yaml",
+        "--schema",
+        "wikivector",
+        "--source-store",
+        "/data/artifacts/catalog/corpus",
+        "--result-store",
+        "/data/artifacts/catalog/jobs",
+        "--namespace",
+        "dev",
+        "--lease-seconds",
+        "30",
+        "--heartbeat-seconds",
+        "5",
+        "--maximum-rows",
+        "100000",
+        "--json"
+      ],
+      "legacy_offline_tools_unchanged": true,
+      "tool_services_networks": [
+        "catalog",
+        "default"
+      ],
+      "worker_schema_migration_at_startup": false,
+      "live_test_dsn_configured": true,
+      "services": [
+        "dev",
+        "dump-fetch",
+        "gpu",
+        "model-fetch",
+        "postgres",
+        "qdrant",
+        "smoke-fetch",
+        "tokenizer-fetch",
+        "tool",
+        "tool-catalog",
+        "tool-services",
+        "worker"
+      ]
+    },
+    {
+      "target": "h100",
+      "app_image": "wikivector:phase7",
+      "postgres_image": "library/postgres:16.14-bookworm@sha256:64154d0babcb1741988719e703419af0382b19953706149f9872fbd0f438efa8",
+      "catalog_network_internal": true,
+      "published_catalog_ports": [],
+      "worker_command": [
+        "wikivector",
+        "jobs",
+        "worker",
+        "--config",
+        "/app/configs/h100.yaml",
+        "--schema",
+        "wikivector",
+        "--source-store",
+        "/data/artifacts/catalog/corpus",
+        "--result-store",
+        "/data/artifacts/catalog/jobs",
+        "--namespace",
+        "dev",
+        "--lease-seconds",
+        "30",
+        "--heartbeat-seconds",
+        "5",
+        "--maximum-rows",
+        "100000",
+        "--json"
+      ],
+      "legacy_offline_tools_unchanged": true,
+      "tool_services_networks": [
+        "catalog",
+        "default"
+      ],
+      "worker_schema_migration_at_startup": false,
+      "live_test_dsn_configured": true,
+      "services": [
+        "dev",
+        "dump-fetch",
+        "gpu",
+        "model-fetch",
+        "postgres",
+        "qdrant",
+        "smoke-fetch",
+        "tokenizer-fetch",
+        "tool",
+        "tool-catalog",
+        "tool-services",
+        "worker"
+      ]
+    }
+  ],
+  "docker_daemon_executed": false,
+  "isolated_profile_checks": [
+    {
+      "target": "a10",
+      "profile": "catalog",
+      "services": [
+        "postgres",
+        "tool-catalog"
+      ]
+    },
+    {
+      "target": "a10",
+      "profile": "workers",
+      "services": [
+        "postgres",
+        "worker"
+      ]
+    },
+    {
+      "target": "a10",
+      "profile": "services",
+      "services": [
+        "postgres",
+        "qdrant",
+        "tool-services"
+      ]
+    },
+    {
+      "target": "h100",
+      "profile": "catalog",
+      "services": [
+        "postgres",
+        "tool-catalog"
+      ]
+    },
+    {
+      "target": "h100",
+      "profile": "workers",
+      "services": [
+        "postgres",
+        "worker"
+      ]
+    },
+    {
+      "target": "h100",
+      "profile": "services",
+      "services": [
+        "postgres",
+        "qdrant",
+        "tool-services"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-04T00:08:06.616452+00:00",
+  "final_compose_hash_rechecked": true,
+  "scope": "Docker Compose configuration only; no Docker daemon or GPU execution",
+  "status": "pass"
+}

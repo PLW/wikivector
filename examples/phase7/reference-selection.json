@@ -1,0 +1,333 @@
+{
+  "bindings": [
+    {
+      "documents": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/48/48771ed3c926a69f761748fa651010373b09a9602e576a0a2bf6f48d4885508a",
+        "schema_version": 1,
+        "sha256": "48771ed3c926a69f761748fa651010373b09a9602e576a0a2bf6f48d4885508a",
+        "size_bytes": 21307
+      },
+      "kind": "storage-release",
+      "release": {
+        "media_type": "application/json",
+        "path": "releases/0112a604d8275e9a3420fcf1ac099fd51a2b61d52a395d2e9cbcd5d43871fa29.json",
+        "schema_version": 1,
+        "sha256": "9bcced00389fe9d1b22afd41f628edbfe728f0b135ae6218cbe85f738cfe0c0c",
+        "size_bytes": 4461
+      },
+      "row_count": 6,
+      "schema_version": 1,
+      "snapshot_id": "snapshot:v1:60306c21966074c8d88ac251522927670dff22ee1a03e29d9e8c8ee9b00fc80f",
+      "source_id": "storage-release:v1:0112a604d8275e9a3420fcf1ac099fd51a2b61d52a395d2e9cbcd5d43871fa29",
+      "traceable_passages": {
+        "media_type": "application/x-ndjson",
+        "path": "objects/sha256/60/601e02752e993e053e37662050cabcd73a2e49c83d278a7c4877fd909642aa9e",
+        "schema_version": 1,
+        "sha256": "601e02752e993e053e37662050cabcd73a2e49c83d278a7c4877fd909642aa9e",
+        "size_bytes": 17999
+      }
+    }
+  ],
+  "completeness": "exhaustive-for-inputs",
+  "coverage": {
+    "blocks": [
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 0,
+        "row_stop": 1,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 1,
+        "row_stop": 2,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 2,
+        "row_stop": 3,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 3,
+        "row_stop": 4,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 4,
+        "row_stop": 5,
+        "schema_version": 1
+      },
+      {
+        "batches": [
+          {
+            "compared_rows": 1,
+            "phrase_start": 0,
+            "phrase_stop": 2,
+            "schema_version": 1
+          }
+        ],
+        "eligible_rows": 1,
+        "filtered_rows": 0,
+        "row_start": 5,
+        "row_stop": 6,
+        "schema_version": 1
+      }
+    ],
+    "eligible_rows": 6,
+    "filtered_rows": 0,
+    "phrase_count": 2,
+    "schema_version": 1,
+    "total_rows": 6
+  },
+  "input_sha256": "d418c0a24bca925934541b643639ac6efc2fa9d4752ce0766491c8f0865a6ad4",
+  "members": [
+    {
+      "best_phrase_id": "y",
+      "best_score": 1.0,
+      "matches": [
+        {
+          "phrase_id": "y",
+          "schema_version": 1,
+          "score": 1.0,
+          "threshold": 1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "7f0d56775eb0641ec07b2e2cf57357593faa11f9d8ea212f58611983614c95fe",
+            "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 1,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+            "schema_version": 1,
+            "source_revision_id": 10,
+            "source_url": "https://example.invalid/wiki/attention?oldid=10",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Attention fixture",
+            "wiki": "fixturewiki"
+          },
+          "row_index": 1,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:60306c21966074c8d88ac251522927670dff22ee1a03e29d9e8c8ee9b00fc80f",
+          "source_id": "storage-release:v1:0112a604d8275e9a3420fcf1ac099fd51a2b61d52a395d2e9cbcd5d43871fa29"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "categories": [
+          "Machine learning"
+        ],
+        "char_end": 110,
+        "char_start": 62,
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 1,
+        "passage_id": "passage:v1:d2a74b7b69113760e15f3d5d3bff95a0b0ad09764f92460a6b1dbf0fb15cf35d",
+        "record_type": "passage",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "schema_version": 1,
+        "section_path": [
+          "Definition"
+        ],
+        "text": "A weight is a scalar. The score is \\(q^\\top k\\).",
+        "text_sha256": "f9969054a42946f862c2e861b805dddb19b8211fd32dc6eb4085011443a25b6a",
+        "title": "Attention fixture"
+      },
+      "schema_version": 1
+    },
+    {
+      "best_phrase_id": "x",
+      "best_score": 1.0,
+      "matches": [
+        {
+          "phrase_id": "x",
+          "schema_version": 1,
+          "score": 1.0,
+          "threshold": 1.0
+        }
+      ],
+      "occurrences": [
+        {
+          "revision": {
+            "content_sha256": "7f0d56775eb0641ec07b2e2cf57357593faa11f9d8ea212f58611983614c95fe",
+            "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+            "is_redirect": false,
+            "language": "en",
+            "namespace": 0,
+            "page_id": 1,
+            "record_type": "source_revision",
+            "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+            "schema_version": 1,
+            "source_revision_id": 10,
+            "source_url": "https://example.invalid/wiki/attention?oldid=10",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "title": "Attention fixture",
+            "wiki": "fixturewiki"
+          },
+          "row_index": 0,
+          "schema_version": 1,
+          "snapshot_id": "snapshot:v1:60306c21966074c8d88ac251522927670dff22ee1a03e29d9e8c8ee9b00fc80f",
+          "source_id": "storage-release:v1:0112a604d8275e9a3420fcf1ac099fd51a2b61d52a395d2e9cbcd5d43871fa29"
+        }
+      ],
+      "passage": {
+        "canonical_document_id": "canonical-document:v1:d6b077f4cdf43c9ebfd7221c2e8aae6b67c74e65bf5e2874a5a1ef9a3b62fc08",
+        "categories": [
+          "Machine learning"
+        ],
+        "char_end": 48,
+        "char_start": 0,
+        "chunking_spec_id": "chunking-spec:v1:b57d7d398aaaa92612e6012a8ae28cb0908c39d30331a940a81be4958688f54c",
+        "document_id": "document:v1:6607c78f972c9d9ef47dacffc7cf61cebf5f312a1453e389a3b4b970c9105c71",
+        "is_redirect": false,
+        "language": "en",
+        "namespace": 0,
+        "ordinal": 0,
+        "passage_id": "passage:v1:d4db506489030b27952e9559502997595be727ec41e16cb507b585e352c76529",
+        "record_type": "passage",
+        "revision_id": "revision:v1:998a80e6cb790dd73b7273183efb58a6fd90deaac805d141b02b0401d746453a",
+        "schema_version": 1,
+        "section_path": [],
+        "text": "Attention combines vectors with learned weights.",
+        "text_sha256": "df27776fc963f966ce6d42519e2f979f01ca5f67c35ecbdcbd91292b77991726",
+        "title": "Attention fixture"
+      },
+      "schema_version": 1
+    }
+  ],
+  "numerical_policy": "f32-dot-f64-ordered-clamp-gte-v1",
+  "query": {
+    "query": {
+      "combination": "any",
+      "embedding": {
+        "compute_dtype": "float32",
+        "cosine_max": 1.0,
+        "cosine_min": -1.0,
+        "dimension": 3,
+        "encoder_kind": "test-fake",
+        "implementation_version": "wikivector.handwritten.storage-oracle.v1",
+        "input": {
+          "implementation_version": "wikivector.input.v2:input-policy:v1:584f08ac54ba3b963c68b09f8d301644693f262c004ba3b1d4eecdf5dfca8266",
+          "include_section_path": true,
+          "include_title": true,
+          "max_tokens": 512,
+          "passage_prefix": "passage: ",
+          "query_prefix": "query: ",
+          "schema_version": 1,
+          "separator": "\n",
+          "truncation": "reject"
+        },
+        "metric": "cosine",
+        "model_repository": "wikivector/storage-oracle",
+        "model_revision": "bbd4a57c9ee94e5670837f89359a70640b8d3c6a",
+        "normalize": true,
+        "pooling": "none",
+        "schema_version": 1,
+        "tokenizer_repository": "intfloat/e5-base-v2",
+        "tokenizer_revision": "f52bf8ec8c7124536f0efb74aca902b2995e5bcd",
+        "vector_dtype": "float32"
+      },
+      "filters": {
+        "all": [],
+        "schema_version": 1
+      },
+      "phrases": [
+        {
+          "phrase_id": "x",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Synthetic positive x basis",
+          "threshold": 1.0
+        },
+        {
+          "phrase_id": "y",
+          "policy": null,
+          "schema_version": 1,
+          "text": "Synthetic positive y basis",
+          "threshold": 1.0
+        }
+      ],
+      "query_id": "phase4-storage-basis",
+      "record_type": "query_spec",
+      "schema_version": 1,
+      "score_comparison": "gte"
+    },
+    "record_type": "resolved_query",
+    "resolved_thresholds": [
+      {
+        "phrase_id": "x",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 1.0
+      },
+      {
+        "phrase_id": "y",
+        "policy": null,
+        "schema_version": 1,
+        "threshold": 1.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "selection_result",
+  "schema_version": 1,
+  "selection_id": "selection-result:v1:ffa815589c86ed009c843ecec9672bda8a6cd85c32d250529346e6e61aebb810",
+  "selection_mode": "exact"
+}

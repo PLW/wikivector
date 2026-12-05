@@ -21,6 +21,7 @@ from wikivector.pipeline import build_passages
 from wikivector.source.chunk import ChunkingPolicy, TraceablePassage
 from wikivector.source.fixtures import JsonlSourceRecord, write_jsonl_snapshot
 from wikivector.source.records import ParsedDocument
+from wikivector.storage import limits, manifests
 from wikivector.storage.base import (
     ArtifactConflictError,
     IntegrityError,
@@ -529,6 +530,30 @@ def test_reader_limits_fail_explicitly_without_partial_results(assembled):
         ReleaseReader(assembled.store, max_rows=True)
     with pytest.raises(ValueError, match="max_jsonl_bytes"):
         ReleaseReader(assembled.store, max_jsonl_bytes=0)
+
+
+def test_reader_and_release_publication_honor_explicit_runtime_budget(assembled, monkeypatch):
+    size = max(
+        assembled.release.documents.size_bytes, assembled.release.traceable_passages.size_bytes
+    )
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, "1")
+    with pytest.raises(ValueError):
+        ReleaseReader(assembled.store).verify(assembled.release_ref)
+    reader = ReleaseReader(assembled.store, max_jsonl_bytes=size)
+    assert reader.verify(assembled.release_ref).vector_rows == len(assembled.passages)
+    assert len(tuple(reader.iter_rows(assembled.release_ref))) == len(assembled.passages)
+    assert (
+        publish_release(assembled.store, assembled.release, max_jsonl_bytes=size)
+        == assembled.release_ref
+    )
+    with pytest.raises(ValueError):
+        ReleaseReader(assembled.store, max_jsonl_bytes=size - 1).verify(assembled.release_ref)
+
+
+def test_release_reader_keeps_line_limit_separate_from_artifact_budget(assembled, monkeypatch):
+    monkeypatch.setattr(manifests, "MAX_CANONICAL_JSONL_LINE_BYTES", 1)
+    with pytest.raises(IntegrityError, match="line"):
+        ReleaseReader(assembled.store, max_jsonl_bytes=1024**3).verify(assembled.release_ref)
 
 
 def test_wrong_release_key_is_rejected_even_with_valid_json(assembled):

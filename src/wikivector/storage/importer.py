@@ -30,6 +30,11 @@ from wikivector.storage.base import (
     ref_for_file,
     verify_file,
 )
+from wikivector.storage.limits import (
+    MAX_CANONICAL_JSONL_LINE_BYTES,
+    canonical_jsonl_limit,
+    require_canonical_jsonl_size,
+)
 from wikivector.storage.manifests import (
     ReleaseReader,
     ReleaseVerification,
@@ -45,9 +50,6 @@ from wikivector.storage.shards import (
     read_embedding_shard,
     write_document_shard,
 )
-
-_MAX_JSONL_BYTES = 256 * 1024**2
-_MAX_LINE_BYTES = 16 * 1024**2
 
 
 class VectorRowIds(Record):
@@ -86,21 +88,28 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return value
 
 
-def _read_jsonl[T: BaseModel](path: Path, schema: type[T]) -> tuple[T, ...]:
-    if path.stat().st_size > _MAX_JSONL_BYTES:
-        raise ValueError("Phase 3 run importer is bounded to 256 MiB per JSONL artifact")
+def _read_jsonl[T: BaseModel](
+    path: Path, schema: type[T], *, max_jsonl_bytes: int
+) -> tuple[T, ...]:
+    require_canonical_jsonl_size(path.stat().st_size, max_bytes=max_jsonl_bytes, label=path.name)
     records: list[T] = []
+    consumed = 0
     with path.open("rb") as handle:
-        for number, raw in enumerate(iter(lambda: handle.readline(_MAX_LINE_BYTES + 1), b""), 1):
-            if len(raw) > _MAX_LINE_BYTES or not raw.strip():
+        for number, raw in enumerate(
+            iter(lambda: handle.readline(MAX_CANONICAL_JSONL_LINE_BYTES + 1), b""), 1
+        ):
+            consumed += len(raw)
+            require_canonical_jsonl_size(consumed, max_bytes=max_jsonl_bytes, label=path.name)
+            if len(raw) > MAX_CANONICAL_JSONL_LINE_BYTES or not raw.strip():
                 raise ValueError(f"invalid or oversized JSONL line {number}")
             value = json.loads(raw, object_pairs_hook=_unique_object)
             records.append(schema.model_validate_json(canonical_json(value)))
     return tuple(records)
 
 
-def load_passage_run(root: Path) -> ValidatedPassageRun:
+def load_passage_run(root: Path, *, max_jsonl_bytes: int | None = None) -> ValidatedPassageRun:
     """Verify every original artifact and reconstruct complete provenance checks."""
+    limit = canonical_jsonl_limit(max_jsonl_bytes)
     root = root.resolve(strict=True)
     receipt = load_record(root / "run.json", PassageBuildReceipt)
     for reference in receipt.artifacts:
@@ -108,8 +117,12 @@ def load_passage_run(root: Path) -> ValidatedPassageRun:
         if not path.resolve(strict=True).is_relative_to(root):
             raise ValueError("source artifact escapes the passage run directory")
         verify_file(path, reference)
-    documents = _read_jsonl(root / "documents.jsonl", ParsedDocument)
-    passages = _read_jsonl(root / "passages.jsonl", TraceablePassage)
+    # Check both files before constructing any parsed records. A large passage
+    # file must not fail only after the documents have already been materialized.
+    for name in ("documents.jsonl", "passages.jsonl"):
+        require_canonical_jsonl_size((root / name).stat().st_size, max_bytes=limit, label=name)
+    documents = _read_jsonl(root / "documents.jsonl", ParsedDocument, max_jsonl_bytes=limit)
+    passages = _read_jsonl(root / "passages.jsonl", TraceablePassage, max_jsonl_bytes=limit)
     if len(documents) != receipt.documents or len(passages) != receipt.passages:
         raise IntegrityError("Phase 2 receipt row counts differ from its data")
     if not passages:
@@ -215,12 +228,14 @@ def publish_passage_run(
     namespace: Literal["dev", "prod"] = "dev",
     partition_rows: int = 65_536,
     scratch_root: Path | None = None,
+    max_jsonl_bytes: int | None = None,
 ) -> PublicationResult:
     """Validate, prepare shards, publish a stage receipt, then a verified release.
 
     Input row order is explicit and must equal the original passage order. No
     encoder or tokenizer is invoked. Logical retries share the same stage key.
     """
+    limit = canonical_jsonl_limit(max_jsonl_bytes)
     expected_inputs = tuple(
         ref_for_file(path, key, media)
         for path, key, media in (
@@ -229,7 +244,7 @@ def publish_passage_run(
             (vector_ids_path, "inputs/vector-ids.json", "application/json"),
         )
     )
-    run = load_passage_run(run_root)
+    run = load_passage_run(run_root, max_jsonl_bytes=limit)
     configuration = publication_configuration(run, embedding, partition_rows=partition_rows)
     row_ids = load_record(vector_ids_path, VectorRowIds)
     passages = tuple(row.passage for row in run.passages)
@@ -311,8 +326,8 @@ def publish_passage_run(
         shards=tuple(descriptors),
         stage_receipts=(stage_ref,),
     )
-    release_ref = publish_release(store, release)
-    verification = ReleaseReader(store).verify(release_ref)
+    release_ref = publish_release(store, release, max_jsonl_bytes=limit)
+    verification = ReleaseReader(store, max_jsonl_bytes=limit).verify(release_ref)
     return PublicationResult(
         release=release_ref, stage_receipt=stage_ref, verification=verification
     )

@@ -39,10 +39,11 @@ bash scripts/compose.sh a10 run --rm --no-deps tool \
 
 Preserve local changes if Git reports a conflict. Do not reset or clean them.
 After merge, use `main` instead of the helper branch. The existing Phase 8 image
-must contain version **0.9.0**. This addition changes no package dependencies,
-core module or image definition. Step 3 mounts the new helper into that image,
-so a rebuild is unnecessary for these commands. To package the helper and its
-new tests in the image, use the existing `dev-build` and `check` targets.
+must contain version **0.9.0**. Step 3 can mount the extraction helper into the
+original Phase 8 image. The subsequent canonical-JSONL read-budget correction
+changes core reader code: **rebuild the image before using its new override**.
+Use `make WV_TARGET=a10 dev-build` and `make WV_TARGET=a10 check` to package and
+verify the current branch. Dependencies and the image definition are unchanged.
 
 Keep the current private `deploy/a10.env`, artifact directories and model cache.
 Do not reinitialize a working deployment.
@@ -325,6 +326,14 @@ retrieval-quality test. See [Phase 8](PHASE8.md) for the service commands.
 
 ## 7. Limits, failure recovery and the next scale step
 
+- Canonical `documents.jsonl` and `passages.jsonl` have a separate **256 MiB
+  per-file read limit** by default. A successful passage build can exceed this
+  importer limit because structured provenance is larger than the raw source.
+  For a measured larger pilot, see [the canonical JSONL recovery guide](CANONICAL_JSONL_LIMIT.md).
+  The explicit `WV_MAX_CANONICAL_JSONL_BYTES` budget reaches publication,
+  selection/replay, catalog verification, index import and source hydration.
+  It bounds serialized bytes, not peak process RAM; individual canonical lines
+  remain limited to 16 MiB and raw source bounds are unchanged.
 - The JSONL adapter has a **64 MiB total**, **4 MiB per record** and **10,000
   revision** limit. `--articles` must be between 1 and 10,000. A 500-article set
   can still exceed a byte bound when its articles are unusually large.

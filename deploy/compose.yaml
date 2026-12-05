@@ -10,6 +10,8 @@ x-app-environment: &app-environment
   WV_IMAGE_DIGEST: ${WV_IMAGE_DIGEST:-}
   WV_SOURCE_REVISION: ${WV_SOURCE_REVISION:-unversioned}
   WV_LOCK_SHA256: ${WV_LOCK_SHA256:-unknown}
+  # Operational per-artifact cap; applies equally to tool, GPU, API and workers.
+  WV_MAX_CANONICAL_JSONL_BYTES: ${WV_MAX_CANONICAL_JSONL_BYTES:-268435456}
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUNBUFFERED: "1"
   HF_HOME: /data/cache/huggingface

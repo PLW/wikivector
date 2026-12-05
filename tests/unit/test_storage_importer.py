@@ -15,6 +15,8 @@ from wikivector.config import load_record
 from wikivector.contracts import ArtifactRef, EmbeddingSpec, StageReceipt
 from wikivector.pipeline import PassageBuildReceipt
 from wikivector.source.chunk import TraceablePassage
+from wikivector.source.records import ParsedDocument
+from wikivector.storage import importer, limits
 from wikivector.storage.demo import StorageOracle, prepare_oracle_inputs
 from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.importer import PublicationResult, load_passage_run, publish_passage_run
@@ -333,3 +335,83 @@ def test_oracle_preparation_does_not_overwrite_existing_directory(inputs: Inputs
         prepare_oracle_inputs(EXAMPLES, inputs.run.parent)
     assert (inputs.run / "run.json").read_bytes() == before
     assert isinstance(load_passage_run(inputs.run).receipt, PassageBuildReceipt)
+
+
+def _canonical_bytes(inputs: Inputs) -> int:
+    return max((inputs.run / name).stat().st_size for name in ("documents.jsonl", "passages.jsonl"))
+
+
+def test_passage_import_byte_limit_is_inclusive(inputs: Inputs) -> None:
+    size = _canonical_bytes(inputs)
+    assert load_passage_run(inputs.run, max_jsonl_bytes=size).receipt.passages == 6
+    with pytest.raises(ValueError, match="JSONL"):
+        load_passage_run(inputs.run, max_jsonl_bytes=size - 1)
+
+
+def test_oversize_document_is_rejected_before_materializing_models(
+    inputs: Inputs, monkeypatch
+) -> None:
+    def forbidden(*args, **kwargs):
+        raise AssertionError("oversize canonical data must not be materialized")
+
+    monkeypatch.setattr(ParsedDocument, "model_validate_json", forbidden)
+    with pytest.raises(ValueError, match="JSONL"):
+        load_passage_run(inputs.run, max_jsonl_bytes=1)
+
+
+def test_runtime_budget_reaches_import_and_all_publication_readers(
+    store: FilesystemArtifactStore, inputs: Inputs, monkeypatch
+) -> None:
+    size = _canonical_bytes(inputs)
+    monkeypatch.setattr(limits, "DEFAULT_CANONICAL_JSONL_BYTES", 1)
+    monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV, raising=False)
+    with pytest.raises(ValueError, match="JSONL"):
+        _publish(store, inputs)
+    assert not store.list_keys()
+
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(size))
+    loaded = load_passage_run(inputs.run)
+    first = _publish(store, inputs)
+    assert loaded.receipt.passages == first.verification.vector_rows == 6
+    assert ReleaseReader(store).verify(first.release) == first.verification
+    assert len(tuple(ReleaseReader(store).iter_rows(first.release))) == 6
+
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(size * 2))
+    second = _publish(store, inputs)
+    assert second == first, "a sufficient runtime budget must not change accepted identities"
+    inventory = reconcile_inventory(store)
+    assert inventory.ok and inventory.accepted_stages == inventory.releases == 1
+
+
+def test_explicit_import_budget_reaches_publication_despite_smaller_environment(
+    store: FilesystemArtifactStore, inputs: Inputs, monkeypatch
+) -> None:
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, "1")
+    size = _canonical_bytes(inputs)
+    result = _publish(store, inputs, max_jsonl_bytes=size)
+    assert result.verification.vector_rows == 6
+    assert ReleaseReader(store, max_jsonl_bytes=size).verify(result.release) == result.verification
+
+
+def test_larger_artifact_budget_does_not_relax_canonical_line_limit(
+    inputs: Inputs, monkeypatch
+) -> None:
+    monkeypatch.setattr(importer, "MAX_CANONICAL_JSONL_LINE_BYTES", 1)
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(_canonical_bytes(inputs) * 2))
+    with pytest.raises(ValueError, match="line"):
+        load_passage_run(inputs.run)
+
+
+def test_higher_runtime_budget_preserves_checksum_and_duplicate_checks(
+    inputs: Inputs, monkeypatch
+) -> None:
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(_canonical_bytes(inputs) * 2))
+    path = inputs.run / "passages.jsonl"
+    lines = path.read_text().splitlines()
+    lines[1] = lines[0]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mismatch"):
+        load_passage_run(inputs.run)
+    _replace_artifact_checksum(inputs.run, "passages.jsonl")
+    with pytest.raises(ValueError, match="duplicate passage"):
+        load_passage_run(inputs.run)

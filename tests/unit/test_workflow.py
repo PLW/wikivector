@@ -16,6 +16,7 @@ from wikivector.identity import canonical_json
 from wikivector.selection.export import SelectionExportReader
 from wikivector.source.chunk import ChunkingPolicy
 from wikivector.source.fixtures import write_jsonl_snapshot
+from wikivector.storage import limits
 from wikivector.storage.base import IntegrityError, ref_for_file
 from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.workflow import (
@@ -172,6 +173,33 @@ def test_repeated_completed_run_is_verified_without_encoding(source, tmp_path):
     assert second.reused
     assert second.manifest == first.manifest
     assert source.query_encoder.calls == source.passage_encoder.calls == 1
+
+
+def test_runtime_jsonl_budget_propagates_through_workflow_and_saved_vector_replay(
+    source, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(limits, "DEFAULT_CANONICAL_JSONL_BYTES", 1)
+    monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV, raising=False)
+    with pytest.raises(ValueError, match="JSONL"):
+        source.run(tmp_path / "too-small")
+    assert source.query_encoder.calls == source.passage_encoder.calls == 0
+    assert not (tmp_path / "too-small" / "workflow.json").exists()
+
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(1024**2))
+    first = source.run(tmp_path / "run")
+    environment = json.loads((first.root / "environment.json").read_text())
+    assert environment["canonical_jsonl_max_bytes"] == 1024**2
+    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(2 * 1024**2))
+    repeated = source.run(first.root)
+    assert repeated.reused and repeated.manifest == first.manifest
+    replay = replay_workflow(first.root / "workflow.json")
+    assert replay.replay.members_sha256 == first.manifest.selection.manifest.members_sha256
+    assert replay.replay.selected_passages == 2
+    assert source.query_encoder.calls == source.passage_encoder.calls == 1
+
+    monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV)
+    with pytest.raises(ValueError):
+        replay_workflow(first.root / "workflow.json")
 
 
 def test_loaded_encoders_can_be_reused_across_completed_workflows(source, tmp_path):

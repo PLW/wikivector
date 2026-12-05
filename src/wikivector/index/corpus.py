@@ -24,7 +24,6 @@ from wikivector.selection.records import SourceOccurrence, validate_occurrence
 from wikivector.source.records import ParsedDocument
 from wikivector.storage.base import IntegrityError, ReadableArtifactStore
 from wikivector.storage.manifests import (
-    DEFAULT_JSONL_BYTES,
     DEFAULT_READER_ROWS,
     ReleaseReader,
     StorageRelease,
@@ -89,6 +88,7 @@ class CommittedCorpus:
         release: CatalogRelease,
         *,
         maximum_rows: int = DEFAULT_READER_ROWS,
+        max_jsonl_bytes: int | None = None,
     ) -> CommittedCorpus:
         release = CatalogRelease.model_validate(release)
         if type(maximum_rows) is not int or not 1 <= maximum_rows <= DEFAULT_READER_ROWS:
@@ -100,7 +100,7 @@ class CommittedCorpus:
         # will read, before accepting its downstream storage-release graph.
         if store.read_bytes(record_reference(release)) != record_bytes(release):
             raise IntegrityError("saved catalog release descriptor differs from the pinned corpus")
-        reader = ReleaseReader(store, max_rows=maximum_rows)
+        reader = ReleaseReader(store, max_rows=maximum_rows, max_jsonl_bytes=max_jsonl_bytes)
         passages: dict[str, tuple[Passage, bytes, list[SourceOccurrence]]] = {}
         documents: dict[str, ParsedDocument] = {}
         source_rows = 0
@@ -117,7 +117,7 @@ class CommittedCorpus:
             require_embedding_compatibility(
                 storage.embedding, release.embedding, label="Qdrant source/catalog release"
             )
-            raw_documents = store.read_bytes(storage.documents, max_bytes=DEFAULT_JSONL_BYTES)
+            raw_documents = store.read_bytes(storage.documents, max_bytes=reader.max_jsonl_bytes)
             for line in raw_documents.splitlines():
                 parsed = ParsedDocument.model_validate_json(line)
                 document_id = canonical_document_id(

@@ -25,7 +25,7 @@ from wikivector.index.records import IndexSpecification, QdrantValidation, colle
 from wikivector.jobs.artifacts import publish_catalog_release
 from wikivector.storage.base import publish_bytes
 from wikivector.storage.importer import publish_passage_run
-from wikivector.storage.manifests import record_bytes
+from wikivector.storage.manifests import StorageRelease, record_bytes
 
 
 class MemoryTransport:
@@ -123,6 +123,36 @@ def test_committed_corpus_hydrates_text_and_all_source_links(corpus: CommittedCo
         assert not point.vector.flags.writeable
         with pytest.raises(ValueError):
             point.vector.flags.writeable = True
+
+
+def test_corpus_hydration_uses_the_same_budget_as_release_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    artifacts = job_artifacts(tmp_path)
+    store = artifacts.source_store
+    storage = StorageRelease.model_validate_json(store.read_bytes(artifacts.release.sources[0]))
+    limit = max(storage.documents.size_bytes, storage.traceable_passages.size_bytes)
+    original_read = store.read_bytes
+    document_budgets: list[int] = []
+
+    def tracked_read(reference, *, max_bytes=16 * 1024**2):
+        if reference == storage.documents:
+            document_budgets.append(max_bytes)
+        return original_read(reference, max_bytes=max_bytes)
+
+    monkeypatch.setattr(store, "read_bytes", tracked_read)
+    monkeypatch.setenv("WV_MAX_CANONICAL_JSONL_BYTES", "1")
+    with pytest.raises(ValueError, match="canonical JSONL read limit"):
+        CommittedCorpus.load(store, artifacts.release)
+    explicit = CommittedCorpus.load(store, artifacts.release, max_jsonl_bytes=limit)
+    # verify, iter_rows, and direct hydration must all use the selected budget.
+    assert len(document_budgets) >= 3
+    assert set(document_budgets) == {limit}
+    monkeypatch.setenv("WV_MAX_CANONICAL_JSONL_BYTES", str(limit))
+    configured = CommittedCorpus.load(store, artifacts.release)
+    assert configured.inventory_sha256 == explicit.inventory_sha256
+    assert configured.documents == explicit.documents
+    assert set(document_budgets) == {limit}
 
 
 def test_duplicate_passages_collapse_but_occurrences_remain(tmp_path: Path) -> None:

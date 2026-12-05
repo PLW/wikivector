@@ -57,6 +57,12 @@ from wikivector.storage.base import (
     publish_bytes,
 )
 from wikivector.storage.fs import BoundedArtifactCache
+from wikivector.storage.limits import (
+    DEFAULT_CANONICAL_JSONL_BYTES,
+    MAX_CANONICAL_JSONL_LINE_BYTES,
+    canonical_jsonl_limit,
+    require_canonical_jsonl_size,
+)
 from wikivector.storage.shards import (
     PreparedShard,
     ShardDescriptor,
@@ -69,7 +75,8 @@ from wikivector.storage.shards import (
 
 Namespace = Literal["dev", "prod"]
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
-DEFAULT_JSONL_BYTES = 256 * 1024 * 1024
+# Backward-compatible import name; runtime defaults are resolved in limits.py.
+DEFAULT_JSONL_BYTES = DEFAULT_CANONICAL_JSONL_BYTES
 DEFAULT_READER_ROWS = 1_000_000
 
 
@@ -328,10 +335,11 @@ def publish_release(
     release: StorageRelease,
     *,
     cache: BoundedArtifactCache | None = None,
+    max_jsonl_bytes: int | None = None,
 ) -> ArtifactRef:
     """Verify the complete independent read path before exposing the release."""
     release = StorageRelease.model_validate(release)
-    ReleaseReader(store, cache=cache)._load(release)
+    ReleaseReader(store, cache=cache, max_jsonl_bytes=max_jsonl_bytes)._load(release)
     return publish_bytes(
         store,
         record_bytes(release),
@@ -349,16 +357,14 @@ class ReleaseReader:
         *,
         cache: BoundedArtifactCache | None = None,
         max_rows: int = DEFAULT_READER_ROWS,
-        max_jsonl_bytes: int = DEFAULT_JSONL_BYTES,
+        max_jsonl_bytes: int | None = None,
     ) -> None:
         if type(max_rows) is not int or max_rows < 1:
             raise ValueError("max_rows must be a positive integer")
-        if type(max_jsonl_bytes) is not int or max_jsonl_bytes < 1:
-            raise ValueError("max_jsonl_bytes must be a positive integer")
         self.store = store
         self.cache = cache
         self.max_rows = max_rows
-        self.max_jsonl_bytes = max_jsonl_bytes
+        self.max_jsonl_bytes = canonical_jsonl_limit(max_jsonl_bytes)
 
     @contextmanager
     def _materialize(self, reference: ArtifactRef) -> Iterator[Path]:
@@ -422,6 +428,13 @@ class ReleaseReader:
                     )
 
     def _load(self, release: StorageRelease) -> _LoadedRelease:
+        for label, reference in (
+            ("documents.jsonl", release.documents),
+            ("passages.jsonl", release.traceable_passages),
+        ):
+            require_canonical_jsonl_size(
+                reference.size_bytes, max_bytes=self.max_jsonl_bytes, label=label
+            )
         references: dict[str, ArtifactRef] = {}
 
         def remember(reference: ArtifactRef) -> None:
@@ -537,7 +550,7 @@ class ReleaseReader:
             self.store.read_bytes(release.documents, max_bytes=self.max_jsonl_bytes),
             ParsedDocument,
             max_rows=self.max_rows,
-            max_line_bytes=self.max_jsonl_bytes,
+            max_line_bytes=MAX_CANONICAL_JSONL_LINE_BYTES,
         )
         by_revision: dict[str, ParsedDocument] = {}
         canonical: dict[str, CanonicalDocument] = {}
@@ -563,7 +576,7 @@ class ReleaseReader:
             self.store.read_bytes(release.traceable_passages, max_bytes=self.max_jsonl_bytes),
             TraceablePassage,
             max_rows=self.max_rows,
-            max_line_bytes=self.max_jsonl_bytes,
+            max_line_bytes=MAX_CANONICAL_JSONL_LINE_BYTES,
         )
         passages = tuple(item.passage for item in traceable)
         if len({item.passage_id for item in passages}) != len(passages):

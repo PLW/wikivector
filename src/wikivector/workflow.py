@@ -60,6 +60,7 @@ from wikivector.storage.importer import (
     publication_configuration_for_receipt,
     publish_passage_run,
 )
+from wikivector.storage.limits import canonical_jsonl_limit
 from wikivector.storage.manifests import ReleaseReader, StorageRelease
 from wikivector.workflow_records import (
     PreparedQueries,
@@ -173,6 +174,7 @@ def _environment() -> dict[str, object]:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "package_versions": versions,
+        "canonical_jsonl_max_bytes": canonical_jsonl_limit(),
         "image_id": os.environ.get("WV_IMAGE_ID") or None,
         "image_digest": os.environ.get("WV_IMAGE_DIGEST") or None,
         "source_revision": os.environ.get("WV_SOURCE_REVISION") or None,

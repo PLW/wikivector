@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import io
 from pathlib import Path
 from typing import Any
 
@@ -363,6 +364,27 @@ def test_invalid_vectors_rejected_before_service(corpus, indexed, vector) -> Non
 def test_service_url_never_carries_credentials_or_non_http_protocol(url: str) -> None:
     with pytest.raises(ValueError):
         QdrantREST(url)
+
+
+def test_transport_response_cap_uses_runtime_policy(tmp_path: Path, monkeypatch) -> None:
+    transport = QdrantREST("http://qdrant.invalid")
+    payload = b'{"status":"ok","result":{}}'
+    requests = []
+
+    class Opener:
+        def open(self, request, *, timeout):
+            requests.append((request.full_url, timeout))
+            return io.BytesIO(payload)
+
+    monkeypatch.setattr(transport, "_opener", Opener())
+    policy = tmp_path / "resource-limits.yaml"
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    policy.write_text(f"http_response_bytes: {len(payload) - 1}\n", encoding="utf-8")
+    with pytest.raises(QdrantError, match="byte limit"):
+        transport.request("GET", "/readyz")
+    policy.write_text(f"http_response_bytes: {len(payload)}\n", encoding="utf-8")
+    assert transport.request("GET", "/readyz") == {"status": "ok", "result": {}}
+    assert len(requests) == 2
 
 
 def test_collection_name_uses_full_release_digest(corpus: CommittedCorpus) -> None:

@@ -20,6 +20,7 @@ from wikivector.config import load_record
 from wikivector.contracts import ArtifactRef, EmbeddingSpec, PassageId, Record, StageReceipt
 from wikivector.identity import canonical_json, config_hash
 from wikivector.pipeline import PassageBuildReceipt
+from wikivector.resources import runtime_limits
 from wikivector.source.chunk import ChunkedDocument, TraceablePassage
 from wikivector.source.fixtures import JsonlSource
 from wikivector.source.records import ParsedDocument
@@ -31,7 +32,6 @@ from wikivector.storage.base import (
     verify_file,
 )
 from wikivector.storage.limits import (
-    MAX_CANONICAL_JSONL_LINE_BYTES,
     canonical_jsonl_limit,
     require_canonical_jsonl_size,
 )
@@ -65,6 +65,11 @@ class VectorRowIds(Record):
         return self
 
 
+def load_vector_row_ids(path: Path) -> VectorRowIds:
+    """Read data-sized row mappings under the shared artifact metadata policy."""
+    return load_record(path, VectorRowIds, max_bytes=runtime_limits().artifact_json_bytes)
+
+
 @dataclass(frozen=True)
 class ValidatedPassageRun:
     root: Path
@@ -94,13 +99,12 @@ def _read_jsonl[T: BaseModel](
     require_canonical_jsonl_size(path.stat().st_size, max_bytes=max_jsonl_bytes, label=path.name)
     records: list[T] = []
     consumed = 0
+    line_limit = runtime_limits().canonical_line_bytes
     with path.open("rb") as handle:
-        for number, raw in enumerate(
-            iter(lambda: handle.readline(MAX_CANONICAL_JSONL_LINE_BYTES + 1), b""), 1
-        ):
+        for number, raw in enumerate(iter(lambda: handle.readline(line_limit + 1), b""), 1):
             consumed += len(raw)
             require_canonical_jsonl_size(consumed, max_bytes=max_jsonl_bytes, label=path.name)
-            if len(raw) > MAX_CANONICAL_JSONL_LINE_BYTES or not raw.strip():
+            if len(raw) > line_limit or not raw.strip():
                 raise ValueError(f"invalid or oversized JSONL line {number}")
             value = json.loads(raw, object_pairs_hook=_unique_object)
             records.append(schema.model_validate_json(canonical_json(value)))
@@ -111,7 +115,9 @@ def load_passage_run(root: Path, *, max_jsonl_bytes: int | None = None) -> Valid
     """Verify every original artifact and reconstruct complete provenance checks."""
     limit = canonical_jsonl_limit(max_jsonl_bytes)
     root = root.resolve(strict=True)
-    receipt = load_record(root / "run.json", PassageBuildReceipt)
+    receipt = load_record(
+        root / "run.json", PassageBuildReceipt, max_bytes=runtime_limits().artifact_json_bytes
+    )
     for reference in receipt.artifacts:
         path = root / reference.path
         if not path.resolve(strict=True).is_relative_to(root):
@@ -246,7 +252,7 @@ def publish_passage_run(
     )
     run = load_passage_run(run_root, max_jsonl_bytes=limit)
     configuration = publication_configuration(run, embedding, partition_rows=partition_rows)
-    row_ids = load_record(vector_ids_path, VectorRowIds)
+    row_ids = load_vector_row_ids(vector_ids_path)
     passages = tuple(row.passage for row in run.passages)
     if row_ids.passage_ids != tuple(row.passage_id for row in passages):
         raise ValueError("vector row IDs/order differ from the passage run; align them explicitly")
@@ -276,7 +282,7 @@ def publish_passage_run(
         stored_ids = scratch / "input-vector-ids.json"
         store.restore(vectors_ref, stored_vectors)
         store.restore(ids_ref, stored_ids)
-        if load_record(stored_ids, VectorRowIds) != row_ids:
+        if load_vector_row_ids(stored_ids) != row_ids:
             raise IntegrityError("stored vector row IDs differ from validated row IDs")
         vectors = read_embedding_shard(
             stored_vectors, specification=embedding, expected_rows=len(passages)

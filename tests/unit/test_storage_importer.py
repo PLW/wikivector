@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from wikivector.config import load_record
+from wikivector.config import ConfigError, load_record
 from wikivector.contracts import ArtifactRef, EmbeddingSpec, StageReceipt
 from wikivector.pipeline import PassageBuildReceipt
 from wikivector.source.chunk import TraceablePassage
@@ -20,7 +20,12 @@ from wikivector.storage import importer, limits
 from wikivector.storage.demo import StorageOracle, prepare_oracle_inputs
 from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.importer import PublicationResult, load_passage_run, publish_passage_run
-from wikivector.storage.manifests import ReleaseReader, StorageRelease, reconcile_inventory
+from wikivector.storage.manifests import (
+    ReleaseReader,
+    StorageRelease,
+    reconcile_inventory,
+    record_bytes,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
@@ -69,6 +74,14 @@ def _replace_artifact_checksum(run: Path, name: str) -> None:
     receipt_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
+def _resource_policy(root: Path, monkeypatch, **values: int) -> Path:
+    path = root / "resource-limits.json"
+    path.write_text(json.dumps(values), encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(path))
+    monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV, raising=False)
+    return path
+
+
 def test_six_row_oracle_resolves_all_vectors_to_passages_and_exact_revisions(
     store: FilesystemArtifactStore, inputs: Inputs
 ) -> None:
@@ -114,6 +127,62 @@ def test_repeat_import_has_one_accepted_stage_and_no_duplicate_files(
     inventory = reconcile_inventory(store)
     assert inventory.ok
     assert inventory.releases == inventory.accepted_stages == 1
+
+
+@pytest.mark.parametrize("count", [28_679, 400_000])
+def test_pilot_and_scale_row_mappings_use_configured_artifact_budget(
+    tmp_path: Path, monkeypatch, count: int
+) -> None:
+    # Exercise the observed pilot and intended scale without creating passages or a model.
+    # These are explicitly synthetic IDs testing the mapping envelope, not source identity.
+    identifiers = importer.VectorRowIds(
+        passage_ids=tuple(f"passage:v1:{index:064x}" for index in range(count))
+    )
+    raw = record_bytes(identifiers)
+    assert len(raw) == 78 * count + 68
+    assert 2 * 1024**2 < len(raw) < 64 * 1024**2
+    _resource_policy(tmp_path, monkeypatch, artifact_json_bytes=64 * 1024**2)
+    path = tmp_path / "passage-vector-ids.json"
+    path.write_bytes(raw)
+    with pytest.raises(ConfigError, match="limit"):
+        load_record(path, importer.VectorRowIds)
+    assert importer.load_vector_row_ids(path) == identifiers
+
+
+def test_vector_mapping_budget_is_inclusive_and_separate_from_jsonl(
+    inputs: Inputs, monkeypatch
+) -> None:
+    size = inputs.ids.stat().st_size
+    policy = _resource_policy(
+        inputs.run.parent, monkeypatch, canonical_jsonl_bytes=1, artifact_json_bytes=size
+    )
+    accepted = importer.load_vector_row_ids(inputs.ids)
+    assert len(accepted.passage_ids) == 6
+    policy.write_text(json.dumps({"canonical_jsonl_bytes": 1, "artifact_json_bytes": size - 1}))
+    with pytest.raises(ConfigError, match="exceed|limit"):
+        importer.load_vector_row_ids(inputs.ids)
+
+
+def test_original_and_restored_mapping_reads_use_artifact_budget(
+    store: FilesystemArtifactStore, inputs: Inputs, monkeypatch
+) -> None:
+    budget = 64 * 1024**2
+    _resource_policy(inputs.run.parent, monkeypatch, artifact_json_bytes=budget)
+    original = importer.load_record
+    observed: list[tuple[Path, int]] = []
+
+    def tracked(path, schema, **kwargs):
+        if schema is importer.VectorRowIds:
+            observed.append((Path(path), kwargs.get("max_bytes")))
+        return original(path, schema, **kwargs)
+
+    monkeypatch.setattr(importer, "load_record", tracked)
+    publication = _publish(store, inputs)
+    assert publication.verification.vector_rows == 6
+    assert len(observed) == 2
+    assert observed[0][0] == inputs.ids
+    assert observed[1][0].name == "input-vector-ids.json"
+    assert {value for _, value in observed} == {budget}
 
 
 def test_namespaces_have_separate_acceptance_but_share_immutable_payloads(
@@ -363,20 +432,19 @@ def test_runtime_budget_reaches_import_and_all_publication_readers(
     store: FilesystemArtifactStore, inputs: Inputs, monkeypatch
 ) -> None:
     size = _canonical_bytes(inputs)
-    monkeypatch.setattr(limits, "DEFAULT_CANONICAL_JSONL_BYTES", 1)
-    monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV, raising=False)
+    policy = _resource_policy(inputs.run.parent, monkeypatch, canonical_jsonl_bytes=1)
     with pytest.raises(ValueError, match="JSONL"):
         _publish(store, inputs)
     assert not store.list_keys()
 
-    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(size))
+    policy.write_text(json.dumps({"canonical_jsonl_bytes": size}))
     loaded = load_passage_run(inputs.run)
     first = _publish(store, inputs)
     assert loaded.receipt.passages == first.verification.vector_rows == 6
     assert ReleaseReader(store).verify(first.release) == first.verification
     assert len(tuple(ReleaseReader(store).iter_rows(first.release))) == 6
 
-    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(size * 2))
+    policy.write_text(json.dumps({"canonical_jsonl_bytes": size * 2}))
     second = _publish(store, inputs)
     assert second == first, "a sufficient runtime budget must not change accepted identities"
     inventory = reconcile_inventory(store)
@@ -396,8 +464,12 @@ def test_explicit_import_budget_reaches_publication_despite_smaller_environment(
 def test_larger_artifact_budget_does_not_relax_canonical_line_limit(
     inputs: Inputs, monkeypatch
 ) -> None:
-    monkeypatch.setattr(importer, "MAX_CANONICAL_JSONL_LINE_BYTES", 1)
-    monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, str(_canonical_bytes(inputs) * 2))
+    _resource_policy(
+        inputs.run.parent,
+        monkeypatch,
+        canonical_line_bytes=1,
+        canonical_jsonl_bytes=_canonical_bytes(inputs) * 2,
+    )
     with pytest.raises(ValueError, match="line"):
         load_passage_run(inputs.run)
 

@@ -20,10 +20,8 @@ from contextlib import closing, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from wikivector.resources import runtime_limits
 from wikivector.source.fixtures import (
-    MAX_LINE_BYTES,
-    MAX_REVISIONS,
-    MAX_SOURCE_BYTES,
     JsonlSource,
     JsonlSourceRecord,
     write_jsonl_snapshot,
@@ -64,8 +62,9 @@ def extract_articles(
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Output already exists; choose a new directory: {output}")
     output = output.resolve()
-    if type(articles) is not int or not 1 <= articles <= MAX_REVISIONS:
-        raise ValueError(f"--articles must be between 1 and {MAX_REVISIONS:,}")
+    limits = runtime_limits()
+    if type(articles) is not int or not 1 <= articles <= limits.source_revisions:
+        raise ValueError(f"--articles must be between 1 and {limits.source_revisions:,}")
     if type(progress_every) is not int or progress_every < 0:
         raise ValueError("--progress-every must be a nonnegative integer (0 disables progress)")
     if not isinstance(seed, str) or not isinstance(name, str) or not name.strip():
@@ -215,14 +214,14 @@ def extract_articles(
             total, maximum = db.execute(
                 "SELECT SUM(LENGTH(payload) + 1), MAX(LENGTH(payload)) FROM selected"
             ).fetchone()
-            if maximum > MAX_LINE_BYTES:
+            if maximum > limits.source_line_bytes:
                 raise ValueError(
-                    f"Selected JSONL record exceeds {MAX_LINE_BYTES:,} bytes; choose a smaller "
+                    f"Selected JSONL record exceeds {limits.source_line_bytes:,} bytes; choose a smaller "
                     "--articles or another --seed. Whole articles cannot be truncated."
                 )
-            if total > MAX_SOURCE_BYTES:
+            if total > limits.source_jsonl_bytes:
                 raise ValueError(
-                    f"Selected JSONL is {total:,} bytes, above {MAX_SOURCE_BYTES:,}; "
+                    f"Selected JSONL is {total:,} bytes, above {limits.source_jsonl_bytes:,}; "
                     "choose a smaller --articles. Whole articles cannot be truncated."
                 )
             rows = db.execute("SELECT payload FROM selected ORDER BY rank, document_id")

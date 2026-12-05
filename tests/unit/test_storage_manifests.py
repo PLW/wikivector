@@ -21,7 +21,7 @@ from wikivector.pipeline import build_passages
 from wikivector.source.chunk import ChunkingPolicy, TraceablePassage
 from wikivector.source.fixtures import JsonlSourceRecord, write_jsonl_snapshot
 from wikivector.source.records import ParsedDocument
-from wikivector.storage import limits, manifests
+from wikivector.storage import limits
 from wikivector.storage.base import (
     ArtifactConflictError,
     IntegrityError,
@@ -550,10 +550,38 @@ def test_reader_and_release_publication_honor_explicit_runtime_budget(assembled,
         ReleaseReader(assembled.store, max_jsonl_bytes=size - 1).verify(assembled.release_ref)
 
 
-def test_release_reader_keeps_line_limit_separate_from_artifact_budget(assembled, monkeypatch):
-    monkeypatch.setattr(manifests, "MAX_CANONICAL_JSONL_LINE_BYTES", 1)
+def test_release_reader_keeps_line_limit_separate_from_artifact_budget(
+    assembled, monkeypatch, tmp_path
+):
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text("schema_version: 1\ncanonical_line_bytes: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
     with pytest.raises(IntegrityError, match="line"):
         ReleaseReader(assembled.store, max_jsonl_bytes=1024**3).verify(assembled.release_ref)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "artifact_json_bytes",
+        "source_jsonl_bytes",
+        "source_line_bytes",
+        "source_revisions",
+        "reader_rows",
+    ],
+)
+def test_release_reader_uses_independent_configured_budgets(
+    assembled, monkeypatch, tmp_path, field
+):
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"{field}: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError):
+        ReleaseReader(assembled.store).verify(assembled.release_ref)
+    policy.write_text("schema_version: 1\n", encoding="utf-8")
+    assert ReleaseReader(assembled.store).verify(assembled.release_ref).vector_rows == len(
+        assembled.passages
+    )
 
 
 def test_wrong_release_key_is_rejected_even_with_valid_json(assembled):

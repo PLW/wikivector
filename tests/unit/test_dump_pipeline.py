@@ -132,6 +132,85 @@ def test_sequential_dump_accounting_vectors_and_final_manifest(tmp_path: Path) -
     assert sample.encoder.encoded_rows == 3
 
 
+@pytest.mark.parametrize("field", ["canonical_jsonl_bytes", "source_revisions", "reader_rows"])
+def test_finalized_batch_policy_failure_precedes_encoder_and_recovers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    sample = fixture(tmp_path)
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"{field}: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError, match=field):
+        sample.run()
+    assert sample.encoder.calls == sample.encoder.encoded_rows == 0
+    assert not any("/encoded/" in key or "/receipts/" in key for key in sample.store.list_keys())
+    # Prepared source work remains reusable when the operator admits the batch.
+    policy.write_text("schema_version: 1\n", encoding="utf-8")
+    recovered = sample.run()
+    assert recovered.complete
+    assert recovered.counts.successful == recovered.counts.passages == 3
+    assert sample.encoder.encoded_rows == 3
+
+
+def test_finalized_batch_canonical_budget_is_per_artifact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sample = fixture(tmp_path)
+
+    def pause(event: str, sequence: int) -> None:
+        if event == "after_prepared_receipt" and sequence == 0:
+            raise RuntimeError("prepared pause")
+
+    with pytest.raises(RuntimeError, match="prepared pause"):
+        sample.run(fault_hook=pause)
+    key = next(key for key in sample.store.list_keys() if "/prepared/" in key)
+    prepared = PreparedDumpBatch.model_validate_json(sample.store.read_key(key))
+    sizes = [
+        binding.artifact.size_bytes
+        for binding in prepared.build_artifacts
+        if binding.relative_path in {"documents.jsonl", "passages.jsonl"}
+    ]
+    assert len(sizes) == 2 and max(sizes) < sum(sizes)
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"canonical_jsonl_bytes: {max(sizes)}\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    assert sample.run().complete
+    assert sample.encoder.encoded_rows == 3
+
+
+def test_resumed_batch_checks_every_canonical_line_before_any_encoding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = [
+        page(1, revision_id=100, text=TEXTS[0], title="Short title"),
+        page(2, revision_id=101, text=TEXTS[1], title="Long title " + "x" * 10000),
+    ]
+    sample = fixture(tmp_path, pages)
+
+    def pause(event: str, sequence: int) -> None:
+        if event == "after_prepared_receipt" and sequence == 0:
+            raise RuntimeError("prepared pause")
+
+    with pytest.raises(RuntimeError, match="prepared pause"):
+        sample.run(fault_hook=pause)
+    key = next(key for key in sample.store.list_keys() if "/prepared/" in key)
+    prepared = PreparedDumpBatch.model_validate_json(sample.store.read_key(key))
+    lines = [
+        sample.store.verified_path(binding.artifact).read_bytes().splitlines(keepends=True)
+        for binding in prepared.build_artifacts
+        if binding.relative_path in {"documents.jsonl", "passages.jsonl"}
+    ]
+    limit = max(len(rows[0]) for rows in lines)
+    assert all(len(rows) == 2 for rows in lines)
+    assert any(len(rows[1]) > limit for rows in lines)
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"canonical_line_bytes: {limit}\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError, match="canonical_line_bytes|oversized"):
+        sample.run()
+    assert sample.encoder.calls == sample.encoder.encoded_rows == 0
+
+
 @pytest.mark.fault
 @pytest.mark.parametrize(
     "event",

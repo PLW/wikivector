@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -13,8 +14,9 @@ from wikivector.config import load_record, require_embedding_compatibility
 from wikivector.contracts import ArtifactRef, NonBlank, QuerySpec, Record, Sha256
 from wikivector.jobs.artifacts import publish_catalog_release, publish_prepared_query
 from wikivector.jobs.records import PreparedJobQuery
+from wikivector.resources import runtime_limits
 from wikivector.selection.source import QueryVectorIds
-from wikivector.storage.base import check_no_symlink_components, ref_for_file
+from wikivector.storage.base import check_no_symlink_components, open_regular, ref_for_file
 from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.manifests import ReleaseReader
 from wikivector.storage.shards import read_embedding_shard
@@ -55,11 +57,15 @@ def prepare_query_files(
     vector_ids_path: Path,
 ) -> tuple[PreparedJobQuery, ArtifactRef]:
     """Validate existing NPY coordinates and their declared phrase/spec mapping."""
+    limits = runtime_limits()
     query = load_record(query_path, QuerySpec)
-    ids = load_record(vector_ids_path, QueryVectorIds)
+    ids = load_record(vector_ids_path, QueryVectorIds, max_bytes=limits.artifact_json_bytes)
     require_embedding_compatibility(ids.embedding, query.embedding, label="saved query/query")
     if ids.phrase_ids != tuple(phrase.phrase_id for phrase in query.phrases):
         raise ValueError("saved query vector IDs differ from the exact query phrase order")
+    with open_regular(vectors_path) as handle:
+        if os.fstat(handle.fileno()).st_size > limits.query_vectors_bytes:
+            raise ValueError("saved query vectors exceed the configured query_vectors_bytes limit")
     vectors = read_embedding_shard(
         vectors_path, specification=ids.embedding, expected_rows=len(ids.phrase_ids)
     )
@@ -71,7 +77,7 @@ def import_workflow(
     source_store: FilesystemArtifactStore,
     result_store: FilesystemArtifactStore,
     *,
-    maximum_rows: int = 1_000_000,
+    maximum_rows: int | None = None,
     require_real_encoder: bool = False,
 ) -> ImportedWorkflow:
     """Copy a verified release graph, preserve logical keys, and save query bytes.
@@ -79,8 +85,10 @@ def import_workflow(
     Model/tokenizer caches are never consulted. The original workflow remains a
     separate immutable record. Repeated imports validate and reuse existing bytes.
     """
-    if type(maximum_rows) is not int or not 1 <= maximum_rows <= 1_000_000:
-        raise ValueError("maximum_rows must be an integer between 1 and 1000000")
+    limits = runtime_limits()
+    maximum_rows = limits.reader_rows if maximum_rows is None else maximum_rows
+    if type(maximum_rows) is not int or not 1 <= maximum_rows <= limits.reader_rows:
+        raise ValueError("maximum_rows exceeds the configured reader_rows policy")
     root = workflow_root.resolve()
     roots = (source_store.root.resolve(), result_store.root.resolve())
     for target in roots:

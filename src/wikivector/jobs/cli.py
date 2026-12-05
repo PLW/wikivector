@@ -56,7 +56,7 @@ def add_catalog_job_parsers(commands: Any) -> None:
         if name == "register-release":
             command.add_argument("--source-store", type=Path, required=True)
             command.add_argument("--release-key", action="append", required=True)
-            command.add_argument("--maximum-rows", type=int, default=1_000_000)
+            command.add_argument("--maximum-rows", type=int)
         elif name in {"activate", "active"}:
             command.add_argument("--namespace", choices=("dev", "prod"), default="dev")
             command.add_argument("--label", required=True)
@@ -101,19 +101,19 @@ def add_catalog_job_parsers(commands: Any) -> None:
             selector.add_argument("--active-label")
         if name == "submit-workflow":
             command.add_argument("--workflow-root", type=Path, required=True)
-            command.add_argument("--maximum-rows", type=int, default=1_000_000)
+            command.add_argument("--maximum-rows", type=int)
         if name in {"status", "cancel", "resume", "verify"}:
             command.add_argument("--job-id", required=True)
         if name == "verify":
-            command.add_argument("--maximum-rows", type=int, default=1_000_000)
+            command.add_argument("--maximum-rows", type=int)
         if name == "worker":
             command.add_argument("--namespace", choices=("dev", "prod"), default="dev")
             command.add_argument("--worker-id")
             command.add_argument("--job-id")
             command.add_argument("--lease-seconds", type=float, default=60.0)
             command.add_argument("--heartbeat-seconds", type=float, default=10.0)
-            command.add_argument("--maximum-rows", type=int, default=1_000_000)
-            command.add_argument("--maximum-output-bytes", type=int, default=512 * 1024 * 1024)
+            command.add_argument("--maximum-rows", type=int)
+            command.add_argument("--maximum-output-bytes", type=int)
             command.add_argument("--minimum-free-bytes", type=int, default=0)
             command.add_argument("--poll-seconds", type=float, default=1.0)
             command.add_argument("--once", action="store_true")
@@ -344,9 +344,15 @@ def _jobs(arguments: argparse.Namespace, catalog: Catalog) -> tuple[dict[str, An
 def run_catalog_job_command(arguments: argparse.Namespace) -> int:
     from wikivector.catalog.errors import CatalogError
     from wikivector.config import ConfigError
+    from wikivector.resources import runtime_limits
 
     try:
         _check_report(arguments)
+        limits = runtime_limits()
+        if hasattr(arguments, "maximum_rows") and arguments.maximum_rows is None:
+            arguments.maximum_rows = limits.reader_rows
+        if hasattr(arguments, "maximum_output_bytes") and arguments.maximum_output_bytes is None:
+            arguments.maximum_output_bytes = limits.selection_result_bytes
         catalog = catalog_from_arguments(arguments)
         if arguments.command == "catalog":
             payload, code = _catalog(arguments, catalog), 0

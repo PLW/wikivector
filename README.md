@@ -31,6 +31,12 @@ remain later work.
 provides concrete A10 commands for a deterministic 500-article source, readable
 canonical text, passage review and optional encoding/service activation.
 
+[Resource budgets and recovery](docs/RESOURCE_LIMITS.md) explains the shared
+`configs/resource-limits.yaml`, the distinction between configuration and data
+metadata, and the pre-encoding row-mapping gate. [Capacity planning](docs/CAPACITY_PLANNING.md)
+provides measured projections and an offline estimator for 10,000–20,000
+articles and 200,000–400,000 passages.
+
 [The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
 bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
 separates measured results from the A10-host gate, and [ANN qualification](docs/PHASE8_ANN.md)

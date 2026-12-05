@@ -20,11 +20,11 @@ from wikivector.catalog.records import CatalogRelease, record_reference
 from wikivector.config import require_embedding_compatibility
 from wikivector.contracts import Passage
 from wikivector.identity import canonical_document_id, canonical_json
+from wikivector.resources import runtime_limits
 from wikivector.selection.records import SourceOccurrence, validate_occurrence
 from wikivector.source.records import ParsedDocument
 from wikivector.storage.base import IntegrityError, ReadableArtifactStore
 from wikivector.storage.manifests import (
-    DEFAULT_READER_ROWS,
     ReleaseReader,
     StorageRelease,
     record_bytes,
@@ -87,11 +87,13 @@ class CommittedCorpus:
         store: ReadableArtifactStore,
         release: CatalogRelease,
         *,
-        maximum_rows: int = DEFAULT_READER_ROWS,
+        maximum_rows: int | None = None,
         max_jsonl_bytes: int | None = None,
     ) -> CommittedCorpus:
         release = CatalogRelease.model_validate(release)
-        if type(maximum_rows) is not int or not 1 <= maximum_rows <= DEFAULT_READER_ROWS:
+        limit = runtime_limits().reader_rows
+        maximum_rows = limit if maximum_rows is None else maximum_rows
+        if type(maximum_rows) is not int or not 1 <= maximum_rows <= limit:
             raise ValueError("maximum_rows exceeds the bounded committed corpus policy")
         if release.vector_rows > maximum_rows:
             raise ValueError("catalog release exceeds the explicit corpus row limit")

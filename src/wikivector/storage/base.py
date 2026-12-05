@@ -43,11 +43,11 @@ class ReadableArtifactStore(ArtifactStore, Protocol):
         """Verify a stored object's byte count and SHA-256."""
         ...
 
-    def read_bytes(self, artifact: ArtifactRef, *, max_bytes: int = MAX_METADATA_BYTES) -> bytes:
+    def read_bytes(self, artifact: ArtifactRef, *, max_bytes: int | None = None) -> bytes:
         """Read a bounded object and verify its reference before returning it."""
         ...
 
-    def read_key(self, key: str, *, max_bytes: int = MAX_METADATA_BYTES) -> bytes:
+    def read_key(self, key: str, *, max_bytes: int | None = None) -> bytes:
         """Read bounded bytes at a logical key; no implied schema validation."""
         ...
 

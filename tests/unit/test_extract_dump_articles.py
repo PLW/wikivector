@@ -253,7 +253,7 @@ def test_existing_output_is_preserved_before_input_is_opened(extractor, tmp_path
     assert sentinel.read_text() == "existing work must survive"
 
 
-@pytest.mark.parametrize("bound", ["MAX_LINE_BYTES", "MAX_SOURCE_BYTES", "MAX_REVISIONS"])
+@pytest.mark.parametrize("bound", ["source_line_bytes", "source_jsonl_bytes", "source_revisions"])
 def test_adapter_limits_fail_without_shortening_the_requested_sample(
     extractor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bound: str
 ) -> None:
@@ -262,11 +262,13 @@ def test_adapter_limits_fail_without_shortening_the_requested_sample(
     extractor.extract_articles(source, baseline, articles=2, progress_every=0)
     lines = (baseline / "source.jsonl").read_bytes().splitlines()
     limit = {
-        "MAX_LINE_BYTES": min(map(len, lines)) - 1,
-        "MAX_SOURCE_BYTES": (baseline / "source.jsonl").stat().st_size - 1,
-        "MAX_REVISIONS": 1,
+        "source_line_bytes": min(map(len, lines)) - 1,
+        "source_jsonl_bytes": (baseline / "source.jsonl").stat().st_size - 1,
+        "source_revisions": 1,
     }[bound]
-    monkeypatch.setattr(extractor, bound, limit)
+    policy = tmp_path / "resource-limits.json"
+    policy.write_text(json.dumps({bound: limit}))
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
     output = tmp_path / "bounded"
     with pytest.raises(ValueError):
         extractor.extract_articles(source, output, articles=2, progress_every=0)

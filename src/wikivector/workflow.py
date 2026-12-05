@@ -32,9 +32,10 @@ from wikivector.contracts import (
 )
 from wikivector.embedding.cache import ModelCacheManifest
 from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
-from wikivector.identity import canonical_json
+from wikivector.identity import canonical_json, config_hash
 from wikivector.pipeline import PassageBuildReceipt, build_passages
 from wikivector.protocols import VectorBatch, validate_encoder_output
+from wikivector.resources import runtime_limits
 from wikivector.selection.export import (
     ExportPublication,
     SelectionExportReader,
@@ -57,10 +58,10 @@ from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.importer import (
     VectorRowIds,
     load_passage_run,
+    load_vector_row_ids,
     publication_configuration_for_receipt,
     publish_passage_run,
 )
-from wikivector.storage.limits import canonical_jsonl_limit
 from wikivector.storage.manifests import ReleaseReader, StorageRelease
 from wikivector.workflow_records import (
     PreparedQueries,
@@ -137,9 +138,10 @@ def _read[T: Record](
     reference: ArtifactRef,
     schema: type[T],
     *,
-    max_bytes: int = MAX_WORKFLOW_METADATA_BYTES,
+    max_bytes: int | None = None,
 ) -> T:
-    return _parse(store.read_bytes(reference, max_bytes=max_bytes), schema)
+    limit = runtime_limits().artifact_json_bytes if max_bytes is None else max_bytes
+    return _parse(store.read_bytes(reference, max_bytes=limit), schema)
 
 
 def _save(store: FilesystemArtifactStore, name: str, record: Record) -> ArtifactRef:
@@ -163,6 +165,7 @@ def _overlap(first: Path, second: Path) -> bool:
 
 
 def _environment() -> dict[str, object]:
+    limits = runtime_limits().model_dump(mode="json")
     versions: dict[str, str] = {}
     for package in ("numpy", "pyarrow", "pydantic", "torch", "transformers", "tokenizers"):
         try:
@@ -174,7 +177,9 @@ def _environment() -> dict[str, object]:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "package_versions": versions,
-        "canonical_jsonl_max_bytes": canonical_jsonl_limit(),
+        "canonical_jsonl_max_bytes": limits["canonical_jsonl_bytes"],
+        "resource_limits": limits,
+        "resource_limits_sha256": config_hash(limits),
         "image_id": os.environ.get("WV_IMAGE_ID") or None,
         "image_digest": os.environ.get("WV_IMAGE_DIGEST") or None,
         "source_revision": os.environ.get("WV_SOURCE_REVISION") or None,
@@ -354,9 +359,9 @@ def _verified_inputs(
         ("commands.json", _commands(config)),
     )
     for name, expected in expected_records:
-        if store.read_bytes(refs[name], max_bytes=MAX_WORKFLOW_METADATA_BYTES) != _record_bytes(
-            expected
-        ):
+        if store.read_bytes(
+            refs[name], max_bytes=runtime_limits().artifact_json_bytes
+        ) != _record_bytes(expected):
             raise IntegrityError(f"workflow metadata differs from its configuration: {name}")
     query = _read(store, refs["query.json"], QuerySpec)
     resolved = _read(store, refs["resolved-query.json"], ResolvedQuery)
@@ -450,7 +455,7 @@ def _verified_inputs(
         export_store,
         manifest.selection.manifest.result,
         SelectionResult,
-        max_bytes=256 * 1024 * 1024,
+        max_bytes=runtime_limits().selection_result_bytes,
     )
     if (
         original.query != resolved
@@ -492,7 +497,7 @@ def load_workflow_manifest(path: Path) -> WorkflowManifest:
         raise ValueError("workflow is incomplete: workflow.json completion record is absent")
     store = FilesystemArtifactStore(path.parent)
     return _parse(
-        store.read_key(path.name, max_bytes=MAX_WORKFLOW_METADATA_BYTES), WorkflowManifest
+        store.read_key(path.name, max_bytes=runtime_limits().artifact_json_bytes), WorkflowManifest
     )
 
 
@@ -623,6 +628,16 @@ def run_workflow(
         passage_run = load_passage_run(run_root)
         if len(passage_run.passages) > options.maximum_passages:
             raise ValueError("passage count exceeds the explicit workflow row limit")
+        # Row mappings are data artifacts, not small configuration files. Prove
+        # their actual serialized bytes fit the downstream reader before any
+        # CPU query or CUDA passage inference is executed.
+        ids = VectorRowIds(
+            passage_ids=tuple(row.passage.passage_id for row in passage_run.passages)
+        )
+        ids_path = scratch / "passage-vector-ids.json"
+        ids_path.write_bytes(_record_bytes(ids))
+        if load_vector_row_ids(ids_path) != ids:
+            raise IntegrityError("prepared vector row IDs differ after serialization")
         prepared_passages = tuple(
             builder.validate_prepared(row.embedding_input) for row in passage_run.passages
         )
@@ -639,11 +654,6 @@ def run_workflow(
         queries_path = scratch / "query-vectors.npy"
         _write_npy(vectors_path, passage_vectors, specification, len(prepared_passages))
         _write_npy(queries_path, query_vectors, specification, len(prepared_queries.rows))
-        ids = VectorRowIds(
-            passage_ids=tuple(row.passage.passage_id for row in passage_run.passages)
-        )
-        ids_path = scratch / "passage-vector-ids.json"
-        ids_path.write_bytes(_record_bytes(ids))
         _execution_matches(passage_report, config, role="passage", rows=len(prepared_passages))
         _execution_matches(query_report, config, role="query", rows=len(prepared_queries.rows))
         publication = publish_passage_run(

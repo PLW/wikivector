@@ -1,5 +1,12 @@
 # Resume a pilot after the canonical JSONL read limit
 
+**Current configuration:** operational budgets now live in
+[`configs/resource-limits.yaml`](../configs/resource-limits.yaml), mounted into
+all application containers. See [Resource limits and recovery](RESOURCE_LIMITS.md)
+for the subsequent row-ID metadata correction and retry of the failed 1,500-article
+workflow. The legacy per-command override below remains supported, but changing
+the shared YAML policy is the preferred configuration method.
+
 The original `load_passage_run` error, `Phase 3 run importer is bounded to
 256 MiB per JSONL artifact`, is an application file-size guard. It is not a
 Python `MemoryError`, a CUDA allocation error or evidence of a Docker RAM limit.

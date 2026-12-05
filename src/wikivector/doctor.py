@@ -25,6 +25,8 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from wikivector.config import AppConfig
+from wikivector.identity import config_hash
+from wikivector.resources import load_resource_limits
 
 CheckStatus = Literal["pass", "warn", "fail", "skip"]
 Device = Literal["cpu", "cuda"]
@@ -420,6 +422,22 @@ def run_doctor(
         ),
     ]
     checks.append(_storage_durability_check(environment))
+    try:
+        limits = load_resource_limits(environ=environment).model_dump(mode="json")
+        checks.append(
+            CheckResult(
+                name="resource_limits",
+                status="pass",
+                message="Operational resource policy is valid; file caps do not bound process RAM",
+                details={
+                    "policy_path": environment.get("WV_RESOURCE_LIMITS"),
+                    "configuration_sha256": config_hash(limits),
+                    "limits": limits,
+                },
+            )
+        )
+    except ValueError as error:
+        checks.append(CheckResult(name="resource_limits", status="fail", message=str(error)))
     for name in ("artifact_root", "cache_root", "report_root"):
         checks.append(
             _path_check(name, getattr(config.paths, name), config.runtime.minimum_free_disk_gib)

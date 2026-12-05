@@ -10,6 +10,7 @@ from wikivector.storage import limits
 
 
 def test_default_and_environment_budget_are_resolved_when_called(monkeypatch):
+    monkeypatch.delenv("WV_RESOURCE_LIMITS", raising=False)
     monkeypatch.delenv(limits.CANONICAL_JSONL_LIMIT_ENV, raising=False)
     assert limits.canonical_jsonl_limit() == 256 * 1024**2
     monkeypatch.setenv(limits.CANONICAL_JSONL_LIMIT_ENV, "4096")

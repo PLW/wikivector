@@ -30,6 +30,7 @@ from wikivector.index.records import (
     collection_name,
 )
 from wikivector.protocols import validate_encoder_output
+from wikivector.resources import runtime_limits
 
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 MAX_CANDIDATES = 1000
@@ -107,16 +108,17 @@ class QdrantREST:
             headers["api-key"] = self._api_key
         encoded = None if body is None else json.dumps(body, allow_nan=False).encode("utf-8")
         request = Request(self._url + path, data=encoded, headers=headers, method=method)
+        maximum_response_bytes = runtime_limits().http_response_bytes
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
+                raw = response.read(maximum_response_bytes + 1)
         except HTTPError as error:
             raise QdrantHTTPError(error.code) from None
         except (URLError, OSError, TimeoutError) as error:
             raise QdrantError(
                 f"Qdrant request failed ({type(error).__name__}); URL omitted"
             ) from None
-        if len(raw) > MAX_RESPONSE_BYTES:
+        if len(raw) > maximum_response_bytes:
             raise QdrantError("Qdrant JSON response exceeded the explicit byte limit")
         try:
             result = json.loads(raw, parse_constant=_reject_constant)

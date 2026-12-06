@@ -133,6 +133,22 @@ def test_zero_length_artifact_and_bounded_reads(tmp_path: Path) -> None:
             store.read_key(nonempty.path, max_bytes=bad_limit)
 
 
+def test_metadata_budget_resolves_from_policy_for_each_read(tmp_path: Path, monkeypatch) -> None:
+    store = FilesystemArtifactStore(tmp_path / "archive")
+    reference = publish_bytes(store, b"12345")
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text("artifact_json_bytes: 4\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(StorageError, match="bounded read"):
+        store.read_bytes(reference)
+    with pytest.raises(StorageError, match="bounded read"):
+        store.read_key(reference.path)
+    assert store.read_bytes(reference, max_bytes=5) == b"12345"
+    policy.write_text("artifact_json_bytes: 5\n", encoding="utf-8")
+    assert store.read_bytes(reference) == b"12345"
+    assert store.read_key(reference.path) == b"12345"
+
+
 @pytest.mark.parametrize(
     "key", ["", "../escape", "/absolute", "a//b", "a/./b", "a\\b", "a:b", "a/../b", ".wv-temp"]
 )

@@ -63,6 +63,23 @@ def test_missing_cache_only_fails_when_explicitly_required(tmp_path: Path) -> No
     assert by_name(report, "model_cache").status == "fail"
 
 
+def test_doctor_reports_configured_resource_limits_without_model_access(tmp_path: Path) -> None:
+    policy = tmp_path / "limits.yaml"
+    policy.write_text("artifact_json_bytes: 134217728\n")
+    report = doctor.run_doctor(config_at(tmp_path), environ={"WV_RESOURCE_LIMITS": str(policy)})
+    check = by_name(report, "resource_limits")
+    assert check.status == "pass"
+    assert check.details["limits"]["artifact_json_bytes"] == 128 * 1024**2
+    assert len(check.details["configuration_sha256"]) == 64
+    policy.write_text("artifact_json_bytes: false\n")
+    (tmp_path / "second").mkdir()
+    failed = doctor.run_doctor(
+        config_at(tmp_path / "second"), environ={"WV_RESOURCE_LIMITS": str(policy)}
+    )
+    assert failed.exit_code == 1
+    assert by_name(failed, "resource_limits").status == "fail"
+
+
 def test_version_inventory_includes_http_distributions_without_importing_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

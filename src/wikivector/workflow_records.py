@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from wikivector.contracts import (
     ArtifactRef,
@@ -30,6 +30,7 @@ from wikivector.selection.export import ExportPublication, ExportVerification
 from wikivector.selection.records import NUMERICAL_POLICY, NumericalPolicy, SelectionId
 from wikivector.source.chunk import ChunkingPolicy
 from wikivector.storage.importer import PublicationResult
+from wikivector.validation import WorkflowValidationEvidence
 
 
 class WorkflowQueryPlan(Record):
@@ -161,6 +162,8 @@ class WorkflowReplay(Record):
 
 
 class WorkflowManifest(ContentRecord):
+    # This envelope is versioned independently of its unchanged child records.
+    schema_version: Literal[1, 2] = 1  # type: ignore[assignment]
     record_type: Literal["workflow_manifest"] = "workflow_manifest"
     workflow_id: Annotated[str, StringConstraints(pattern=r"^workflow:v1:[0-9a-f]{64}$")]
     package_version: NonBlank
@@ -171,14 +174,37 @@ class WorkflowManifest(ContentRecord):
     selection_store: Literal["selection"] = "selection"
     publication: PublicationResult
     selection: ExportPublication
-    export_verification: ExportVerification
-    replay: WorkflowReplay
+    export_verification: ExportVerification | None
+    replay: WorkflowReplay | None
+    validation: WorkflowValidationEvidence | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     completion: Literal["complete"] = "complete"
     _id_field = "workflow_id"
     _id_kind = "workflow"
 
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def exact_schema_version(cls, value: object) -> object:
+        if type(value) is not int or value not in (1, 2):
+            raise ValueError("workflow schema_version must be the integer 1 or 2")
+        return value
+
     @model_validator(mode="after")
     def complete_and_consistent(self) -> Self:
+        if self.schema_version == 1:
+            if self.validation is not None:
+                raise ValueError("workflow schema v1 cannot carry optional-check evidence")
+            if self.export_verification is None or self.replay is None:
+                raise ValueError("workflow schema v1 requires export verification and replay")
+        else:
+            if self.validation is None:
+                raise ValueError("workflow schema v2 requires validation evidence")
+            policy = self.validation.policy
+            if (self.export_verification is not None) != policy.verify_export:
+                raise ValueError("workflow export verification differs from validation policy")
+            if (self.replay is not None) != policy.replay_selection:
+                raise ValueError("workflow replay evidence differs from validation policy")
         if self.configuration_sha256 != self.configuration.configuration_sha256:
             raise ValueError("workflow configuration hash differs from its configuration")
         actual = {item.path: item for item in self.artifacts}
@@ -204,6 +230,9 @@ class WorkflowManifest(ContentRecord):
         }
         if self.configuration.embedding.encoder_kind == "huggingface":
             expected["model-cache.json"] = "application/json"
+        if self.schema_version == 2:
+            expected["validation-policy.json"] = "application/json"
+            expected["validation.json"] = "application/json"
         if set(expected) != set(actual) or any(
             actual[path].media_type != media for path, media in expected.items()
         ):
@@ -216,12 +245,23 @@ class WorkflowManifest(ContentRecord):
         verified = self.export_verification
         replay = self.replay
         if (
+            not 0
+            <= selection.member_count
+            <= selection.occurrence_count
+            <= self.publication.verification.vector_rows
+            or (selection.member_count == 0) != (selection.occurrence_count == 0)
+        ):
+            raise ValueError("workflow selection counts exceed or contradict the published rows")
+        if verified is not None and (
             verified.export_id != selection.export_id
             or verified.selection_id != selection.selection_id
             or verified.members_sha256 != selection.members_sha256
             or verified.member_count != selection.member_count
             or verified.occurrence_count != selection.occurrence_count
-            or replay.selection_id != selection.selection_id
+        ):
+            raise ValueError("workflow publication and export counts/identities differ")
+        if replay is not None and (
+            replay.selection_id != selection.selection_id
             or replay.members_sha256 != selection.members_sha256
             or replay.selected_passages != selection.member_count
             or replay.source_occurrences != selection.occurrence_count
@@ -234,6 +274,6 @@ class WorkflowManifest(ContentRecord):
             raise ValueError("workflow export partition size differs from its configuration")
         if not options.minimum_documents <= count <= options.maximum_documents:
             raise ValueError("workflow source count is outside its declared document bounds")
-        if not 1 <= replay.total_rows <= options.maximum_passages:
+        if not 1 <= self.publication.verification.vector_rows <= options.maximum_passages:
             raise ValueError("workflow passage count is outside its declared row bound")
         return self

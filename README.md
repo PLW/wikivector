@@ -21,12 +21,26 @@ FastAPI service, durable HTTP selection submission, and committed-file results
 and exports. Parallel ingestion, full-corpus selection at scale and GPU selection
 remain later work.
 
-## Authoritative checkout and Phase 8 review
+## Authoritative checkout and Phase 8
 
-`main` is the consolidated authoritative repository through Phase 7. The Phase 8
-implementation is **version 0.9.0** on **`phase/08-qdrant-http`**, based on that
-consolidated `main`. Review and merge its pull request before treating Phase 8 as
-part of `main`; phase tarballs are not needed.
+`main` is the consolidated authoritative repository through Phase 8, at
+**version 0.9.0**. The historical implementation branch is
+**`phase/08-qdrant-http`**; phase tarballs are not needed.
+
+[Extracting an article pilot from one compressed shard](docs/SINGLE_SHARD.md)
+provides concrete A10 commands for a deterministic 500-article source, readable
+canonical text, passage review and optional encoding/service activation.
+
+[Resource budgets and recovery](docs/RESOURCE_LIMITS.md) explains the shared
+`configs/resource-limits.yaml`, the distinction between configuration and data
+metadata, and the pre-encoding row-mapping gate. [Capacity planning](docs/CAPACITY_PLANNING.md)
+provides measured projections and an offline estimator for 10,000–20,000
+articles and 200,000–400,000 passages.
+
+[Validation profiles for comparison experiments](docs/VALIDATION_PROFILES.md)
+documents the configurable CPU verification passes, the A10 experiment profile,
+stage progress logs, and a fresh 1,500-article run followed by an optional later
+full audit using saved vectors.
 
 [The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
 bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
@@ -39,8 +53,8 @@ preserved:
 ```bash
 git status --short --branch
 git fetch origin
-git switch phase/08-qdrant-http
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 make WV_TARGET=a10 config-check
 make WV_TARGET=a10 dev-build
 make WV_TARGET=a10 check

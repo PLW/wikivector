@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, Self
@@ -21,11 +22,12 @@ from wikivector.contracts import (
     ResolvedQuery,
 )
 from wikivector.identity import canonical_json
+from wikivector.resources import runtime_limits
 from wikivector.selection.inputs import SelectionInput, SelectionRow
 from wikivector.selection.policy import require_scalar_binary64
 from wikivector.selection.records import CorpusBinding, SourceOccurrence
 from wikivector.storage.base import ReadableArtifactStore, open_regular
-from wikivector.storage.manifests import DEFAULT_READER_ROWS, ReleaseReader, StorageRelease
+from wikivector.storage.manifests import ReleaseReader, StorageRelease
 from wikivector.storage.shards import read_embedding_shard
 
 MAX_INPUT_BYTES = 256 * 1024 * 1024
@@ -59,8 +61,9 @@ class SelectionDataset(Record):
             )
         return self
 
-    def prepare(self, *, max_rows: int = DEFAULT_READER_ROWS) -> SelectionInput:
+    def prepare(self, *, max_rows: int | None = None) -> SelectionInput:
         require_scalar_binary64()
+        max_rows = runtime_limits().reader_rows if max_rows is None else max_rows
         _row_limit(max_rows)
         if len(self.rows) > max_rows:
             raise ValueError("selection dataset exceeds the explicit input row limit")
@@ -97,10 +100,11 @@ class QueryVectorIds(Record):
         return self
 
 
-def load_dataset(path: Path, *, max_rows: int = DEFAULT_READER_ROWS) -> SelectionInput:
+def load_dataset(path: Path, *, max_rows: int | None = None) -> SelectionInput:
+    limit = runtime_limits().selection_input_json_bytes
     with open_regular(path) as handle:
-        raw = handle.read(MAX_INPUT_BYTES + 1)
-    if len(raw) > MAX_INPUT_BYTES:
+        raw = handle.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError("selection dataset exceeds the input JSON byte limit")
     value = json.loads(
         raw.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_constant
@@ -129,12 +133,16 @@ def _row_limit(value: int) -> None:
 def load_query_vectors(
     path: Path, ids_path: Path, query: ResolvedQuery
 ) -> tuple[tuple[str, ...], npt.NDArray[np.float32]]:
-    ids = load_record(ids_path, QueryVectorIds)
+    limits = runtime_limits()
+    ids = load_record(ids_path, QueryVectorIds, max_bytes=limits.artifact_json_bytes)
     require_embedding_compatibility(
         ids.embedding, query.query.embedding, label="query vector/query"
     )
     if ids.phrase_ids != tuple(item.phrase_id for item in query.query.phrases):
         raise ValueError("query NPY phrase IDs differ from the resolved query order")
+    with open_regular(path) as handle:
+        if os.fstat(handle.fileno()).st_size > limits.query_vectors_bytes:
+            raise ValueError("query NPY exceeds the configured query_vectors_bytes limit")
     vectors = read_embedding_shard(
         path, specification=ids.embedding, expected_rows=len(ids.phrase_ids)
     )
@@ -148,14 +156,20 @@ def from_storage_releases(
     query: ResolvedQuery,
     phrase_ids: Sequence[str],
     phrase_vectors: npt.NDArray[np.float32],
-    max_rows: int = DEFAULT_READER_ROWS,
+    max_rows: int | None = None,
+    repeat_verification: bool = True,
 ) -> SelectionInput:
     """Validate all source releases and preserve each snapshot occurrence.
 
     This bounded Phase 4 adapter retains the existing Phase 3 reader limits.
     The initial CPU oracle materializes the accepted input; full-dump streaming
     and external sorting remain later implementation work.
+    With repeat_verification=False, each release still receives the complete
+    independent validation once, shared with its operation-scoped row stream.
     """
+    if type(repeat_verification) is not bool:
+        raise ValueError("repeat_verification must be a boolean")
+    max_rows = runtime_limits().reader_rows if max_rows is None else max_rows
     _row_limit(max_rows)
     if not releases:
         raise ValueError("selection requires at least one source release")
@@ -164,7 +178,11 @@ def from_storage_releases(
     rows: list[SelectionRow] = []
     seen: set[str] = set()
     for reference in releases:
-        verification = reader.verify(reference)
+        if repeat_verification:
+            verification = reader.verify(reference)
+            release_rows = reader.iter_rows(reference)
+        else:
+            verification, release_rows = reader.verified_rows(reference)
         release = StorageRelease.model_validate_json(store.read_bytes(reference))
         if release.release_id in seen:
             raise ValueError("duplicate source release")
@@ -184,7 +202,7 @@ def from_storage_releases(
             traceable_passages=release.traceable_passages,
         )
         bindings.append(binding)
-        for row in reader.iter_rows(reference):
+        for row in release_rows:
             rows.append(
                 SelectionRow(
                     passage=row.passage,

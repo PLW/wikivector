@@ -42,13 +42,9 @@ from wikivector.contracts import (
 )
 from wikivector.identity import canonical_json, stable_id
 from wikivector.pipeline import PassageBuildReceipt
+from wikivector.resources import runtime_limits
 from wikivector.source.chunk import ChunkedDocument, TraceablePassage
-from wikivector.source.fixtures import (
-    MAX_LINE_BYTES,
-    MAX_REVISIONS,
-    MAX_SOURCE_BYTES,
-    JsonlSourceRecord,
-)
+from wikivector.source.fixtures import JsonlSourceRecord
 from wikivector.source.records import ParsedDocument
 from wikivector.storage.base import (
     IntegrityError,
@@ -57,6 +53,11 @@ from wikivector.storage.base import (
     publish_bytes,
 )
 from wikivector.storage.fs import BoundedArtifactCache
+from wikivector.storage.limits import (
+    DEFAULT_CANONICAL_JSONL_BYTES,
+    canonical_jsonl_limit,
+    require_canonical_jsonl_size,
+)
 from wikivector.storage.shards import (
     PreparedShard,
     ShardDescriptor,
@@ -69,7 +70,8 @@ from wikivector.storage.shards import (
 
 Namespace = Literal["dev", "prod"]
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
-DEFAULT_JSONL_BYTES = 256 * 1024 * 1024
+# Backward-compatible import name; runtime defaults are resolved in limits.py.
+DEFAULT_JSONL_BYTES = DEFAULT_CANONICAL_JSONL_BYTES
 DEFAULT_READER_ROWS = 1_000_000
 
 
@@ -328,15 +330,52 @@ def publish_release(
     release: StorageRelease,
     *,
     cache: BoundedArtifactCache | None = None,
+    max_jsonl_bytes: int | None = None,
 ) -> ArtifactRef:
     """Verify the complete independent read path before exposing the release."""
+    reference, _ = publish_release_verified(
+        store, release, cache=cache, max_jsonl_bytes=max_jsonl_bytes
+    )
+    return reference
+
+
+def publish_release_verified(
+    store: ReadableArtifactStore,
+    release: StorageRelease,
+    *,
+    cache: BoundedArtifactCache | None = None,
+    max_jsonl_bytes: int | None = None,
+) -> tuple[ArtifactRef, ReleaseVerification]:
+    """Publish after full validation and return that operation's verification.
+
+    This shares only the validation performed during this publication. It does
+    not retain a cache or let a later read trust a previous operation's report.
+    The newly published release record itself is read back and verified too.
+    """
     release = StorageRelease.model_validate(release)
-    ReleaseReader(store, cache=cache)._load(release)
-    return publish_bytes(
+    reader = ReleaseReader(store, cache=cache, max_jsonl_bytes=max_jsonl_bytes)
+    loaded = reader._load(release)
+    reference = publish_bytes(
         store,
         record_bytes(release),
         media_type="application/json",
         path=release_key(release),
+    )
+    if reader._read_release(reference) != loaded.release:
+        raise IntegrityError("published release differs from its validated contents")
+    return reference, _verification_with_release(reference, loaded.verification)
+
+
+def _verification_with_release(
+    reference: ArtifactRef, verification: ReleaseVerification
+) -> ReleaseVerification:
+    keys = tuple(sorted({reference.path, *verification.reachable_keys}))
+    return ReleaseVerification.model_validate(
+        {
+            **verification.model_dump(),
+            "verified_artifacts": len(keys),
+            "reachable_keys": keys,
+        }
     )
 
 
@@ -348,17 +387,17 @@ class ReleaseReader:
         store: ReadableArtifactStore,
         *,
         cache: BoundedArtifactCache | None = None,
-        max_rows: int = DEFAULT_READER_ROWS,
-        max_jsonl_bytes: int = DEFAULT_JSONL_BYTES,
+        max_rows: int | None = None,
+        max_jsonl_bytes: int | None = None,
     ) -> None:
+        self.limits = runtime_limits()
+        max_rows = self.limits.reader_rows if max_rows is None else max_rows
         if type(max_rows) is not int or max_rows < 1:
             raise ValueError("max_rows must be a positive integer")
-        if type(max_jsonl_bytes) is not int or max_jsonl_bytes < 1:
-            raise ValueError("max_jsonl_bytes must be a positive integer")
         self.store = store
         self.cache = cache
         self.max_rows = max_rows
-        self.max_jsonl_bytes = max_jsonl_bytes
+        self.max_jsonl_bytes = canonical_jsonl_limit(max_jsonl_bytes)
 
     @contextmanager
     def _materialize(self, reference: ArtifactRef) -> Iterator[Path]:
@@ -375,7 +414,8 @@ class ReleaseReader:
         if reference.media_type != "application/json":
             raise IntegrityError("release reference must be JSON")
         release = _parse_record(
-            self.store.read_bytes(reference, max_bytes=MAX_MANIFEST_BYTES), StorageRelease
+            self.store.read_bytes(reference, max_bytes=self.limits.artifact_json_bytes),
+            StorageRelease,
         )
         if reference.path != release_key(release):
             raise IntegrityError("release key differs from its content identity")
@@ -383,13 +423,22 @@ class ReleaseReader:
 
     def verify(self, reference: ArtifactRef) -> ReleaseVerification:
         loaded = self._load(self._read_release(reference))
-        keys = tuple(sorted({reference.path, *loaded.verification.reachable_keys}))
-        return ReleaseVerification.model_validate(
-            {
-                **loaded.verification.model_dump(),
-                "verified_artifacts": len(keys),
-                "reachable_keys": keys,
-            }
+        return _verification_with_release(reference, loaded.verification)
+
+    def verified_rows(
+        self, reference: ArtifactRef
+    ) -> tuple[ReleaseVerification, Iterator[ResolvedVectorRow]]:
+        """Verify once and return the report and an operation-scoped row stream.
+
+        Full provenance and every partition are checked eagerly, before either
+        the report or a row can escape. The stream keeps that validated metadata
+        only for its lifetime; vector partitions are verified again as read.
+        Calling this method again always validates the complete release again.
+        """
+        loaded = self._load(self._read_release(reference))
+        return (
+            _verification_with_release(reference, loaded.verification),
+            self._iter_loaded_rows(loaded),
         )
 
     def iter_rows(self, reference: ArtifactRef) -> Iterator[ResolvedVectorRow]:
@@ -400,6 +449,9 @@ class ReleaseReader:
         by a partition; passage/provenance metadata use the explicit row limits.
         """
         loaded = self._load(self._read_release(reference))
+        yield from self._iter_loaded_rows(loaded)
+
+    def _iter_loaded_rows(self, loaded: _LoadedRelease) -> Iterator[ResolvedVectorRow]:
         for descriptor in loaded.descriptors:
             if descriptor.manifest.kind != "embeddings":
                 continue
@@ -422,6 +474,13 @@ class ReleaseReader:
                     )
 
     def _load(self, release: StorageRelease) -> _LoadedRelease:
+        for label, reference in (
+            ("documents.jsonl", release.documents),
+            ("passages.jsonl", release.traceable_passages),
+        ):
+            require_canonical_jsonl_size(
+                reference.size_bytes, max_bytes=self.max_jsonl_bytes, label=label
+            )
         references: dict[str, ArtifactRef] = {}
 
         def remember(reference: ArtifactRef) -> None:
@@ -437,7 +496,8 @@ class ReleaseReader:
         for reference in release.stage_receipts:
             remember(reference)
             receipt = _parse_record(
-                self.store.read_bytes(reference, max_bytes=MAX_MANIFEST_BYTES), StageReceipt
+                self.store.read_bytes(reference, max_bytes=self.limits.artifact_json_bytes),
+                StageReceipt,
             )
             namespace = _namespace_from_key(reference.path)
             if reference.path != stage_key(receipt, namespace=namespace):
@@ -471,7 +531,9 @@ class ReleaseReader:
                 raise IntegrityError("release artifact is not covered by an accepted stage")
 
         build = _parse_record(
-            self.store.read_bytes(release.source_receipt, max_bytes=MAX_MANIFEST_BYTES),
+            self.store.read_bytes(
+                release.source_receipt, max_bytes=self.limits.artifact_json_bytes
+            ),
             PassageBuildReceipt,
         )
         binding = release.sources[0]
@@ -503,7 +565,9 @@ class ReleaseReader:
             raise IntegrityError("archived source snapshot is not covered by accepted stage")
         if (
             _parse_record(
-                self.store.read_bytes(snapshot_reference, max_bytes=MAX_MANIFEST_BYTES),
+                self.store.read_bytes(
+                    snapshot_reference, max_bytes=self.limits.artifact_json_bytes
+                ),
                 SourceSnapshot,
             )
             != binding.snapshot
@@ -518,10 +582,10 @@ class ReleaseReader:
             raise IntegrityError("release embedding tokenizer differs from Phase 2 tokenizer")
 
         source_records = _json_lines(
-            self.store.read_bytes(binding.artifact, max_bytes=MAX_SOURCE_BYTES),
+            self.store.read_bytes(binding.artifact, max_bytes=self.limits.source_jsonl_bytes),
             JsonlSourceRecord,
-            max_rows=min(MAX_REVISIONS, self.max_rows),
-            max_line_bytes=MAX_LINE_BYTES,
+            max_rows=min(self.limits.source_revisions, self.max_rows),
+            max_line_bytes=self.limits.source_line_bytes,
         )
         sources: dict[str, JsonlSourceRecord] = {}
         source_pages: set[str] = set()
@@ -537,7 +601,7 @@ class ReleaseReader:
             self.store.read_bytes(release.documents, max_bytes=self.max_jsonl_bytes),
             ParsedDocument,
             max_rows=self.max_rows,
-            max_line_bytes=self.max_jsonl_bytes,
+            max_line_bytes=self.limits.canonical_line_bytes,
         )
         by_revision: dict[str, ParsedDocument] = {}
         canonical: dict[str, CanonicalDocument] = {}
@@ -563,7 +627,7 @@ class ReleaseReader:
             self.store.read_bytes(release.traceable_passages, max_bytes=self.max_jsonl_bytes),
             TraceablePassage,
             max_rows=self.max_rows,
-            max_line_bytes=self.max_jsonl_bytes,
+            max_line_bytes=self.limits.canonical_line_bytes,
         )
         passages = tuple(item.passage for item in traceable)
         if len({item.passage_id for item in passages}) != len(passages):
@@ -589,7 +653,8 @@ class ReleaseReader:
         shard_ids: set[str] = set()
         for reference in release.shards:
             descriptor = _parse_record(
-                self.store.read_bytes(reference, max_bytes=MAX_MANIFEST_BYTES), ShardDescriptor
+                self.store.read_bytes(reference, max_bytes=self.limits.artifact_json_bytes),
+                ShardDescriptor,
             )
             if (
                 descriptor.descriptor_id in descriptor_ids
@@ -759,7 +824,7 @@ def _is_temporary(key: str) -> bool:
 
 
 def _reference_for_key(store: ReadableArtifactStore, key: str) -> tuple[ArtifactRef, bytes]:
-    data = store.read_key(key, max_bytes=MAX_MANIFEST_BYTES)
+    data = store.read_key(key, max_bytes=runtime_limits().artifact_json_bytes)
     return (
         ArtifactRef(
             path=key,
@@ -773,6 +838,7 @@ def _reference_for_key(store: ReadableArtifactStore, key: str) -> tuple[Artifact
 
 def reconcile_inventory(store: ReadableArtifactStore) -> InventoryReport:
     """Reconcile guarded roots and reachable bytes without mutating any file."""
+    limits = runtime_limits()
     all_keys = set(store.list_keys())
     temporary = {key for key in all_keys if _is_temporary(key)}
     reachable: set[str] = set()
@@ -810,7 +876,7 @@ def reconcile_inventory(store: ReadableArtifactStore) -> InventoryReport:
             if reference.media_type != "application/json":
                 validity[reference.path] = True
                 return True
-            raw = store.read_bytes(reference, max_bytes=MAX_MANIFEST_BYTES)
+            raw = store.read_bytes(reference, max_bytes=limits.artifact_json_bytes)
             value = json.loads(
                 raw.decode("utf-8"),
                 object_pairs_hook=_strict_object,

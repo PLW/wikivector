@@ -54,16 +54,14 @@ from wikivector.pipeline_records import (
     PreparedDumpBatch,
 )
 from wikivector.protocols import VectorBatch, validate_encoder_output
+from wikivector.resources import runtime_limits
 from wikivector.source.chunk import (
     ChunkingPolicy,
     TraceablePassage,
     chunk_document,
     effective_chunking_spec,
 )
-from wikivector.source.fixtures import (
-    MAX_LINE_BYTES,
-    snapshot_for_jsonl,
-)
+from wikivector.source.fixtures import snapshot_for_jsonl
 from wikivector.source.inventory import DumpInventory, verify_inventory
 from wikivector.source.parse import default_parser_spec, parse_source
 from wikivector.source.records import ParsedDocument
@@ -72,6 +70,7 @@ from wikivector.storage.base import (
     ArtifactConflictError,
     IntegrityError,
     check_no_symlink_components,
+    open_regular,
     publish_bytes,
     publish_file,
     ref_for_file,
@@ -165,14 +164,16 @@ def _parse[T: Record](raw: bytes, schema: type[T]) -> T:
 
 
 def _read[T: Record](store: FilesystemArtifactStore, reference: ArtifactRef, schema: type[T]) -> T:
-    return _parse(store.read_bytes(reference, max_bytes=MAX_JOURNAL_BYTES), schema)
+    return _parse(
+        store.read_bytes(reference, max_bytes=runtime_limits().artifact_json_bytes), schema
+    )
 
 
 def _optional[T: Record](
     store: FilesystemArtifactStore, key: str, schema: type[T]
 ) -> tuple[ArtifactRef, T] | None:
     try:
-        raw = store.read_key(key, max_bytes=MAX_JOURNAL_BYTES)
+        raw = store.read_key(key, max_bytes=runtime_limits().artifact_json_bytes)
     except FileNotFoundError:
         return None
     reference = ArtifactRef(
@@ -216,8 +217,11 @@ def _lines[T: Record](
     schema: type[T],
     *,
     max_rows: int | None = None,
-    max_line_bytes: int = MAX_BUILD_LINE_BYTES,
+    max_line_bytes: int | None = None,
 ) -> Iterator[T]:
+    max_line_bytes = (
+        runtime_limits().canonical_line_bytes if max_line_bytes is None else max_line_bytes
+    )
     with path.open("rb") as source:
         for ordinal, raw in enumerate(iter(lambda: source.readline(max_line_bytes + 1), b""), 1):
             if not raw.strip() or len(raw) > max_line_bytes:
@@ -380,6 +384,7 @@ def _prepare_page(
     configuration: DumpPipelineConfiguration,
     timing: _Timing,
 ) -> _Page:
+    limits = runtime_limits()
     if row.status != "record":
         return _Page(_classified(row, row.status))
     record = row.record
@@ -397,7 +402,7 @@ def _prepare_page(
             )
         )
     source = (record.model_dump_json() + "\n").encode("utf-8")
-    if len(source) > min(MAX_LINE_BYTES, configuration.options.batch_source_bytes):
+    if len(source) > min(limits.source_line_bytes, configuration.options.batch_source_bytes):
         return _Page(
             _classified(
                 row,
@@ -417,8 +422,8 @@ def _prepare_page(
         )
         if (
             len(passages) > configuration.options.batch_passages
-            or len(document) > MAX_BUILD_LINE_BYTES
-            or any(len(item) > MAX_BUILD_LINE_BYTES for item in passages)
+            or len(document) > limits.canonical_line_bytes
+            or any(len(item) > limits.canonical_line_bytes for item in passages)
             or len(document) + sum(map(len, passages)) > configuration.options.batch_artifact_bytes
         ):
             return _Page(
@@ -621,6 +626,63 @@ def _restore_build(store: FilesystemArtifactStore, prepared: PreparedDumpBatch, 
         store.restore(binding.artifact, root / binding.relative_path)
 
 
+def _preflight_build_capacity(root: Path, receipt: PassageBuildReceipt) -> None:
+    """Reject an incompatible prepared batch before any new encoder call.
+
+    The batching options remain pinned run semantics. A runtime reader policy
+    may be smaller, including when resuming prepared work, so it is checked
+    independently instead of silently changing that batching policy.
+    """
+    limits = runtime_limits()
+
+    def bounded(value: int, maximum: int, field: str, item: str) -> None:
+        if value > maximum:
+            raise ValueError(
+                f"dump batch {item} is {value:,} and exceeds configured {field}={maximum:,}; "
+                "batch rejected before new encoding; use smaller declared batches "
+                "or a reviewed larger resource policy"
+            )
+
+    bounded(receipt.documents, limits.source_revisions, "source_revisions", "source records")
+    bounded(receipt.documents, limits.reader_rows, "reader_rows", "document rows")
+    bounded(receipt.passages, limits.reader_rows, "reader_rows", "passage rows")
+    artifacts = {artifact.path: artifact for artifact in receipt.artifacts}
+    for name, expected_rows, byte_field, byte_limit, line_field, line_limit in (
+        (
+            "source/records.jsonl",
+            receipt.documents,
+            "source_jsonl_bytes",
+            limits.source_jsonl_bytes,
+            "source_line_bytes",
+            limits.source_line_bytes,
+        ),
+        (
+            "documents.jsonl",
+            receipt.documents,
+            "canonical_jsonl_bytes",
+            limits.canonical_jsonl_bytes,
+            "canonical_line_bytes",
+            limits.canonical_line_bytes,
+        ),
+        (
+            "passages.jsonl",
+            receipt.passages,
+            "canonical_jsonl_bytes",
+            limits.canonical_jsonl_bytes,
+            "canonical_line_bytes",
+            limits.canonical_line_bytes,
+        ),
+    ):
+        bounded(artifacts[name].size_bytes, byte_limit, byte_field, f"{name} bytes")
+        rows = 0
+        with open_regular(root / name) as stream:
+            while raw := stream.readline(line_limit + 1):
+                rows += 1
+                bounded(len(raw), line_limit, line_field, f"{name} line {rows} bytes")
+        if rows != expected_rows:
+            raise IntegrityError(f"prepared {name} row count differs from its build receipt")
+
+
 def _encode(
     store: FilesystemArtifactStore,
     prepared_ref: ArtifactRef,
@@ -725,6 +787,9 @@ def _finish_batch(
         root = Path(temporary)
         run_root = root / "run"
         _restore_build(store, prepared, run_root)
+        if prepared.build_receipt is not None:
+            build = _read(store, prepared.build_receipt, PassageBuildReceipt)
+            _preflight_build_capacity(run_root, build)
         encoded_ref, encoded = _encode(
             store,
             prepared_ref,
@@ -922,7 +987,7 @@ def _check_prepared(
             store.verified_path(bindings["source/records.jsonl"]),
             JsonlSourceRecord,
             max_rows=configuration.options.batch_records,
-            max_line_bytes=MAX_LINE_BYTES,
+            max_line_bytes=runtime_limits().source_line_bytes,
         )
     )
     documents = tuple(

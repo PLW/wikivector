@@ -17,7 +17,14 @@ def add_workflow_parser(commands: Any) -> None:
     run = operations.add_parser("run", help="Parse, encode, publish, select and verify offline")
     for name in ("source-root", "snapshot", "query", "output"):
         run.add_argument("--" + name, type=Path, required=True)
-    for name in ("config", "cache-dir", "input-policy", "chunking-policy", "parser-spec"):
+    for name in (
+        "config",
+        "cache-dir",
+        "input-policy",
+        "chunking-policy",
+        "parser-spec",
+        "validation-policy",
+    ):
         run.add_argument("--" + name, type=Path)
     run.add_argument("--passage-device", choices=("cpu", "cuda"), default="cuda")
     run.add_argument("--namespace", choices=("dev", "prod"))
@@ -61,7 +68,15 @@ def _check_report(arguments: argparse.Namespace, *, resolved_cache: Path | None 
         raise ValueError(
             "workflow reports must be outside source, cache and immutable output roots"
         )
-    for name in ("snapshot", "query", "input_policy", "chunking_policy", "parser_spec", "config"):
+    for name in (
+        "snapshot",
+        "query",
+        "input_policy",
+        "chunking_policy",
+        "parser_spec",
+        "config",
+        "validation_policy",
+    ):
         item = getattr(arguments, name, None)
         if item is not None and report == _absolute(item).resolve():
             raise ValueError("workflow report must not replace an input/configuration file")
@@ -73,7 +88,10 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
     from wikivector.config import ConfigError, load_config, load_record
     from wikivector.contracts import ParserSpec, SourceSnapshot
     from wikivector.embedding.input import InputPolicy
+    from wikivector.progress import ProgressReporter
+    from wikivector.selection.records import NUMERICAL_POLICY
     from wikivector.source.chunk import ChunkingPolicy
+    from wikivector.validation import WorkflowValidationPolicy
     from wikivector.workflow import replay_workflow, run_workflow
     from wikivector.workflow_records import WorkflowOptions, WorkflowQueryPlan
 
@@ -99,6 +117,14 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
                 E5_REVISION,
             ):
                 raise ValueError("Phase 5 requires its pinned intfloat/e5-base-v2 model/tokenizer")
+            validation = (
+                load_record(arguments.validation_policy, WorkflowValidationPolicy)
+                if arguments.validation_policy is not None
+                else config.validation
+                if config is not None
+                else WorkflowValidationPolicy()
+            )
+            progress = ProgressReporter(enabled=validation.progress)
             cache = arguments.cache_dir
             if cache is None:
                 assert config is not None
@@ -147,23 +173,25 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
             )
             snapshot = load_record(arguments.snapshot, SourceSnapshot)
             plan = load_record(arguments.query, WorkflowQueryPlan)
-            query_encoder = E5Encoder.from_cache(
-                cache,
-                input_policy=input_policy,
-                device="cpu",
-                batch_size=options.query_batch_size,
-                cpu_threads=options.cpu_threads,
-            )
+            with progress.stage("load_query_encoder", device="cpu"):
+                query_encoder = E5Encoder.from_cache(
+                    cache,
+                    input_policy=input_policy,
+                    device="cpu",
+                    batch_size=options.query_batch_size,
+                    cpu_threads=options.cpu_threads,
+                )
             # Reject query overflow before loading/allocating the passage CUDA model.
             for phrase in plan.phrases:
                 query_encoder.builder.render_query(phrase.text)
-            passage_encoder = E5Encoder.from_cache(
-                cache,
-                input_policy=input_policy,
-                device=arguments.passage_device,
-                batch_size=options.embedding_batch_size,
-                cpu_threads=options.cpu_threads,
-            )
+            with progress.stage("load_passage_encoder", device=arguments.passage_device):
+                passage_encoder = E5Encoder.from_cache(
+                    cache,
+                    input_policy=input_policy,
+                    device=arguments.passage_device,
+                    batch_size=options.embedding_batch_size,
+                    cpu_threads=options.cpu_threads,
+                )
             if passage_encoder.model_manifest != query_encoder.model_manifest:
                 raise ValueError("query and passage encoders loaded different pinned cache bytes")
             outcome = run_workflow(
@@ -178,17 +206,21 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
                 chunking_policy=chunking_policy,
                 parser_spec=parser_spec,
                 model_manifest=passage_encoder.model_manifest,
+                validation=validation,
+                progress=progress,
             )
             manifest = outcome.manifest
             root = outcome.root
-            details: dict[str, Any] = {"reused": outcome.reused}
+            details: dict[str, Any] = {"reused": outcome.reused, "progress": progress.as_dict()}
         elif operation == "replay":
+            progress = ProgressReporter()
             replayed = replay_workflow(
                 arguments.manifest,
                 output=arguments.output,
                 passage_block_size=arguments.passage_block_size,
                 phrase_batch_size=arguments.phrase_batch_size,
                 part_rows=arguments.part_rows,
+                progress=progress,
             )
             manifest = replayed.manifest
             root = replayed.root
@@ -198,6 +230,7 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
                     replayed.publication.model_dump(mode="json") if replayed.publication else None
                 ),
                 "replay_output": str(_absolute(arguments.output)) if arguments.output else None,
+                "progress": progress.as_dict(),
             }
         else:
             raise ValueError(f"unknown workflow operation: {operation}")
@@ -216,10 +249,16 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
             "members_sha256": manifest.selection.manifest.members_sha256,
             "source_release": manifest.publication.release.model_dump(mode="json"),
             "selection_manifest": manifest.selection.artifact.model_dump(mode="json"),
-            "numerical_policy": manifest.replay.numerical_policy,
+            "numerical_policy": NUMERICAL_POLICY,
             "passage_device": manifest.configuration.options.passage_device,
             "query_device": manifest.configuration.options.query_device,
             "completion": manifest.completion,
+            "creation_validation": (
+                manifest.validation.model_dump(mode="json") if manifest.validation else None
+            ),
+            "saved_vector_replay": (
+                "verified" if operation == "replay" or manifest.replay is not None else "skipped"
+            ),
             **details,
         }
         rendered = json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2)
@@ -234,7 +273,10 @@ def run_workflow_command(arguments: argparse.Namespace) -> int:
                 f"selected: {payload['selected_passages']}"
             )
             print(f"Workflow manifest (this environment): {root / 'workflow.json'}")
-            print(f"Saved-vector replay: verified; selection ID: {payload['selection_id']}")
+            print(
+                f"Saved-vector replay: {payload['saved_vector_replay']}; "
+                f"selection ID: {payload['selection_id']}"
+            )
         return 0
     except (ConfigError, ValueError, OSError, RuntimeError, ArithmeticError) as error:
         print(f"Workflow operation failed: {error}", file=sys.stderr)

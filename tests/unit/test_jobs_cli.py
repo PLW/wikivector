@@ -79,6 +79,36 @@ print('registered')
     assert result.stderr == ""
 
 
+@pytest.mark.parametrize("explicit", [False, True])
+def test_worker_cli_resolves_resource_file_before_catalog_access(
+    tmp_path: Path, monkeypatch, capsys, explicit: bool
+) -> None:
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text("reader_rows: 450000\nselection_result_bytes: 1073741824\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    captured = []
+
+    def inspect(arguments):
+        captured.append((arguments.maximum_rows, arguments.maximum_output_bytes))
+        raise ValueError("controlled stop before database access")
+
+    monkeypatch.setattr("wikivector.jobs.cli.catalog_from_arguments", inspect)
+    arguments = [
+        "jobs",
+        "worker",
+        "--source-store",
+        str(tmp_path / "sources"),
+        "--result-store",
+        str(tmp_path / "results"),
+        "--once",
+    ]
+    if explicit:
+        arguments.extend(["--maximum-rows", "100000", "--maximum-output-bytes", "500000000"])
+    assert main(arguments) == 2
+    assert captured == [(100000, 500000000) if explicit else (450000, 1073741824)]
+    assert "controlled stop before database access" in capsys.readouterr().err
+
+
 def test_prepare_query_uses_saved_vectors_without_connections_or_models(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:

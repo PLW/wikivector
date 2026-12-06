@@ -34,6 +34,7 @@ from wikivector.jobs.artifacts import (
 )
 from wikivector.jobs.queue import JobQueue
 from wikivector.jobs.records import JobSnapshot, ReleaseSelector, SelectionJobRequest
+from wikivector.resources import positive_byte_limit, runtime_limits
 from wikivector.selection.export import SelectionCursor, SelectionExportReader
 from wikivector.selection.numerics import score_matrix
 from wikivector.selection.records import NUMERICAL_POLICY, QualifyingMatch, SelectedPassage
@@ -78,7 +79,7 @@ def publish_serving_release(
     profile: QueryExecutionProfile,
     *,
     index_spec: IndexSpecification | None = None,
-    maximum_rows: int = 1_000_000,
+    maximum_rows: int | None = None,
 ) -> RegisteredServingRelease:
     """Import and independently validate before publishing a durable binding."""
     registered = catalog.get_release(release_id)
@@ -122,13 +123,24 @@ class ServiceApplication:
         *,
         namespace: CatalogNamespace = "dev",
         label: str = "default",
-        maximum_rows: int = 100_000,
-        maximum_export_bytes: int = 512 * 1024 * 1024,
+        maximum_rows: int | None = None,
+        maximum_export_bytes: int | None = None,
+        maximum_part_bytes: int | None = None,
     ) -> None:
+        limits = runtime_limits()
+        maximum_rows = limits.reader_rows if maximum_rows is None else maximum_rows
+        maximum_export_bytes = (
+            limits.selection_result_bytes if maximum_export_bytes is None else maximum_export_bytes
+        )
+        maximum_part_bytes = (
+            limits.selection_part_bytes if maximum_part_bytes is None else maximum_part_bytes
+        )
         if namespace not in ("dev", "prod"):
             raise ValueError("service namespace must be dev or prod")
-        if type(maximum_rows) is not int or not 1 <= maximum_rows <= 1_000_000:
-            raise ValueError("service corpus limit must be between 1 and 1000000 rows")
+        if type(maximum_rows) is not int or not 1 <= maximum_rows <= limits.reader_rows:
+            raise ValueError("service corpus limit exceeds configured reader_rows")
+        positive_byte_limit(maximum_export_bytes, label="maximum_export_bytes")
+        positive_byte_limit(maximum_part_bytes, label="maximum_part_bytes")
         require_separate_stores(source_store, result_store)
         self.catalog = catalog
         self.serving = ServingCatalog(catalog)
@@ -140,6 +152,7 @@ class ServiceApplication:
         self.label = label
         self.maximum_rows = maximum_rows
         self.maximum_export_bytes = maximum_export_bytes
+        self.maximum_part_bytes = maximum_part_bytes
         self._corpora: OrderedDict[str, CommittedCorpus] = OrderedDict()
         self._corpus_lock = RLock()
         # The deployment deliberately has one API process. Database reservation
@@ -374,7 +387,10 @@ class ServiceApplication:
         if self.result_store.read_bytes(job.output.artifact) != record_bytes(completion):
             raise IntegrityError("accepted completion differs from its immutable artifact")
         reader = SelectionExportReader(
-            self.result_store, max_rows=self.maximum_rows, max_bytes=self.maximum_export_bytes
+            self.result_store,
+            max_rows=self.maximum_rows,
+            max_result_bytes=self.maximum_export_bytes,
+            max_part_bytes=self.maximum_part_bytes,
         )
         return job, completion.export.artifact, reader
 
@@ -449,9 +465,7 @@ class ServiceApplication:
             raise ValueError("export part is outside the committed manifest")
         selected = parts[part]
         return ExportDownload(
-            data=self.result_store.read_bytes(
-                selected.artifact, max_bytes=self.maximum_export_bytes
-            ),
+            data=self.result_store.read_bytes(selected.artifact, max_bytes=self.maximum_part_bytes),
             media_type="application/x-ndjson"
             if format == "jsonl"
             else "application/vnd.apache.parquet",

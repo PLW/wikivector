@@ -14,7 +14,7 @@ def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--schema", default=os.environ.get("WV_CATALOG_SCHEMA", "wikivector"))
     parser.add_argument("--source-store", type=Path, required=True)
     parser.add_argument("--result-store", type=Path, required=True)
-    parser.add_argument("--maximum-rows", type=int, default=100_000)
+    parser.add_argument("--maximum-rows", type=int)
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--report", type=Path)
 
@@ -75,12 +75,15 @@ def run_service_command(arguments: argparse.Namespace) -> int:
     from wikivector.jobs.application import import_workflow
     from wikivector.jobs.artifacts import require_separate_stores
     from wikivector.jobs.cli import _check_report, _emit, catalog_from_arguments
+    from wikivector.resources import runtime_limits
     from wikivector.service.application import ServiceApplication, publish_serving_release
     from wikivector.storage.base import StorageError
     from wikivector.storage.fs import FilesystemArtifactStore
 
     try:
         _check_report(arguments)
+        if arguments.maximum_rows is None:
+            arguments.maximum_rows = runtime_limits().reader_rows
         for name in ("input_policy", "index_spec"):
             path = getattr(arguments, name, None)
             if (

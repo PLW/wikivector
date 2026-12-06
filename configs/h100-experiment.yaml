@@ -1,0 +1,10 @@
+extends: h100.yaml
+# Mandatory publication integrity and exhaustive selection remain enabled.
+# These switches omit repeated verification and optional qualification passes.
+validation:
+  repeat_release_verification: false
+  repeat_selection_input_verification: false
+  verify_export: false
+  replay_selection: false
+  final_workflow_audit: false
+  progress: true

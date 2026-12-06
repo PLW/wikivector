@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import io
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,7 @@ from wikivector.index.records import IndexSpecification, QdrantValidation, colle
 from wikivector.jobs.artifacts import publish_catalog_release
 from wikivector.storage.base import publish_bytes
 from wikivector.storage.importer import publish_passage_run
-from wikivector.storage.manifests import record_bytes
+from wikivector.storage.manifests import StorageRelease, record_bytes
 
 
 class MemoryTransport:
@@ -123,6 +124,36 @@ def test_committed_corpus_hydrates_text_and_all_source_links(corpus: CommittedCo
         assert not point.vector.flags.writeable
         with pytest.raises(ValueError):
             point.vector.flags.writeable = True
+
+
+def test_corpus_hydration_uses_the_same_budget_as_release_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    artifacts = job_artifacts(tmp_path)
+    store = artifacts.source_store
+    storage = StorageRelease.model_validate_json(store.read_bytes(artifacts.release.sources[0]))
+    limit = max(storage.documents.size_bytes, storage.traceable_passages.size_bytes)
+    original_read = store.read_bytes
+    document_budgets: list[int] = []
+
+    def tracked_read(reference, *, max_bytes=16 * 1024**2):
+        if reference == storage.documents:
+            document_budgets.append(max_bytes)
+        return original_read(reference, max_bytes=max_bytes)
+
+    monkeypatch.setattr(store, "read_bytes", tracked_read)
+    monkeypatch.setenv("WV_MAX_CANONICAL_JSONL_BYTES", "1")
+    with pytest.raises(ValueError, match="canonical JSONL read limit"):
+        CommittedCorpus.load(store, artifacts.release)
+    explicit = CommittedCorpus.load(store, artifacts.release, max_jsonl_bytes=limit)
+    # verify, iter_rows, and direct hydration must all use the selected budget.
+    assert len(document_budgets) >= 3
+    assert set(document_budgets) == {limit}
+    monkeypatch.setenv("WV_MAX_CANONICAL_JSONL_BYTES", str(limit))
+    configured = CommittedCorpus.load(store, artifacts.release)
+    assert configured.inventory_sha256 == explicit.inventory_sha256
+    assert configured.documents == explicit.documents
+    assert set(document_budgets) == {limit}
 
 
 def test_duplicate_passages_collapse_but_occurrences_remain(tmp_path: Path) -> None:
@@ -333,6 +364,27 @@ def test_invalid_vectors_rejected_before_service(corpus, indexed, vector) -> Non
 def test_service_url_never_carries_credentials_or_non_http_protocol(url: str) -> None:
     with pytest.raises(ValueError):
         QdrantREST(url)
+
+
+def test_transport_response_cap_uses_runtime_policy(tmp_path: Path, monkeypatch) -> None:
+    transport = QdrantREST("http://qdrant.invalid")
+    payload = b'{"status":"ok","result":{}}'
+    requests = []
+
+    class Opener:
+        def open(self, request, *, timeout):
+            requests.append((request.full_url, timeout))
+            return io.BytesIO(payload)
+
+    monkeypatch.setattr(transport, "_opener", Opener())
+    policy = tmp_path / "resource-limits.yaml"
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    policy.write_text(f"http_response_bytes: {len(payload) - 1}\n", encoding="utf-8")
+    with pytest.raises(QdrantError, match="byte limit"):
+        transport.request("GET", "/readyz")
+    policy.write_text(f"http_response_bytes: {len(payload)}\n", encoding="utf-8")
+    assert transport.request("GET", "/readyz") == {"status": "ok", "result": {}}
+    assert len(requests) == 2
 
 
 def test_collection_name_uses_full_release_digest(corpus: CommittedCorpus) -> None:

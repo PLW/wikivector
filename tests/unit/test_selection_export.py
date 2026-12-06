@@ -446,6 +446,66 @@ def test_parquet_uncompressed_byte_limit_is_checked_before_decode(tmp_path: Path
         export_module._read_parquet(path, 4, 0, max_uncompressed_bytes=1)
 
 
+@pytest.mark.parametrize("field", ["reader_rows", "selection_result_bytes"])
+def test_export_admission_fails_before_publication_from_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    store = FilesystemArtifactStore(tmp_path / "exports")
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"{field}: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError, match="limit"):
+        export_selection(_result(), store)
+    assert store.list_keys() == ()
+
+
+def test_export_part_limit_leaves_no_committed_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = FilesystemArtifactStore(tmp_path / "exports")
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text("selection_part_bytes: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError, match="selection_part_bytes"):
+        export_selection(_result(), store)
+    assert store.list_keys("manifests") == ()
+
+
+@pytest.mark.parametrize(
+    "field", ["selection_result_bytes", "selection_part_bytes", "artifact_json_bytes"]
+)
+def test_export_reader_budgets_are_independent_runtime_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    result = _result()
+    store = FilesystemArtifactStore(tmp_path / "exports")
+    publication = export_selection(result, store, part_rows=2)
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"{field}: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ValueError, match="limit"):
+        SelectionExportReader(store).verify(publication.artifact)
+    policy.write_text("schema_version: 1\n", encoding="utf-8")
+    assert tuple(SelectionExportReader(store).iter_rows(publication.artifact)) == result.members
+
+
+def test_explicit_result_override_does_not_override_configured_part_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = FilesystemArtifactStore(tmp_path / "exports")
+    publication = export_selection(_result(), store)
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text("selection_result_bytes: 1\nselection_part_bytes: 1\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(IntegrityError, match="export part"):
+        SelectionExportReader(store, max_result_bytes=1024**2).verify(publication.artifact)
+    # Historical explicit max_bytes retains its documented scope over both.
+    assert (
+        SelectionExportReader(store, max_bytes=1024**2).verify(publication.artifact).member_count
+        == 4
+    )
+
+
 def test_duplicate_result_json_keys_are_rejected(tmp_path: Path) -> None:
     store = FilesystemArtifactStore(tmp_path / "exports")
     publication = export_selection(_result(), store)

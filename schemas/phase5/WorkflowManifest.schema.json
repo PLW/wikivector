@@ -1304,6 +1304,127 @@
       ],
       "title": "WorkflowReplay",
       "type": "object"
+    },
+    "WorkflowValidationEvidence": {
+      "additionalProperties": false,
+      "description": "Evidence for a completed operation, never an assertion about future work.\n\nPublish this only after every enabled check succeeds. A caller can construct\na provisional record in memory to drive its final audit, but must not commit\nit before that audit succeeds. A full export round-trip remains mandatory\neven when the extra ``verify_export`` read is disabled, as do release\npublication verification and exhaustive selection.",
+      "properties": {
+        "final_workflow_audit": {
+          "enum": [
+            "passed",
+            "skipped"
+          ],
+          "title": "Final Workflow Audit",
+          "type": "string"
+        },
+        "mandatory_checks": {
+          "const": "schemas-identities-alignment-checksums-publication-and-exhaustive-selection",
+          "default": "schemas-identities-alignment-checksums-publication-and-exhaustive-selection",
+          "title": "Mandatory Checks",
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/$defs/WorkflowValidationPolicy"
+        },
+        "policy_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Policy Sha256",
+          "type": "string"
+        },
+        "repeat_release_verification": {
+          "enum": [
+            "passed",
+            "skipped"
+          ],
+          "title": "Repeat Release Verification",
+          "type": "string"
+        },
+        "repeat_selection_input_verification": {
+          "enum": [
+            "passed",
+            "skipped"
+          ],
+          "title": "Repeat Selection Input Verification",
+          "type": "string"
+        },
+        "replay_selection": {
+          "enum": [
+            "passed",
+            "skipped"
+          ],
+          "title": "Replay Selection",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "verify_export": {
+          "enum": [
+            "passed",
+            "skipped"
+          ],
+          "title": "Verify Export",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy",
+        "policy_sha256",
+        "repeat_release_verification",
+        "repeat_selection_input_verification",
+        "verify_export",
+        "replay_selection",
+        "final_workflow_audit"
+      ],
+      "title": "WorkflowValidationEvidence",
+      "type": "object"
+    },
+    "WorkflowValidationPolicy": {
+      "additionalProperties": false,
+      "description": "Strict booleans; omitting this section retains all independent checks.",
+      "properties": {
+        "final_workflow_audit": {
+          "default": true,
+          "title": "Final Workflow Audit",
+          "type": "boolean"
+        },
+        "progress": {
+          "default": true,
+          "title": "Progress",
+          "type": "boolean"
+        },
+        "repeat_release_verification": {
+          "default": true,
+          "title": "Repeat Release Verification",
+          "type": "boolean"
+        },
+        "repeat_selection_input_verification": {
+          "default": true,
+          "title": "Repeat Selection Input Verification",
+          "type": "boolean"
+        },
+        "replay_selection": {
+          "default": true,
+          "title": "Replay Selection",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "verify_export": {
+          "default": true,
+          "title": "Verify Export",
+          "type": "boolean"
+        }
+      },
+      "title": "WorkflowValidationPolicy",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1331,7 +1452,14 @@
       "type": "string"
     },
     "export_verification": {
-      "$ref": "#/$defs/ExportVerification"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExportVerification"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "package_version": {
       "minLength": 1,
@@ -1348,11 +1476,21 @@
       "type": "string"
     },
     "replay": {
-      "$ref": "#/$defs/WorkflowReplay"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowReplay"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "schema_version": {
-      "const": 1,
       "default": 1,
+      "enum": [
+        1,
+        2
+      ],
       "title": "Schema Version",
       "type": "integer"
     },
@@ -1370,6 +1508,17 @@
       "default": "store",
       "title": "Source Store",
       "type": "string"
+    },
+    "validation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowValidationEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "workflow_id": {
       "pattern": "^workflow:v1:[0-9a-f]{64}$",

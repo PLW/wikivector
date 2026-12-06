@@ -292,6 +292,25 @@ def test_explicit_query_npy_and_phrase_sidecar_round_trip(tmp_path: Path) -> Non
     assert not vectors.flags.writeable
 
 
+def test_query_npy_and_ids_use_artifact_budgets_independent_of_configuration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, ids_path, query = write_query_inputs(tmp_path)
+    policy = tmp_path / "resource-limits.yaml"
+    # These are generated artifacts, so a tiny user-configuration limit must
+    # not constrain either the saved coordinate array or its sidecar.
+    exact = (
+        f"configuration_json_bytes: 1\nartifact_json_bytes: {ids_path.stat().st_size}\n"
+        f"query_vectors_bytes: {path.stat().st_size}\n"
+    )
+    policy.write_text(exact, encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    assert load_query_vectors(path, ids_path, query)[0] == ("q0", "q1")
+    policy.write_text(f"query_vectors_bytes: {path.stat().st_size - 1}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="query_vectors_bytes"):
+        load_query_vectors(path, ids_path, query)
+
+
 @pytest.mark.parametrize("case", ["reordered", "duplicate", "omitted", "unknown", "embedding"])
 def test_query_vector_sidecar_rejects_identity_mismatches(tmp_path: Path, case: str) -> None:
     path, ids_path, query = write_query_inputs(tmp_path)
@@ -458,15 +477,17 @@ def test_input_json_byte_limit_has_an_exact_boundary(
     raw = dataset.model_dump_json().encode("utf-8")
     path = tmp_path / "selection.json"
     path.write_bytes(raw)
-    monkeypatch.setattr(source, "MAX_INPUT_BYTES", len(raw))
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"selection_input_json_bytes: {len(raw)}\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
     assert load_dataset(path).input_sha256 == dataset.prepare().input_sha256
-    monkeypatch.setattr(source, "MAX_INPUT_BYTES", len(raw) - 1)
+    policy.write_text(f"selection_input_json_bytes: {len(raw) - 1}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="byte limit"):
         load_dataset(path)
 
 
 def test_dataset_parses_the_same_single_bounded_handle(
-    dataset: SelectionDataset, monkeypatch: pytest.MonkeyPatch
+    dataset: SelectionDataset, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     raw = dataset.model_dump_json().encode("utf-8")
     reads: list[int] = []
@@ -484,7 +505,9 @@ def test_dataset_parses_the_same_single_bounded_handle(
             yield handle
 
     monkeypatch.setattr(source, "open_regular", single_handle)
-    monkeypatch.setattr(source, "MAX_INPUT_BYTES", len(raw))
+    policy = tmp_path / "resource-limits.yaml"
+    policy.write_text(f"selection_input_json_bytes: {len(raw)}\n", encoding="utf-8")
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
     path = Path("/this/path/intentionally/does/not/exist/selection.json")
     accepted = load_dataset(path)
     assert accepted.input_sha256 == dataset.prepare().input_sha256

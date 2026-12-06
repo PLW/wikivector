@@ -10,6 +10,9 @@ x-app-environment: &app-environment
   WV_IMAGE_DIGEST: ${WV_IMAGE_DIGEST:-}
   WV_SOURCE_REVISION: ${WV_SOURCE_REVISION:-unversioned}
   WV_LOCK_SHA256: ${WV_LOCK_SHA256:-unknown}
+  WV_RESOURCE_LIMITS: /etc/wikivector/resource-limits.yaml
+  # Optional legacy override; an unresolved value is omitted by Compose.
+  WV_MAX_CANONICAL_JSONL_BYTES:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONUNBUFFERED: "1"
   HF_HOME: /data/cache/huggingface
@@ -27,6 +30,12 @@ x-app-environment: &app-environment
   MYPY_CACHE_DIR: /tmp/mypy
 
 x-app-volumes: &app-volumes
+  - type: bind
+    source: ${WV_RESOURCE_LIMITS_HOST_PATH:-./configs/resource-limits.yaml}
+    target: /etc/wikivector/resource-limits.yaml
+    read_only: true
+    bind:
+      create_host_path: false
   - type: bind
     source: ${WV_ARTIFACT_HOST_PATH:?Set artifact path}
     target: /data/artifacts
@@ -88,6 +97,11 @@ services:
       PYTHONPATH: /workspace/src
       WV_CONFIG: /workspace/configs/${WV_TARGET:-a10}.yaml
     volumes:
+      - type: bind
+        source: ${WV_RESOURCE_LIMITS_HOST_PATH:-./configs/resource-limits.yaml}
+        target: /etc/wikivector/resource-limits.yaml
+        read_only: true
+        bind: {create_host_path: false}
       - type: bind
         source: ${WV_ARTIFACT_HOST_PATH:?Set artifact path}
         target: /data/artifacts

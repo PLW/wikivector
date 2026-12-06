@@ -13,6 +13,7 @@ from typing import Any
 
 from wikivector.config import ConfigError, load_record, resolve_query
 from wikivector.contracts import ArtifactRef, QuerySpec, ThresholdPolicy
+from wikivector.resources import runtime_limits
 from wikivector.selection.export import (
     ExportPublication,
     SelectionCursor,
@@ -46,7 +47,7 @@ def _reference(store: FilesystemArtifactStore, key: str, *, family: str) -> Arti
     key = validate_key(key)
     if re.fullmatch(rf"{family}/[0-9a-f]{{64}}\.json", key) is None:
         raise ValueError(f"select an immutable {family}/<hash>.json key")
-    raw = store.read_key(key, max_bytes=16 * 1024 * 1024)
+    raw = store.read_key(key, max_bytes=runtime_limits().artifact_json_bytes)
     return ArtifactRef(
         path=key,
         sha256=hashlib.sha256(raw).hexdigest(),

@@ -19,6 +19,7 @@ from wikivector.catalog.records import CatalogRelease
 from wikivector.config import require_embedding_compatibility
 from wikivector.contracts import ArtifactRef, QuerySpec, Record
 from wikivector.jobs.records import CandidateOutput, JobCompletion, JobSnapshot, PreparedJobQuery
+from wikivector.resources import runtime_limits
 from wikivector.selection.export import SelectionExportReader, export_selection
 from wikivector.selection.inputs import SelectionInput
 from wikivector.selection.records import SelectionResult
@@ -34,7 +35,6 @@ from wikivector.storage.base import (
 )
 from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.manifests import (
-    DEFAULT_READER_ROWS,
     ReleaseReader,
     StorageRelease,
     record_bytes,
@@ -63,11 +63,12 @@ def _read_record[T: Record](
     reference: ArtifactRef,
     schema: type[T],
     *,
-    max_bytes: int = MAX_JOB_METADATA_BYTES,
+    max_bytes: int | None = None,
 ) -> T:
     if reference.media_type != "application/json":
         raise IntegrityError("job metadata must identify JSON bytes")
-    raw = store.read_bytes(reference, max_bytes=max_bytes)
+    limit = runtime_limits().artifact_json_bytes if max_bytes is None else max_bytes
+    raw = store.read_bytes(reference, max_bytes=limit)
     try:
         record = schema.model_validate_json(raw)
     except ValueError as error:
@@ -77,15 +78,22 @@ def _read_record[T: Record](
     return record
 
 
+def _row_budget(value: int | None) -> int:
+    configured = runtime_limits().reader_rows
+    value = configured if value is None else value
+    if type(value) is not int or not 1 <= value <= configured:
+        raise ValueError("maximum_rows exceeds the configured source reader policy")
+    return value
+
+
 def publish_catalog_release(
     source_store: ReadableArtifactStore,
     releases: Sequence[ArtifactRef],
     *,
-    maximum_rows: int = DEFAULT_READER_ROWS,
+    maximum_rows: int | None = None,
 ) -> tuple[CatalogRelease, ArtifactRef]:
     """Verify every source release before publishing an immutable corpus descriptor."""
-    if type(maximum_rows) is not int or not 1 <= maximum_rows <= DEFAULT_READER_ROWS:
-        raise ValueError("maximum_rows exceeds the bounded source reader policy")
+    maximum_rows = _row_budget(maximum_rows)
     if not releases:
         raise ValueError("a catalog release requires at least one source release")
     references = tuple(sorted(releases, key=lambda item: item.path))
@@ -117,9 +125,10 @@ def verify_catalog_release(
     source_store: ReadableArtifactStore,
     release: CatalogRelease,
     *,
-    maximum_rows: int = DEFAULT_READER_ROWS,
+    maximum_rows: int | None = None,
 ) -> None:
     """Reconcile catalog metadata with the complete canonical source inventory."""
+    maximum_rows = _row_budget(maximum_rows)
     release = CatalogRelease.model_validate(release)
     if release.vector_rows > maximum_rows:
         raise ValueError("catalog release exceeds the worker's explicit row limit")
@@ -157,7 +166,8 @@ def publish_prepared_query(
     if ids != tuple(phrase.phrase_id for phrase in query.phrases):
         raise ValueError("query vector IDs must exactly match the declared phrase order")
     validated = validate_vectors(vectors, specification=query.embedding, expected_rows=len(ids))
-    if validated.nbytes + 4096 > MAX_QUERY_VECTOR_BYTES:
+    limits = runtime_limits()
+    if validated.nbytes > limits.query_vectors_bytes:
         raise ValueError("saved query vectors exceed the explicit byte limit")
     # Freeze caller-owned arrays before writing. Only byte-order/layout conversion
     # is permitted: the stored values are already declared float32.
@@ -168,6 +178,8 @@ def publish_prepared_query(
             np.lib.format.write_array(stream, frozen, version=(1, 0), allow_pickle=False)
         read_embedding_shard(path, specification=query.embedding, expected_rows=len(ids))
         provisional = ref_for_file(path, "vectors.npy", "application/x-npy")
+        if provisional.size_bytes > limits.query_vectors_bytes:
+            raise ValueError("saved query vectors exceed the explicit byte limit")
         vector_ref = ArtifactRef(
             path=content_key(provisional.sha256),
             sha256=provisional.sha256,
@@ -175,7 +187,7 @@ def publish_prepared_query(
             media_type=provisional.media_type,
         )
         record = PreparedJobQuery.create(query=query, phrase_ids=ids, vectors=vector_ref)
-        if len(record_bytes(record)) > MAX_JOB_METADATA_BYTES:
+        if len(record_bytes(record)) > limits.artifact_json_bytes:
             raise ValueError("prepared query metadata exceeds the explicit byte limit")
         if publish_file(result_store, path, media_type="application/x-npy") != vector_ref:
             raise IntegrityError("published query vector bytes differ from the verified input")
@@ -187,7 +199,7 @@ def read_prepared_query(
     result_store: ReadableArtifactStore, prepared: PreparedJobQuery
 ) -> npt.NDArray[np.float32]:
     prepared = PreparedJobQuery.model_validate(prepared)
-    if prepared.vectors.size_bytes > MAX_QUERY_VECTOR_BYTES:
+    if prepared.vectors.size_bytes > runtime_limits().query_vectors_bytes:
         raise IntegrityError("saved query vectors exceed the explicit byte limit")
     if _read_record(result_store, record_reference(prepared), PreparedJobQuery) != prepared:
         raise IntegrityError("saved query descriptor differs from the submitted input")
@@ -211,8 +223,9 @@ def load_job_input(
     result_store: ReadableArtifactStore,
     job: JobSnapshot,
     *,
-    maximum_rows: int = DEFAULT_READER_ROWS,
+    maximum_rows: int | None = None,
 ) -> SelectionInput:
+    maximum_rows = _row_budget(maximum_rows)
     job = JobSnapshot.model_validate(job)
     verify_catalog_release(source_store, job.release, maximum_rows=maximum_rows)
     prepared = job.request.prepared_query
@@ -237,7 +250,9 @@ def candidate_key(job: JobSnapshot) -> str:
 def read_candidate(result_store: ReadableArtifactStore, job: JobSnapshot) -> CandidateOutput | None:
     """Read only this job's guarded candidate; directory contents imply no acceptance."""
     try:
-        raw = result_store.read_key(candidate_key(job), max_bytes=MAX_JOB_METADATA_BYTES)
+        raw = result_store.read_key(
+            candidate_key(job), max_bytes=runtime_limits().artifact_json_bytes
+        )
     except FileNotFoundError:
         return None
     try:
@@ -256,8 +271,9 @@ def verify_candidate(
     data: SelectionInput,
     *,
     expected: SelectionResult | None = None,
-    maximum_rows: int = DEFAULT_READER_ROWS,
-    maximum_export_bytes: int = MAX_EXPORT_BYTES,
+    maximum_rows: int | None = None,
+    maximum_export_bytes: int | None = None,
+    maximum_part_bytes: int | None = None,
 ) -> SelectionResult:
     """Verify a candidate against the pinned input and authoritative CPU result.
 
@@ -266,6 +282,14 @@ def verify_candidate(
     the pinned input. Actual query vectors and passage vectors are never encoded
     again during recovery.
     """
+    maximum_rows = _row_budget(maximum_rows)
+    limits = runtime_limits()
+    maximum_export_bytes = (
+        limits.selection_result_bytes if maximum_export_bytes is None else maximum_export_bytes
+    )
+    maximum_part_bytes = (
+        limits.selection_part_bytes if maximum_part_bytes is None else maximum_part_bytes
+    )
     candidate = CandidateOutput.model_validate(candidate)
     completion = candidate.completion
     if (
@@ -279,7 +303,10 @@ def verify_candidate(
     if _read_record(result_store, candidate.artifact, JobCompletion) != completion:
         raise IntegrityError("candidate completion artifact differs from its pointer")
     reader = SelectionExportReader(
-        result_store, max_rows=maximum_rows, max_bytes=maximum_export_bytes
+        result_store,
+        max_rows=maximum_rows,
+        max_result_bytes=maximum_export_bytes,
+        max_part_bytes=maximum_part_bytes,
     )
     reader.verify(completion.export.artifact)
     actual = _read_record(

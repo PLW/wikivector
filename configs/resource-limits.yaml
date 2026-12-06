@@ -1,0 +1,17 @@
+# Operational capacities, in bytes/counts. Compose mounts this file read-only;
+# edit it between jobs and start a new container. No image rebuild is needed for
+# later value changes. These are per-artifact/per-reader caps, not corpus totals.
+schema_version: 1
+configuration_json_bytes: 2097152       # 2 MiB: small user configuration records
+artifact_json_bytes: 134217728         # 128 MiB: manifests, receipts, row-ID arrays
+source_jsonl_bytes: 67108864            # 64 MiB per bounded source batch
+source_line_bytes: 4194304             # 4 MiB per raw-source record
+source_revisions: 10000                # JSONL adapter batch, not full dump inventory
+canonical_jsonl_bytes: 536870912        # 512 MiB per canonical JSONL artifact
+canonical_line_bytes: 16777216         # 16 MiB per canonical record
+reader_rows: 1000000                   # Combined rows admitted by a bounded reader
+selection_input_json_bytes: 268435456  # 256 MiB: handwritten/synthetic input JSON
+selection_result_bytes: 1073741824     # 1 GiB: complete materialized selection JSON
+selection_part_bytes: 268435456        # 256 MiB: each exported part/uncompressed Parquet
+query_vectors_bytes: 16777216          # 16 MiB: saved query vector array
+http_response_bytes: 33554432          # 32 MiB: one Qdrant response, not collection size

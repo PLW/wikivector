@@ -69,16 +69,17 @@ def test_import_requires_separate_immutable_roots(tmp_path: Path) -> None:
             )
 
 
-@pytest.mark.parametrize("maximum_rows", [1, 1_000_000])
+@pytest.mark.parametrize("maximum_rows", [2, 1_000_000])
 def test_understated_workflow_counts_cannot_bypass_bounded_release_verification(
     tmp_path: Path, monkeypatch, maximum_rows: int
 ) -> None:
     workflow = workflow_fixture.__wrapped__(tmp_path).run(tmp_path / "workflow")
     payload = workflow.manifest.model_dump(exclude={"workflow_id"})
-    payload["publication"]["verification"]["vector_rows"] = 1
-    payload["replay"]["total_rows"] = 1
+    payload["publication"]["verification"]["vector_rows"] = 2
+    payload["replay"]["total_rows"] = 2
     # Recompute a valid content identity: schema validity alone cannot establish
-    # the actual count of rows in the referenced source release.
+    # the actual three rows in the release. The forged count still covers the
+    # two selected occurrences, so the cheap schema check alone cannot catch it.
     altered = WorkflowManifest.create(**payload)
     (workflow.root / "workflow.json").chmod(0o644)
     (workflow.root / "workflow.json").write_text(altered.model_dump_json())

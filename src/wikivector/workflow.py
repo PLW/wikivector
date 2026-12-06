@@ -32,9 +32,11 @@ from wikivector.contracts import (
 )
 from wikivector.embedding.cache import ModelCacheManifest
 from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
-from wikivector.identity import canonical_json
+from wikivector.identity import canonical_json, config_hash
 from wikivector.pipeline import PassageBuildReceipt, build_passages
+from wikivector.progress import ProgressReporter
 from wikivector.protocols import VectorBatch, validate_encoder_output
+from wikivector.resources import runtime_limits
 from wikivector.selection.export import (
     ExportPublication,
     SelectionExportReader,
@@ -57,10 +59,12 @@ from wikivector.storage.fs import FilesystemArtifactStore
 from wikivector.storage.importer import (
     VectorRowIds,
     load_passage_run,
+    load_vector_row_ids,
     publication_configuration_for_receipt,
     publish_passage_run,
 )
 from wikivector.storage.manifests import ReleaseReader, StorageRelease
+from wikivector.validation import WorkflowValidationEvidence, WorkflowValidationPolicy
 from wikivector.workflow_records import (
     PreparedQueries,
     PreparedQuery,
@@ -136,9 +140,10 @@ def _read[T: Record](
     reference: ArtifactRef,
     schema: type[T],
     *,
-    max_bytes: int = MAX_WORKFLOW_METADATA_BYTES,
+    max_bytes: int | None = None,
 ) -> T:
-    return _parse(store.read_bytes(reference, max_bytes=max_bytes), schema)
+    limit = runtime_limits().artifact_json_bytes if max_bytes is None else max_bytes
+    return _parse(store.read_bytes(reference, max_bytes=limit), schema)
 
 
 def _save(store: FilesystemArtifactStore, name: str, record: Record) -> ArtifactRef:
@@ -161,26 +166,36 @@ def _overlap(first: Path, second: Path) -> bool:
     return left.is_relative_to(right) or right.is_relative_to(left)
 
 
-def _environment() -> dict[str, object]:
+def _environment(validation: WorkflowValidationPolicy | None = None) -> dict[str, object]:
+    limits = runtime_limits().model_dump(mode="json")
     versions: dict[str, str] = {}
     for package in ("numpy", "pyarrow", "pydantic", "torch", "transformers", "tokenizers"):
         try:
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             versions[package] = "not installed"
-    return {
+    result: dict[str, object] = {
         "package_version": __version__,
         "python": platform.python_version(),
         "platform": platform.platform(),
         "package_versions": versions,
+        "canonical_jsonl_max_bytes": limits["canonical_jsonl_bytes"],
+        "resource_limits": limits,
+        "resource_limits_sha256": config_hash(limits),
         "image_id": os.environ.get("WV_IMAGE_ID") or None,
         "image_digest": os.environ.get("WV_IMAGE_DIGEST") or None,
         "source_revision": os.environ.get("WV_SOURCE_REVISION") or None,
         "lock_sha256": os.environ.get("WV_LOCK_SHA256") or None,
     }
+    if validation is not None:
+        result["validation_policy"] = validation.model_dump(mode="json")
+        result["validation_policy_sha256"] = validation.policy_sha256
+    return result
 
 
-def _commands(config: WorkflowConfiguration) -> WorkflowCommands:
+def _commands(
+    config: WorkflowConfiguration, *, include_validation_policy: bool = False
+) -> WorkflowCommands:
     options = config.options
     # Input paths are relative to the completed workflow directory. The raw
     # source and the exact plans/policies are included in its verified inventory.
@@ -222,6 +237,8 @@ def _commands(config: WorkflowConfiguration) -> WorkflowCommands:
         "part_rows",
     ):
         regenerate.extend(("--" + name.replace("_", "-"), str(getattr(options, name))))
+    if include_validation_policy:
+        regenerate.extend(("--validation-policy", "validation-policy.json"))
     return WorkflowCommands(
         regenerate=tuple(regenerate),
         replay=("wikivector", "workflow", "replay", "--manifest", "workflow.json", "--json"),
@@ -349,12 +366,15 @@ def _verified_inputs(
         ("chunking-policy.json", config.chunking_policy),
         ("parser-spec.json", config.parser_spec),
         ("query.json", config.query_plan.bind(config.embedding)),
-        ("commands.json", _commands(config)),
+        (
+            "commands.json",
+            _commands(config, include_validation_policy=manifest.validation is not None),
+        ),
     )
     for name, expected in expected_records:
-        if store.read_bytes(refs[name], max_bytes=MAX_WORKFLOW_METADATA_BYTES) != _record_bytes(
-            expected
-        ):
+        if store.read_bytes(
+            refs[name], max_bytes=runtime_limits().artifact_json_bytes
+        ) != _record_bytes(expected):
             raise IntegrityError(f"workflow metadata differs from its configuration: {name}")
     query = _read(store, refs["query.json"], QuerySpec)
     resolved = _read(store, refs["resolved-query.json"], ResolvedQuery)
@@ -388,6 +408,19 @@ def _verified_inputs(
     environment = _object(store.read_bytes(refs["environment.json"]))
     if environment.get("package_version") != manifest.package_version:
         raise IntegrityError("environment package version differs from workflow receipt")
+    if manifest.validation is not None:
+        policy = _read(store, refs["validation-policy.json"], WorkflowValidationPolicy)
+        validation_report = _object(store.read_bytes(refs["validation.json"]))
+        if (
+            policy != manifest.validation.policy
+            or validation_report.get("policy") != policy.model_dump(mode="json")
+            or validation_report.get("policy_sha256") != policy.policy_sha256
+            or validation_report.get("final_workflow_audit_requested")
+            is not policy.final_workflow_audit
+            or environment.get("validation_policy") != policy.model_dump(mode="json")
+            or environment.get("validation_policy_sha256") != policy.policy_sha256
+        ):
+            raise IntegrityError("saved validation policy differs from workflow evidence")
     for role, count in (
         ("query", len(query.phrases)),
         ("passage", manifest.publication.verification.vector_rows),
@@ -442,13 +475,21 @@ def _verified_inputs(
     )
     export_store = FilesystemArtifactStore(root / manifest.selection_store)
     export_verified = SelectionExportReader(export_store).verify(manifest.selection.artifact)
-    if export_verified != manifest.export_verification:
+    if manifest.export_verification is not None and export_verified != manifest.export_verification:
         raise IntegrityError("export verification differs from the workflow receipt")
+    if (
+        export_verified.export_id != manifest.selection.manifest.export_id
+        or export_verified.selection_id != manifest.selection.manifest.selection_id
+        or export_verified.members_sha256 != manifest.selection.manifest.members_sha256
+        or export_verified.member_count != manifest.selection.manifest.member_count
+        or export_verified.occurrence_count != manifest.selection.manifest.occurrence_count
+    ):
+        raise IntegrityError("verified export differs from the workflow selection")
     original = _read(
         export_store,
         manifest.selection.manifest.result,
         SelectionResult,
-        max_bytes=256 * 1024 * 1024,
+        max_bytes=runtime_limits().selection_result_bytes,
     )
     if (
         original.query != resolved
@@ -456,7 +497,10 @@ def _verified_inputs(
         or original.input_sha256 != data.input_sha256
     ):
         raise IntegrityError("selection input fingerprint differs from the complete stored inputs")
-    if original.coverage.compared_pairs != manifest.replay.compared_pairs:
+    if (
+        manifest.replay is not None
+        and original.coverage.compared_pairs != manifest.replay.compared_pairs
+    ):
         raise IntegrityError("replay comparison accounting differs from the selected input")
     expected_blocks = tuple(
         (start, min(start + config.options.passage_block_size, len(data.rows)))
@@ -490,7 +534,7 @@ def load_workflow_manifest(path: Path) -> WorkflowManifest:
         raise ValueError("workflow is incomplete: workflow.json completion record is absent")
     store = FilesystemArtifactStore(path.parent)
     return _parse(
-        store.read_key(path.name, max_bytes=MAX_WORKFLOW_METADATA_BYTES), WorkflowManifest
+        store.read_key(path.name, max_bytes=runtime_limits().artifact_json_bytes), WorkflowManifest
     )
 
 
@@ -501,6 +545,7 @@ def replay_workflow(
     phrase_batch_size: int = 2,
     part_rows: int = 500,
     output: Path | None = None,
+    progress: ProgressReporter | None = None,
 ) -> WorkflowReplayResult:
     """Recompute exact membership from verified saved vectors; never load an encoder."""
     for name, value in (
@@ -514,17 +559,23 @@ def replay_workflow(
     root = manifest_path.parent
     if output is not None and _overlap(root, output):
         raise ValueError("replay export output must be separate from the immutable workflow")
-    manifest = load_workflow_manifest(manifest_path)
-    data, original = _verified_inputs(root, manifest)
-    result = blocked_select(
-        data, passage_block_size=passage_block_size, phrase_batch_size=phrase_batch_size
-    )
-    _equal_selection(original, result)
-    publication = (
-        export_selection(result, FilesystemArtifactStore(output), part_rows=part_rows)
-        if output is not None
-        else None
-    )
+    progress = progress or ProgressReporter()
+    with progress.stage("audit_saved_workflow"):
+        manifest = load_workflow_manifest(manifest_path)
+        # Replay is an explicit independent audit, regardless of the creation
+        # policy. A skipped creation-time check is never treated as evidence.
+        data, original = _verified_inputs(root, manifest)
+    with progress.stage("replay_selection", passages=len(data.rows), phrases=len(data.phrase_ids)):
+        result = blocked_select(
+            data, passage_block_size=passage_block_size, phrase_batch_size=phrase_batch_size
+        )
+        _equal_selection(original, result)
+    publication = None
+    if output is not None:
+        with progress.stage("publish_replay_export", selected=len(result.members)):
+            publication = export_selection(
+                result, FilesystemArtifactStore(output), part_rows=part_rows
+            )
     return WorkflowReplayResult(
         root=root,
         manifest=manifest,
@@ -549,13 +600,19 @@ def run_workflow(
     parser_spec: ParserSpec | None = None,
     model_manifest: ModelCacheManifest | None = None,
     scratch_root: Path | None = None,
+    validation: WorkflowValidationPolicy | None = None,
+    progress: ProgressReporter | None = None,
 ) -> WorkflowRun:
-    """Run the complete bounded pilot, publishing workflow.json only after replay.
+    """Run the bounded pilot and record exactly which additional checks ran.
 
     Completed identical runs are verified and reused without encoder execution.
     An incomplete output is retained for inspection; retry with a fresh run name.
-    No partial run or source release is treated as a completed workflow.
+    No partial run or source release is treated as a completed workflow. Schemas,
+    alignment, complete selection coverage and verified publication are mandatory;
+    the explicit policy controls repeated verification and optional audits.
     """
+    validation = WorkflowValidationPolicy.model_validate(validation or WorkflowValidationPolicy())
+    progress = progress or ProgressReporter(enabled=validation.progress)
     source_root = Path(os.path.abspath(source_root))
     destination = Path(os.path.abspath(output))
     if _overlap(source_root, destination):
@@ -589,16 +646,25 @@ def run_workflow(
             for phrase in query.phrases
         )
     )
-    source_rows = tuple(JsonlSource(source_root).iter_records(snapshot))
-    if not options.minimum_documents <= len(source_rows) <= options.maximum_documents:
-        raise ValueError("source article count is outside the declared workflow document bounds")
+    with progress.stage("validate_sources"):
+        source_rows = tuple(JsonlSource(source_root).iter_records(snapshot))
+        if not options.minimum_documents <= len(source_rows) <= options.maximum_documents:
+            raise ValueError(
+                "source article count is outside the declared workflow document bounds"
+            )
     if destination.exists():
         existing = load_workflow_manifest(destination / "workflow.json")
         if existing.configuration != config:
             raise ValueError(
                 "completed output has a different workflow configuration; use a new name"
             )
-        replay_workflow(destination / "workflow.json")
+        if existing.validation is not None and existing.validation.policy != validation:
+            raise ValueError("completed output has a different validation policy; use a new name")
+        if existing.validation is None and validation != WorkflowValidationPolicy():
+            raise ValueError(
+                "legacy completed output has the full validation policy; use a new name"
+            )
+        replay_workflow(destination / "workflow.json", progress=progress)
         return WorkflowRun(destination, existing, True)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.mkdir()  # Exclusive attempt ownership; never replace existing user content.
@@ -610,26 +676,43 @@ def run_workflow(
     with tempfile.TemporaryDirectory(prefix="wikivector-workflow-", dir=scratch_root) as directory:
         scratch = Path(directory)
         run_root = scratch / "passages"
-        build_passages(
-            source_root=source_root,
-            snapshot=snapshot,
-            builder=builder,
-            output=run_root,
-            chunking_policy=config.chunking_policy,
-            parser_spec=config.parser_spec,
+        with progress.stage("parse_and_chunk", documents=len(source_rows)):
+            build_passages(
+                source_root=source_root,
+                snapshot=snapshot,
+                builder=builder,
+                output=run_root,
+                chunking_policy=config.chunking_policy,
+                parser_spec=config.parser_spec,
+            )
+        with progress.stage("validate_passage_run"):
+            passage_run = load_passage_run(run_root)
+            if len(passage_run.passages) > options.maximum_passages:
+                raise ValueError("passage count exceeds the explicit workflow row limit")
+        # Row mappings are data artifacts, not small configuration files. Prove
+        # their actual serialized bytes fit the downstream reader before any
+        # CPU query or CUDA passage inference is executed.
+        ids = VectorRowIds(
+            passage_ids=tuple(row.passage.passage_id for row in passage_run.passages)
         )
-        passage_run = load_passage_run(run_root)
-        if len(passage_run.passages) > options.maximum_passages:
-            raise ValueError("passage count exceeds the explicit workflow row limit")
-        prepared_passages = tuple(
-            builder.validate_prepared(row.embedding_input) for row in passage_run.passages
-        )
+        ids_path = scratch / "passage-vector-ids.json"
+        ids_path.write_bytes(_record_bytes(ids))
+        if load_vector_row_ids(ids_path) != ids:
+            raise IntegrityError("prepared vector row IDs differ after serialization")
+        with progress.stage("validate_encoder_inputs", passages=len(passage_run.passages)):
+            prepared_passages = tuple(
+                builder.validate_prepared(row.embedding_input) for row in passage_run.passages
+            )
         # One encoder instance per role remains alive through all its internal
         # length-bucketed batches. Returned row order is the caller's source order.
-        query_vectors, query_report = _encode_with_evidence(
-            query_encoder, tuple(row.embedding_input for row in prepared_queries.rows)
-        )
-        passage_vectors, passage_report = _encode_with_evidence(passage_encoder, prepared_passages)
+        with progress.stage("encode_queries", phrases=len(prepared_queries.rows)):
+            query_vectors, query_report = _encode_with_evidence(
+                query_encoder, tuple(row.embedding_input for row in prepared_queries.rows)
+            )
+        with progress.stage("encode_passages", passages=len(prepared_passages)):
+            passage_vectors, passage_report = _encode_with_evidence(
+                passage_encoder, prepared_passages
+            )
         # A backend must not change its advertised compatibility after execution.
         require_embedding_compatibility(passage_encoder.specification, specification)
         require_embedding_compatibility(query_encoder.specification, specification)
@@ -637,23 +720,26 @@ def run_workflow(
         queries_path = scratch / "query-vectors.npy"
         _write_npy(vectors_path, passage_vectors, specification, len(prepared_passages))
         _write_npy(queries_path, query_vectors, specification, len(prepared_queries.rows))
-        ids = VectorRowIds(
-            passage_ids=tuple(row.passage.passage_id for row in passage_run.passages)
-        )
-        ids_path = scratch / "passage-vector-ids.json"
-        ids_path.write_bytes(_record_bytes(ids))
         _execution_matches(passage_report, config, role="passage", rows=len(prepared_passages))
         _execution_matches(query_report, config, role="query", rows=len(prepared_queries.rows))
-        publication = publish_passage_run(
-            source_store,
-            run_root=run_root,
-            vectors_path=vectors_path,
-            vector_ids_path=ids_path,
-            embedding=specification,
-            namespace=options.namespace,
-            partition_rows=options.shard_rows,
-            scratch_root=scratch,
-        )
+        with progress.stage(
+            "publish_corpus",
+            passages=len(prepared_passages),
+            repeat_verification=validation.repeat_release_verification,
+        ):
+            publication = publish_passage_run(
+                source_store,
+                run_root=run_root,
+                vectors_path=vectors_path,
+                vector_ids_path=ids_path,
+                embedding=specification,
+                namespace=options.namespace,
+                partition_rows=options.shard_rows,
+                scratch_root=scratch,
+                repeat_verification=validation.repeat_release_verification,
+            )
+        if not validation.repeat_release_verification:
+            progress.skip("repeat_release_verification", "publication verification reused")
         artifacts = [
             _save(root_store, name, record)
             for name, record in (
@@ -673,7 +759,8 @@ def run_workflow(
                         phrase_ids=tuple(phrase.phrase_id for phrase in query.phrases),
                     ),
                 ),
-                ("commands.json", _commands(config)),
+                ("commands.json", _commands(config, include_validation_policy=True)),
+                ("validation-policy.json", validation),
             )
         ]
         artifacts.extend(
@@ -692,7 +779,7 @@ def run_workflow(
                 ),
                 _save_object(root_store, "passage-execution.json", passage_report),
                 _save_object(root_store, "query-execution.json", query_report),
-                _save_object(root_store, "environment.json", _environment()),
+                _save_object(root_store, "environment.json", _environment(validation)),
             )
         )
         if model_manifest is not None:
@@ -702,27 +789,69 @@ def run_workflow(
     phrase_ids, saved_queries = load_query_vectors(
         destination / "query-vectors.npy", destination / "query-vector-ids.json", resolved
     )
-    data = from_storage_releases(
-        source_store,
-        (publication.release,),
-        query=resolved,
-        phrase_ids=phrase_ids,
-        phrase_vectors=saved_queries,
-        max_rows=options.maximum_passages,
+    with progress.stage(
+        "load_selection_inputs",
+        passages=publication.verification.vector_rows,
+        repeat_verification=validation.repeat_selection_input_verification,
+    ):
+        data = from_storage_releases(
+            source_store,
+            (publication.release,),
+            query=resolved,
+            phrase_ids=phrase_ids,
+            phrase_vectors=saved_queries,
+            max_rows=options.maximum_passages,
+            repeat_verification=validation.repeat_selection_input_verification,
+        )
+    if not validation.repeat_selection_input_verification:
+        progress.skip("repeat_selection_input_verification", "verified reader snapshot reused")
+    with progress.stage("select", passages=len(data.rows), phrases=len(data.phrase_ids)):
+        selected = blocked_select(
+            data,
+            passage_block_size=options.passage_block_size,
+            phrase_batch_size=options.phrase_batch_size,
+        )
+    with progress.stage("publish_selection", selected=len(selected.members)):
+        # Export publication always round-trips both formats and verifies the
+        # complete output inventory before exposing its completion manifest.
+        selection = export_selection(selected, export_store, part_rows=options.part_rows)
+    verification = None
+    if validation.verify_export:
+        with progress.stage("verify_export"):
+            verification = SelectionExportReader(export_store).verify(selection.artifact)
+    else:
+        progress.skip("verify_export", "disabled by validation policy; publication checks retained")
+    replay = None
+    if validation.replay_selection:
+        with progress.stage("replay_selection"):
+            # A distinct partitioning must reproduce every member and its evidence.
+            replay_block = 127 if options.passage_block_size != 127 else 113
+            replay_batch = 2 if options.phrase_batch_size != 2 else 1
+            replayed = blocked_select(
+                data, passage_block_size=replay_block, phrase_batch_size=replay_batch
+            )
+            _equal_selection(selected, replayed)
+            replay = _replay_evidence(
+                replayed, passage_block_size=replay_block, phrase_batch_size=replay_batch
+            )
+    else:
+        progress.skip("replay_selection", "disabled by validation policy")
+    artifacts.append(
+        _save_object(
+            root_store,
+            "validation.json",
+            {
+                "schema_version": 1,
+                "policy": validation.model_dump(mode="json"),
+                "policy_sha256": validation.policy_sha256,
+                "progress": progress.as_dict(),
+                "timing_scope": "through selection export and optional replay; before final audit",
+                "final_workflow_audit_requested": validation.final_workflow_audit,
+            },
+        )
     )
-    selected = blocked_select(
-        data,
-        passage_block_size=options.passage_block_size,
-        phrase_batch_size=options.phrase_batch_size,
-    )
-    selection = export_selection(selected, export_store, part_rows=options.part_rows)
-    verification = SelectionExportReader(export_store).verify(selection.artifact)
-    # A distinct partitioning must reproduce every member and all phrase evidence.
-    replay_block = 127 if options.passage_block_size != 127 else 113
-    replay_batch = 2 if options.phrase_batch_size != 2 else 1
-    replayed = blocked_select(data, passage_block_size=replay_block, phrase_batch_size=replay_batch)
-    _equal_selection(selected, replayed)
     manifest = WorkflowManifest.create(
+        schema_version=2,
         package_version=__version__,
         configuration=config,
         configuration_sha256=config.configuration_sha256,
@@ -730,13 +859,19 @@ def run_workflow(
         publication=publication,
         selection=selection,
         export_verification=verification,
-        replay=_replay_evidence(
-            replayed, passage_block_size=replay_block, phrase_batch_size=replay_batch
-        ),
+        replay=replay,
+        validation=WorkflowValidationEvidence.for_policy(validation),
     )
-    checked_inputs, original = _verified_inputs(destination, manifest)
-    if checked_inputs.input_sha256 != data.input_sha256:
-        raise IntegrityError("stored workflow inputs changed before completion")
-    _equal_selection(selected, original)
-    _save(root_store, "workflow.json", manifest)  # Final guarded publication, after every check.
+    if validation.final_workflow_audit:
+        with progress.stage("final_workflow_audit"):
+            checked_inputs, original = _verified_inputs(destination, manifest)
+            if checked_inputs.input_sha256 != data.input_sha256:
+                raise IntegrityError("stored workflow inputs changed before completion")
+            _equal_selection(selected, original)
+    else:
+        progress.skip("final_workflow_audit", "disabled by validation policy")
+    # Only now does the evidence become committed. A failed enabled check above
+    # cannot leave a completion record claiming it passed.
+    with progress.stage("publish_workflow_completion"):
+        _save(root_store, "workflow.json", manifest)
     return WorkflowRun(destination, manifest, False)

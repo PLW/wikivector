@@ -154,7 +154,9 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--phrase-batch-size", type=int, default=32)
             command.add_argument("--part-rows", type=int, default=1000)
         if name in {"run", "release"}:
-            command.add_argument("--max-rows", type=int, default=1_000_000)
+            command.add_argument(
+                "--max-rows", type=int, help="Override reader_rows from the resource policy"
+            )
         if name == "run":
             command.add_argument("--input", type=Path, required=True, help="SelectionDataset JSON")
             command.add_argument("--engine", choices=("reference", "blocked"), default="blocked")

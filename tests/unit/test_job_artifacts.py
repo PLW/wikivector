@@ -114,6 +114,36 @@ def test_query_vector_corruption_is_detected(tmp_path: Path) -> None:
         read_prepared_query(sample.result_store, sample.prepared)
 
 
+def test_query_artifacts_follow_separate_metadata_and_vector_budgets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sample = job_artifacts(tmp_path)
+    vectors = read_prepared_query(sample.result_store, sample.prepared)
+    policy = tmp_path / "resource-limits.yaml"
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    for field in ("artifact_json_bytes", "query_vectors_bytes"):
+        policy.write_text(f"{field}: 1\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="limit"):
+            read_prepared_query(sample.result_store, sample.prepared)
+        clean_store = FilesystemArtifactStore(tmp_path / field)
+        with pytest.raises(ValueError, match="limit"):
+            publish_prepared_query(
+                clean_store, sample.prepared.query, sample.prepared.phrase_ids, vectors
+            )
+        assert clean_store.list_keys() == ()
+    policy.write_text("schema_version: 1\n", encoding="utf-8")
+    np.testing.assert_array_equal(
+        read_prepared_query(sample.result_store, sample.prepared), vectors
+    )
+    policy.write_text(
+        f"query_vectors_bytes: {sample.prepared.vectors.size_bytes}\n", encoding="utf-8"
+    )
+    prepared, _ = publish_prepared_query(
+        sample.result_store, sample.prepared.query, sample.prepared.phrase_ids, vectors
+    )
+    assert prepared == sample.prepared
+
+
 def test_candidate_exports_all_members_links_and_reuses_identical_bytes(tmp_path: Path) -> None:
     sample = job_artifacts(tmp_path)
     data = load_job_input(sample.source_store, sample.result_store, sample.job)

@@ -25,6 +25,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from wikivector.contracts import ArtifactRef, ContentRecord, PassageId, Record, Sha256
 from wikivector.identity import canonical_json, sha256_text
+from wikivector.resources import runtime_limits
 from wikivector.selection.records import (
     SelectedPassage,
     SelectionId,
@@ -337,13 +338,17 @@ def _read_parquet(
     expected_count: int,
     row_start: int,
     *,
-    max_uncompressed_bytes: int = _DEFAULT_MAX_BYTES,
+    max_uncompressed_bytes: int | None = None,
 ) -> tuple[SelectedPassage, ...]:
+    limits = runtime_limits()
+    if max_uncompressed_bytes is None:
+        max_uncompressed_bytes = limits.selection_part_bytes
     try:
         reader = pq.ParquetFile(
             path,
             page_checksum_verification=True,
             arrow_extensions_enabled=False,
+            # A codec metadata guard, independent of the JSON artifact policy.
             thrift_string_size_limit=_MAX_MANIFEST_BYTES,
             thrift_container_size_limit=1_000_000,
         )
@@ -398,23 +403,42 @@ class SelectionExportReader:
         self,
         store: ReadableArtifactStore,
         *,
-        max_rows: int = _DEFAULT_MAX_ROWS,
-        max_bytes: int = _DEFAULT_MAX_BYTES,
+        max_rows: int | None = None,
+        max_bytes: int | None = None,
+        max_result_bytes: int | None = None,
+        max_part_bytes: int | None = None,
     ) -> None:
+        limits = runtime_limits()
+        max_rows = limits.reader_rows if max_rows is None else max_rows
         if type(max_rows) is not int or max_rows < 1:
             raise ValueError("export reader max_rows must be a positive integer")
-        if type(max_bytes) is not int or max_bytes < 1:
+        if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
             raise ValueError("export reader max_bytes must be a positive integer")
+        # Preserve the old explicit override for callers deliberately applying
+        # one bound to both payload kinds. Defaults now come from distinct fields.
+        if max_result_bytes is None:
+            max_result_bytes = limits.selection_result_bytes if max_bytes is None else max_bytes
+        if max_part_bytes is None:
+            max_part_bytes = limits.selection_part_bytes if max_bytes is None else max_bytes
+        for name, value in (
+            ("max_result_bytes", max_result_bytes),
+            ("max_part_bytes", max_part_bytes),
+        ):
+            if type(value) is not int or value < 1:
+                raise ValueError(f"export reader {name} must be a positive integer")
         self.store = store
         self.max_rows = max_rows
-        self.max_bytes = max_bytes
+        self.max_bytes = max_result_bytes  # Backward-compatible result-budget attribute.
+        self.max_result_bytes = max_result_bytes
+        self.max_part_bytes = max_part_bytes
+        self.max_metadata_bytes = limits.artifact_json_bytes
 
     def _read_manifest(self, reference: ArtifactRef) -> SelectionExportManifest:
         reference = ArtifactRef.model_validate(reference)
         if reference.media_type != "application/json":
             raise IntegrityError("export manifest must be JSON")
         manifest = _parse_record(
-            self.store.read_bytes(reference, max_bytes=_MAX_MANIFEST_BYTES),
+            self.store.read_bytes(reference, max_bytes=self.max_metadata_bytes),
             SelectionExportManifest,
         )
         if reference.path != selection_export_key(manifest):
@@ -426,7 +450,7 @@ class SelectionExportReader:
         if manifest.member_count > self.max_rows:
             raise IntegrityError("selection export exceeds the reader's explicit row limit")
         result = _parse_record(
-            self.store.read_bytes(manifest.result, max_bytes=self.max_bytes), SelectionResult
+            self.store.read_bytes(manifest.result, max_bytes=self.max_result_bytes), SelectionResult
         )
         if (
             result.selection_id != manifest.selection_id
@@ -437,11 +461,12 @@ class SelectionExportReader:
         ):
             raise IntegrityError("export manifest differs from its complete selection result")
         for part in manifest.parts:
-            if part.artifact.size_bytes > self.max_bytes:
+            if part.artifact.size_bytes > self.max_part_bytes:
                 raise IntegrityError("export part exceeds the reader's explicit byte limit")
             if part.format == "jsonl":
                 rows = _read_jsonl(
-                    self.store.read_bytes(part.artifact, max_bytes=self.max_bytes), part.row_count
+                    self.store.read_bytes(part.artifact, max_bytes=self.max_part_bytes),
+                    part.row_count,
                 )
             else:
                 # The portable store protocol materializes verified bytes, not arbitrary
@@ -453,7 +478,7 @@ class SelectionExportReader:
                         path,
                         part.row_count,
                         part.row_start,
-                        max_uncompressed_bytes=self.max_bytes,
+                        max_uncompressed_bytes=self.max_part_bytes,
                     )
             _validate_part_rows(part, rows)
             expected = result.members[part.row_start : part.row_start + part.row_count]
@@ -547,7 +572,13 @@ def export_selection(
     result = SelectionResult.model_validate(result)
     if type(part_rows) is not int or not 1 <= part_rows <= _MAX_INT64:
         raise ValueError("export part_rows must be a positive signed int64")
-    result_ref = publish_bytes(store, record_bytes(result), media_type="application/json")
+    limits = runtime_limits()
+    if len(result.members) > limits.reader_rows:
+        raise ValueError("selection export exceeds the configured reader row limit")
+    result_payload = record_bytes(result)
+    if len(result_payload) > limits.selection_result_bytes:
+        raise ValueError("selection result exceeds the configured selection_result_bytes limit")
+    result_ref = publish_bytes(store, result_payload, media_type="application/json")
     parts = []
     starts = tuple(range(0, len(result.members), part_rows)) or (0,)
     with tempfile.TemporaryDirectory(prefix="wikivector-selection-export-") as temporary:
@@ -557,10 +588,23 @@ def export_selection(
                 path = Path(temporary) / f"{format_name}-{index:06d}.{format_name}"
                 if format_name == "jsonl":
                     _write_jsonl(path, rows)
+                    if path.stat().st_size > limits.selection_part_bytes:
+                        raise ValueError(
+                            "selection part exceeds the configured selection_part_bytes limit"
+                        )
                     decoded = _read_jsonl(path.read_bytes(), len(rows))
                 else:
                     _write_parquet(path, rows, start)
-                    decoded = _read_parquet(path, len(rows), start)
+                    if path.stat().st_size > limits.selection_part_bytes:
+                        raise ValueError(
+                            "selection part exceeds the configured selection_part_bytes limit"
+                        )
+                    decoded = _read_parquet(
+                        path,
+                        len(rows),
+                        start,
+                        max_uncompressed_bytes=limits.selection_part_bytes,
+                    )
                 if decoded != rows:
                     raise IntegrityError("selection output did not round-trip exactly")
                 reference = publish_file(store, path, media_type=_MEDIA_TYPES[format_name])
@@ -586,9 +630,12 @@ def export_selection(
         parts=tuple(parts),
     )
     SelectionExportReader(store)._verify_manifest(manifest)
+    manifest_payload = record_bytes(manifest)
+    if len(manifest_payload) > limits.artifact_json_bytes:
+        raise ValueError("selection manifest exceeds the configured artifact_json_bytes limit")
     reference = publish_bytes(
         store,
-        record_bytes(manifest),
+        manifest_payload,
         media_type="application/json",
         path=selection_export_key(manifest),
     )

@@ -20,6 +20,10 @@ from wikivector.contracts import (
     ThresholdPolicy,
 )
 from wikivector.identity import IdentityError, canonical_json
+from wikivector.resources import positive_byte_limit, runtime_limits
+from wikivector.validation import WorkflowValidationPolicy
+
+MAX_CONFIG_JSON_BYTES = 2 * 1024**2
 
 
 class ConfigError(ValueError):
@@ -179,6 +183,7 @@ class AppConfig(FrozenModel):
     model: ModelConfig = ModelConfig()
     storage: StorageConfig = StorageConfig()
     services: ServicesConfig = ServicesConfig()
+    validation: WorkflowValidationPolicy = WorkflowValidationPolicy()
 
     @field_validator("schema_version", mode="before")
     @classmethod
@@ -297,19 +302,27 @@ def _invalid_json_number(value: str) -> None:
     raise ConfigError("JSON configuration numbers must be finite")
 
 
-def load_record[RecordT: BaseModel](path: str | Path, schema: type[RecordT]) -> RecordT:
+def load_record[RecordT: BaseModel](
+    path: str | Path, schema: type[RecordT], *, max_bytes: int | None = None
+) -> RecordT:
     """Read a strict JSON record; no model, service, or artifact access occurs.
 
     Duplicate keys and nonstandard numeric constants are rejected before schema
     validation. JSON-mode validation allows immutable tuple fields to use JSON
-    arrays without enabling scalar coercion. Records are limited to 2 MiB here;
-    large pipeline shards will have a separate streaming reader.
+    arrays without enabling scalar coercion. Configuration defaults to 2 MiB;
+    artifact callers must select their separate operational metadata budget.
     """
+    limit = positive_byte_limit(
+        runtime_limits().configuration_json_bytes if max_bytes is None else max_bytes
+    )
     try:
         with Path(path).open("rb") as handle:
-            raw = handle.read(2_097_153)
-        if len(raw) > 2_097_152:
-            raise ConfigError("JSON record exceeds the 2 MiB configuration limit")
+            raw = handle.read(limit + 1)
+        if len(raw) > limit:
+            raise ConfigError(
+                f"JSON record {Path(path).name!r} ({schema.__name__}) exceeds its "
+                f"{limit:,}-byte read limit"
+            )
         value: object = json.loads(
             raw.decode("utf-8"), object_pairs_hook=_json_object, parse_constant=_invalid_json_number
         )

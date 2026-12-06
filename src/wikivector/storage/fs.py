@@ -26,9 +26,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from wikivector.contracts import ArtifactRef
+from wikivector.resources import runtime_limits
 from wikivector.storage.base import (
     COPY_BUFFER_BYTES,
-    MAX_METADATA_BYTES,
     ArtifactConflictError,
     IntegrityError,
     ReadableArtifactStore,
@@ -194,16 +194,18 @@ class FilesystemArtifactStore:
     def verify(self, artifact: ArtifactRef) -> None:
         self.verified_path(artifact)
 
-    def read_bytes(self, artifact: ArtifactRef, *, max_bytes: int = MAX_METADATA_BYTES) -> bytes:
-        payload = _read_bounded(self._path(artifact.path), max_bytes)
+    def read_bytes(self, artifact: ArtifactRef, *, max_bytes: int | None = None) -> bytes:
+        limit = runtime_limits().artifact_json_bytes if max_bytes is None else max_bytes
+        payload = _read_bounded(self._path(artifact.path), limit)
         if len(payload) != artifact.size_bytes:
             raise IntegrityError(f"artifact size mismatch: {artifact.path}")
         if hashlib.sha256(payload).hexdigest() != artifact.sha256:
             raise IntegrityError(f"artifact SHA-256 mismatch: {artifact.path}")
         return payload
 
-    def read_key(self, key: str, *, max_bytes: int = MAX_METADATA_BYTES) -> bytes:
-        return _read_bounded(self._path(key), max_bytes)
+    def read_key(self, key: str, *, max_bytes: int | None = None) -> bytes:
+        limit = runtime_limits().artifact_json_bytes if max_bytes is None else max_bytes
+        return _read_bounded(self._path(key), limit)
 
     def list_keys(self, prefix: str = "") -> tuple[str, ...]:
         if prefix:

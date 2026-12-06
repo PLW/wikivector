@@ -20,7 +20,6 @@ from wikivector.catalog.errors import CatalogUnavailable, CommitUncertain, Lease
 from wikivector.catalog.records import CatalogNamespace
 from wikivector.contracts import Record
 from wikivector.jobs.artifacts import (
-    MAX_EXPORT_BYTES,
     load_job_input,
     publish_candidate,
     read_candidate,
@@ -28,6 +27,7 @@ from wikivector.jobs.artifacts import (
     verify_candidate,
 )
 from wikivector.jobs.records import CandidateOutput, JobClaim, JobSnapshot
+from wikivector.resources import runtime_limits
 from wikivector.selection.scorer import blocked_select
 from wikivector.storage.base import IntegrityError, StorageError
 from wikivector.storage.fs import FilesystemArtifactStore
@@ -288,7 +288,12 @@ class SelectionWorker:
                     data,
                     expected=result,
                     maximum_rows=self.options.maximum_rows,
-                    maximum_export_bytes=min(MAX_EXPORT_BYTES, self.options.maximum_output_bytes),
+                    maximum_export_bytes=min(
+                        runtime_limits().selection_result_bytes, self.options.maximum_output_bytes
+                    ),
+                    maximum_part_bytes=min(
+                        runtime_limits().selection_part_bytes, self.options.maximum_output_bytes
+                    ),
                 )
                 if fault_hook is not None:
                     fault_hook("after_output", claim)

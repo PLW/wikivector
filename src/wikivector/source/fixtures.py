@@ -1,6 +1,6 @@
 """A bounded, verified JSONL source adapter for fixtures and small snapshots.
 
-This adapter deliberately reads at most 64 MiB, verifies the complete artifact,
+This adapter uses explicit configured byte/record budgets, verifies the complete artifact,
 and validates every row before yielding anything. The later XML reader will
 provide the large streaming source. Snapshot membership is not revision identity.
 """
@@ -18,6 +18,7 @@ from pydantic import model_validator
 from wikivector.contracts import ArtifactRef, NonBlank, Record, SourceRevision, SourceSnapshot
 from wikivector.identity import sha256_text
 from wikivector.protocols import SourceItem
+from wikivector.resources import runtime_limits
 
 MAX_SOURCE_BYTES = 64 * 1024 * 1024
 MAX_LINE_BYTES = 4 * 1024 * 1024
@@ -76,7 +77,7 @@ def _read_bounded(path: Path, limit: int) -> bytes:
 def snapshot_for_jsonl(path: str | Path, *, wiki: str, name: str) -> SourceSnapshot:
     """Pin a small source file. Move the snapshot and its named file together."""
     source = Path(path)
-    data = _read_bounded(source, MAX_SOURCE_BYTES)
+    data = _read_bounded(source, runtime_limits().source_jsonl_bytes)
     return SourceSnapshot.create(
         wiki=wiki,
         name=name,
@@ -102,15 +103,18 @@ class JsonlSource:
         self.root = Path(root)
 
     def iter_records(self, snapshot: SourceSnapshot) -> Iterator[JsonlSourceRecord]:
+        limits = runtime_limits()
         if snapshot.dump.media_type != "application/x-ndjson":
             raise SourceFormatError("JSONL snapshot media_type must be application/x-ndjson")
-        if snapshot.dump.size_bytes > MAX_SOURCE_BYTES:
-            raise SourceFormatError("snapshot exceeds the 64 MiB JSONL adapter limit")
+        if snapshot.dump.size_bytes > limits.source_jsonl_bytes:
+            raise SourceFormatError(
+                f"snapshot exceeds the {limits.source_jsonl_bytes:,}-byte JSONL adapter limit"
+            )
         root = self.root.resolve()
         path = (root / snapshot.dump.path).resolve()
         if not path.is_relative_to(root):
             raise SourceFormatError("snapshot path resolves outside the source root")
-        data = _read_bounded(path, MAX_SOURCE_BYTES)
+        data = _read_bounded(path, limits.source_jsonl_bytes)
         if len(data) != snapshot.dump.size_bytes:
             raise SourceFormatError("source artifact size differs from snapshot")
         if hashlib.sha256(data).hexdigest() != snapshot.dump.sha256:
@@ -120,16 +124,20 @@ class JsonlSource:
         lines = data.split(b"\n")
         if lines[-1] == b"":
             lines.pop()
-        if len(lines) > MAX_REVISIONS:
-            raise SourceFormatError("snapshot exceeds the 10,000 revision adapter limit")
+        if len(lines) > limits.source_revisions:
+            raise SourceFormatError(
+                f"snapshot exceeds the {limits.source_revisions:,}-revision adapter limit"
+            )
         records: list[JsonlSourceRecord] = []
         documents: set[str] = set()
         for number, line in enumerate(lines, start=1):
             try:
                 if not line.strip():
                     raise SourceFormatError("blank JSONL records are not permitted")
-                if len(line) > MAX_LINE_BYTES:
-                    raise SourceFormatError("JSONL record exceeds the 4 MiB line limit")
+                if len(line) > limits.source_line_bytes:
+                    raise SourceFormatError(
+                        f"JSONL record exceeds the {limits.source_line_bytes:,}-byte line limit"
+                    )
                 decoded = line.decode("utf-8", errors="strict")
                 # Parse once for duplicate-key/nonfinite checks, then use JSON
                 # schema validation so datetimes retain strict JSON semantics.

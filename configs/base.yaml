@@ -1,4 +1,11 @@
 schema_version: 1
+validation:
+  repeat_release_verification: true
+  repeat_selection_input_verification: true
+  verify_export: true
+  replay_selection: true
+  final_workflow_audit: true
+  progress: true
 paths:
   artifact_root: /data/artifacts
   cache_root: /data/cache

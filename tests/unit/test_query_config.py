@@ -204,6 +204,72 @@ def test_runtime_configuration_is_strict_at_file_boundary(tmp_path: Path, extra:
         load_config(tmp_path / "bad.yaml", environ={})
 
 
+def test_default_configuration_record_budget_remains_two_mib(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("WV_RESOURCE_LIMITS", raising=False)
+    query, _ = query_with_policy()
+    path = tmp_path / "query.json"
+    raw = query.model_dump_json().encode("utf-8")
+    padded = raw + b" " * (2 * 1024**2 - len(raw))
+    path.write_bytes(padded)
+    assert load_record(path, QuerySpec) == query
+    path.write_bytes(padded + b" ")
+    with pytest.raises(ConfigError, match="limit"):
+        load_record(path, QuerySpec)
+
+
+def test_explicit_json_record_budget_has_an_inclusive_byte_boundary(tmp_path: Path) -> None:
+    query, _ = query_with_policy()
+    path = tmp_path / "query.json"
+    raw = query.model_dump_json().encode("utf-8")
+    path.write_bytes(raw)
+    assert load_record(path, QuerySpec, max_bytes=len(raw)) == query
+    with pytest.raises(ConfigError, match="exceed|limit"):
+        load_record(path, QuerySpec, max_bytes=len(raw) - 1)
+
+
+@pytest.mark.parametrize("budget", [0, -1, True, False, 1.0, "4096"])
+def test_json_record_budget_requires_a_positive_integer(tmp_path: Path, budget) -> None:
+    query, _ = query_with_policy()
+    path = tmp_path / "query.json"
+    path.write_text(query.model_dump_json())
+    with pytest.raises(ValueError, match="max_bytes"):
+        load_record(path, QuerySpec, max_bytes=budget)
+
+
+def test_json_record_default_comes_from_resource_file_and_explicit_budget_wins(
+    tmp_path: Path, monkeypatch
+) -> None:
+    query, _ = query_with_policy()
+    raw = query.model_dump_json().encode("utf-8")
+    path = tmp_path / "query.json"
+    path.write_bytes(raw)
+    policy = tmp_path / "resources.json"
+    policy.write_text(json.dumps({"configuration_json_bytes": len(raw) - 1}))
+    monkeypatch.setenv("WV_RESOURCE_LIMITS", str(policy))
+    with pytest.raises(ConfigError, match="limit"):
+        load_record(path, QuerySpec)
+    with pytest.raises(ConfigError, match="limit"):
+        load_record(path, QuerySpec, max_bytes=None)
+    assert load_record(path, QuerySpec, max_bytes=len(raw)) == query
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "nan", "infinity", "overflow"])
+def test_artifact_sized_json_budget_preserves_strict_decoding(
+    tmp_path: Path, mutation: str
+) -> None:
+    query, _ = query_with_policy()
+    raw = query.model_dump_json()
+    if mutation == "duplicate":
+        raw = raw[:-1] + ',"query_id":"ai-pilot"}'
+    else:
+        value = {"nan": "NaN", "infinity": "Infinity", "overflow": "1e999"}[mutation]
+        raw = raw.replace('"threshold":0.5', '"threshold":' + value, 1)
+    path = tmp_path / "invalid.json"
+    path.write_text(raw)
+    with pytest.raises(ConfigError):
+        load_record(path, QuerySpec, max_bytes=16 * 1024**2)
+
+
 def test_json_threshold_string_is_not_coerced(tmp_path: Path) -> None:
     query, _ = query_with_policy()
     value = query.model_dump(mode="json")

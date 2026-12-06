@@ -94,8 +94,8 @@
     },
     {
       "path": "schemas/phase5/WorkflowManifest.schema.json",
-      "sha256": "26d48d75bdca3fecfa1da1fc0405a3cdafeba2636daa94f11236cb6d00d60671",
-      "size_bytes": 34963
+      "sha256": "9f3d89c0deb87166d44bb9fbc457d859dcb1445ae6a89e013a8ec9cdfce19596",
+      "size_bytes": 39187
     },
     {
       "path": "schemas/phase5/WorkflowOptions.schema.json",

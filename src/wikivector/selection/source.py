@@ -157,13 +157,18 @@ def from_storage_releases(
     phrase_ids: Sequence[str],
     phrase_vectors: npt.NDArray[np.float32],
     max_rows: int | None = None,
+    repeat_verification: bool = True,
 ) -> SelectionInput:
     """Validate all source releases and preserve each snapshot occurrence.
 
     This bounded Phase 4 adapter retains the existing Phase 3 reader limits.
     The initial CPU oracle materializes the accepted input; full-dump streaming
     and external sorting remain later implementation work.
+    With repeat_verification=False, each release still receives the complete
+    independent validation once, shared with its operation-scoped row stream.
     """
+    if type(repeat_verification) is not bool:
+        raise ValueError("repeat_verification must be a boolean")
     max_rows = runtime_limits().reader_rows if max_rows is None else max_rows
     _row_limit(max_rows)
     if not releases:
@@ -173,7 +178,11 @@ def from_storage_releases(
     rows: list[SelectionRow] = []
     seen: set[str] = set()
     for reference in releases:
-        verification = reader.verify(reference)
+        if repeat_verification:
+            verification = reader.verify(reference)
+            release_rows = reader.iter_rows(reference)
+        else:
+            verification, release_rows = reader.verified_rows(reference)
         release = StorageRelease.model_validate_json(store.read_bytes(reference))
         if release.release_id in seen:
             raise ValueError("duplicate source release")
@@ -193,7 +202,7 @@ def from_storage_releases(
             traceable_passages=release.traceable_passages,
         )
         bindings.append(binding)
-        for row in reader.iter_rows(reference):
+        for row in release_rows:
             rows.append(
                 SelectionRow(
                     passage=row.passage,

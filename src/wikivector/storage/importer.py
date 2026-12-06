@@ -41,6 +41,7 @@ from wikivector.storage.manifests import (
     SourceBinding,
     StorageRelease,
     publish_release,
+    publish_release_verified,
     publish_shard,
     publish_stage,
     validate_build_counts,
@@ -235,12 +236,17 @@ def publish_passage_run(
     partition_rows: int = 65_536,
     scratch_root: Path | None = None,
     max_jsonl_bytes: int | None = None,
+    repeat_verification: bool = True,
 ) -> PublicationResult:
     """Validate, prepare shards, publish a stage receipt, then a verified release.
 
     Input row order is explicit and must equal the original passage order. No
     encoder or tokenizer is invoked. Logical retries share the same stage key.
+    Disabling repeat_verification retains full publication validation and reuses
+    its report instead of immediately reading the complete release a second time.
     """
+    if type(repeat_verification) is not bool:
+        raise ValueError("repeat_verification must be a boolean")
     limit = canonical_jsonl_limit(max_jsonl_bytes)
     expected_inputs = tuple(
         ref_for_file(path, key, media)
@@ -332,8 +338,11 @@ def publish_passage_run(
         shards=tuple(descriptors),
         stage_receipts=(stage_ref,),
     )
-    release_ref = publish_release(store, release, max_jsonl_bytes=limit)
-    verification = ReleaseReader(store, max_jsonl_bytes=limit).verify(release_ref)
+    if repeat_verification:
+        release_ref = publish_release(store, release, max_jsonl_bytes=limit)
+        verification = ReleaseReader(store, max_jsonl_bytes=limit).verify(release_ref)
+    else:
+        release_ref, verification = publish_release_verified(store, release, max_jsonl_bytes=limit)
     return PublicationResult(
         release=release_ref, stage_receipt=stage_ref, verification=verification
     )

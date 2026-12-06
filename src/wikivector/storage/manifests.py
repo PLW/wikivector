@@ -333,13 +333,49 @@ def publish_release(
     max_jsonl_bytes: int | None = None,
 ) -> ArtifactRef:
     """Verify the complete independent read path before exposing the release."""
+    reference, _ = publish_release_verified(
+        store, release, cache=cache, max_jsonl_bytes=max_jsonl_bytes
+    )
+    return reference
+
+
+def publish_release_verified(
+    store: ReadableArtifactStore,
+    release: StorageRelease,
+    *,
+    cache: BoundedArtifactCache | None = None,
+    max_jsonl_bytes: int | None = None,
+) -> tuple[ArtifactRef, ReleaseVerification]:
+    """Publish after full validation and return that operation's verification.
+
+    This shares only the validation performed during this publication. It does
+    not retain a cache or let a later read trust a previous operation's report.
+    The newly published release record itself is read back and verified too.
+    """
     release = StorageRelease.model_validate(release)
-    ReleaseReader(store, cache=cache, max_jsonl_bytes=max_jsonl_bytes)._load(release)
-    return publish_bytes(
+    reader = ReleaseReader(store, cache=cache, max_jsonl_bytes=max_jsonl_bytes)
+    loaded = reader._load(release)
+    reference = publish_bytes(
         store,
         record_bytes(release),
         media_type="application/json",
         path=release_key(release),
+    )
+    if reader._read_release(reference) != loaded.release:
+        raise IntegrityError("published release differs from its validated contents")
+    return reference, _verification_with_release(reference, loaded.verification)
+
+
+def _verification_with_release(
+    reference: ArtifactRef, verification: ReleaseVerification
+) -> ReleaseVerification:
+    keys = tuple(sorted({reference.path, *verification.reachable_keys}))
+    return ReleaseVerification.model_validate(
+        {
+            **verification.model_dump(),
+            "verified_artifacts": len(keys),
+            "reachable_keys": keys,
+        }
     )
 
 
@@ -387,13 +423,22 @@ class ReleaseReader:
 
     def verify(self, reference: ArtifactRef) -> ReleaseVerification:
         loaded = self._load(self._read_release(reference))
-        keys = tuple(sorted({reference.path, *loaded.verification.reachable_keys}))
-        return ReleaseVerification.model_validate(
-            {
-                **loaded.verification.model_dump(),
-                "verified_artifacts": len(keys),
-                "reachable_keys": keys,
-            }
+        return _verification_with_release(reference, loaded.verification)
+
+    def verified_rows(
+        self, reference: ArtifactRef
+    ) -> tuple[ReleaseVerification, Iterator[ResolvedVectorRow]]:
+        """Verify once and return the report and an operation-scoped row stream.
+
+        Full provenance and every partition are checked eagerly, before either
+        the report or a row can escape. The stream keeps that validated metadata
+        only for its lifetime; vector partitions are verified again as read.
+        Calling this method again always validates the complete release again.
+        """
+        loaded = self._load(self._read_release(reference))
+        return (
+            _verification_with_release(reference, loaded.verification),
+            self._iter_loaded_rows(loaded),
         )
 
     def iter_rows(self, reference: ArtifactRef) -> Iterator[ResolvedVectorRow]:
@@ -404,6 +449,9 @@ class ReleaseReader:
         by a partition; passage/provenance metadata use the explicit row limits.
         """
         loaded = self._load(self._read_release(reference))
+        yield from self._iter_loaded_rows(loaded)
+
+    def _iter_loaded_rows(self, loaded: _LoadedRelease) -> Iterator[ResolvedVectorRow]:
         for descriptor in loaded.descriptors:
             if descriptor.manifest.kind != "embeddings":
                 continue

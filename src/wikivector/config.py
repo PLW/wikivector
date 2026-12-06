@@ -21,6 +21,7 @@ from wikivector.contracts import (
 )
 from wikivector.identity import IdentityError, canonical_json
 from wikivector.resources import positive_byte_limit, runtime_limits
+from wikivector.validation import WorkflowValidationPolicy
 
 MAX_CONFIG_JSON_BYTES = 2 * 1024**2
 
@@ -182,6 +183,7 @@ class AppConfig(FrozenModel):
     model: ModelConfig = ModelConfig()
     storage: StorageConfig = StorageConfig()
     services: ServicesConfig = ServicesConfig()
+    validation: WorkflowValidationPolicy = WorkflowValidationPolicy()
 
     @field_validator("schema_version", mode="before")
     @classmethod

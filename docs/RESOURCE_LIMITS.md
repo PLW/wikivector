@@ -13,6 +13,11 @@ checkout and set `WV_RESOURCE_LIMITS_HOST_PATH=/absolute/host/path.yaml` in the
 private `deploy/a10.env` or `deploy/h100.env`. The same logical policy should be
 available to every process that publishes or reads that corpus.
 
+[Validation profiles](VALIDATION_PROFILES.md) separately configure the optional
+CPU verification passes in the application YAML selected by `--config`. Those
+switches belong under `validation` in application configuration; they are not
+fields in this resource-limit policy.
+
 ## What is configurable
 
 All byte values are positive integers. Unknown keys, duplicate YAML keys, YAML

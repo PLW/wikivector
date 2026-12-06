@@ -37,6 +37,11 @@ metadata, and the pre-encoding row-mapping gate. [Capacity planning](docs/CAPACI
 provides measured projections and an offline estimator for 10,000–20,000
 articles and 200,000–400,000 passages.
 
+[Validation profiles for comparison experiments](docs/VALIDATION_PROFILES.md)
+documents the configurable CPU verification passes, the A10 experiment profile,
+stage progress logs, and a fresh 1,500-article run followed by an optional later
+full audit using saved vectors.
+
 [The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
 bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
 separates measured results from the A10-host gate, and [ANN qualification](docs/PHASE8_ANN.md)

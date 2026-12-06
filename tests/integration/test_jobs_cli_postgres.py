@@ -62,6 +62,20 @@ def _schema_exists(catalog: Catalog) -> bool:
     return bool(row["present"])
 
 
+def _assert_workflow_replay_progress(stderr: str) -> None:
+    expected = (
+        "audit_saved_workflow: started",
+        "audit_saved_workflow: completed",
+        "replay_selection: started",
+        "replay_selection: completed",
+    )
+    lines = stderr.splitlines()
+    assert len(lines) == len(expected)
+    for line, event in zip(lines, expected, strict=True):
+        assert line.startswith("[wikivector +")
+        assert line.split("] ", 1)[1].startswith(event)
+
+
 @pytest.mark.parametrize("startup", ["check", "worker"])
 def test_cli_startup_requires_explicit_migration_without_implicit_ddl(
     empty_catalog: Catalog, tmp_path: Path, capsys, startup: str
@@ -141,7 +155,7 @@ def test_cli_import_submit_worker_and_verify_preserve_baseline_and_accept_once(
     )
     assert main(submit) == 0
     captured = capsys.readouterr()
-    assert captured.err == ""
+    _assert_workflow_replay_progress(captured.err)
     submitted = json.loads(captured.out)
     assert submitted["status"] == "pass"
     original = JobSnapshot.model_validate_json(json.dumps(submitted["job"]))
@@ -152,7 +166,7 @@ def test_cli_import_submit_worker_and_verify_preserve_baseline_and_accept_once(
     )
     assert main(submit) == 0
     repeated = capsys.readouterr()
-    assert repeated.err == ""
+    _assert_workflow_replay_progress(repeated.err)
     assert json.loads(repeated.out) == submitted
     assert before == (
         {key: (source_store.root / key).read_bytes() for key in source_store.list_keys()},

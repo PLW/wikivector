@@ -24,27 +24,59 @@ Modes:
   help                 Show this runbook without Docker or model access.
   preflight            Inspect the host, 19 source names/sizes, output space,
                        CUDA access, and the already cached model/tokenizer.
+  performance          Read-only host/GPU and Compose gpu/tool container snapshot.
+                       Starts no container; requires no inventory or plan.
   fetch-checksums       Explicitly download the official SHA256SUMS on the host;
                        keep an existing identical file, never replace one.
   inventory            Hash all 19 local archives against SHA256SUMS and pin them.
   prepare-query        Encode the 40 query lines once on CPU, without a cutoff.
+  screen               Standalone CPU-only title/lead regex prepass. Requires
+                       --screening-policy HOST_JSON; writes a reduced article
+                       corpus. --cpu-workers auto runs independent shards in
+                       parallel; --shard and --max-batches bound a pilot.
   score                Score saved pilot vectors; the default workflow is the
                        completed 1,500-article pilot. --shard first scores up to
                        16 accepted releases instead. No cutoff is required.
   probe                Ingest at most 16 NEW batches of the first shard on GPU.
                        This is a real resumable part of the campaign, not a sample.
   run                  Ingest/resume the campaign on GPU. With --threshold or
-                       --thresholds, also select each completed shard.
+                       --thresholds, select committed batches as they become
+                       available. Retains all passage text and vectors.
+  run-stream           Encode on GPU, select immediately, and publish only
+                       matching passage text/vectors. Requires --threshold or
+                       --thresholds. --screened-corpus CONTAINER_PATH reads the
+                       completed reduced article corpus. Without that flag,
+                       --after-committed continues after a pinned
+                       archive checkpoint; export that earlier prefix separately.
+                       Both run modes accept --cpu-workers auto|N and
+                       --cpu-prefetch N without changing the pinned plan.
   select               Select saved vectors on CPU with an explicitly supplied
                        --threshold SCORE or --thresholds HOST_JSON.
+  select-committed     Select a named shard's already committed vector releases,
+                       including an incomplete/failed run. Explicit partial
+                       corpus; --max-releases N bounds a quick preview.
+  failures             List failed outcomes from the accepted journal, without
+                       passage encoding or a full-corpus verification pass.
   status               Inspect pinned inventory, shard completion and checkpoints.
   verify               Independently verify ingested stores and source identities.
 
 Examples:
   bash scripts/modern_ai_runbook.sh --dry-run probe
+  bash scripts/modern_ai_runbook.sh performance
+  bash scripts/modern_ai_runbook.sh screen \
+    --screening-policy "$PWD/configs/modern-ai-screening-v1.json" --cpu-workers auto
+  bash scripts/modern_ai_runbook.sh run-stream --screened-corpus "$WV_CAMPAIGN_SCREENED_CORPUS" \
+    --threshold 0.82 --cpu-workers auto --shard first --max-batches 16
+  bash scripts/modern_ai_runbook.sh failures --shard first --limit 100
+  bash scripts/modern_ai_runbook.sh select-committed --shard first \
+    --threshold 0.82 --max-releases 16
+  bash scripts/modern_ai_runbook.sh run-stream --shard first --after-committed \
+    --threshold 0.82 --cpu-workers auto --max-batches 16
+  bash scripts/modern_ai_runbook.sh run-stream --threshold 0.82 --cpu-workers auto
   bash scripts/modern_ai_runbook.sh score
   bash scripts/modern_ai_runbook.sh score --shard first --max-releases 16
   bash scripts/modern_ai_runbook.sh run --shard first
+  bash scripts/modern_ai_runbook.sh run --shard first --cpu-workers auto --threshold 0.82
   bash scripts/modern_ai_runbook.sh select --threshold "$WV_CAMPAIGN_THRESHOLD"
   bash scripts/modern_ai_runbook.sh run --thresholds /absolute/path/cutoffs.json
 
@@ -56,18 +88,22 @@ Environment overrides (all host paths must be absolute):
   WV_CAMPAIGN_WORKFLOW_ROOT   Container path to the saved Phase 5 pilot
 
 --dry-run prints commands without starting Docker, downloading, or writing files.
-The host plan is mounted read-only at /campaign/plan.json. A supplied thresholds
-JSON is mounted read-only at /campaign/thresholds.json. Other path arguments,
-including --workflow-root and --output, are container paths on existing mounts.
+The host plan is mounted read-only at /campaign/plan.json. Supplied thresholds and
+screening-policy JSON files are mounted read-only at /campaign/thresholds.json
+and /campaign/screening-policy.json. Other path arguments, including
+--screened-corpus, --workflow-root and --output, are container paths on existing
+mounts. Executed command echoes go to stderr; CLI JSON remains on stdout.
 There is no implicit threshold, confirmation prompt, or automatic bulk launch.
 See docs/MODERN_AI_RUNBOOK.md for the ordered steps and monitoring commands.
 HELP
 }
 
 wv_campaign_print() {
-  printf '$'
-  printf ' %q' "$@"
-  printf '\n'
+  local WV_CAMPAIGN_PRINT_FD=2
+  if ((WV_CAMPAIGN_DRY_RUN)); then WV_CAMPAIGN_PRINT_FD=1; fi
+  printf '$' >&"$WV_CAMPAIGN_PRINT_FD"
+  printf ' %q' "$@" >&"$WV_CAMPAIGN_PRINT_FD"
+  printf '\n' >&"$WV_CAMPAIGN_PRINT_FD"
 }
 
 wv_campaign_exec() {
@@ -92,9 +128,41 @@ WV_CAMPAIGN_MODE="${1:-help}"
 if (($#)); then shift; fi
 case "$WV_CAMPAIGN_MODE" in
   help|--help|-h) wv_campaign_help; exit 0 ;;
-  preflight|fetch-checksums|inventory|prepare-query|score|probe|run|select|status|verify) ;;
+  preflight|performance|fetch-checksums|inventory|prepare-query|screen|score|probe|run|run-stream|select|select-committed|failures|status|verify) ;;
   *) wv_campaign_die "Unknown mode: $WV_CAMPAIGN_MODE (use help)" ;;
 esac
+
+# This urgent diagnostic path reads the host directly. It remains available
+# before inventory, when a source mount is missing, or while a job is running.
+if [[ "$WV_CAMPAIGN_MODE" == performance ]]; then
+  (($# == 0)) || wv_campaign_die 'performance takes no options.'
+  wv_campaign_exec nvidia-smi \
+    --query-gpu=timestamp,name,utilization.gpu,memory.used,memory.total,power.draw --format=csv
+  wv_campaign_exec df -h
+  wv_campaign_exec bash -eu -c \
+    'ps -eo pid,ppid,etimes,pcpu,pmem,rss,stat,comm --sort=-pcpu | head -n 40'
+  wv_campaign_exec docker ps --filter label=com.docker.compose.service=gpu \
+    --format 'table {{.ID}}\t{{.Names}}\t{{.Status}}'
+  wv_campaign_exec docker ps --filter label=com.docker.compose.service=tool \
+    --format 'table {{.ID}}\t{{.Names}}\t{{.Status}}'
+  wv_campaign_exec bash -eu -c '
+mapfile -t containers < <(
+  for service in gpu tool; do
+    docker ps --filter "label=com.docker.compose.service=$service" --format "{{.ID}}"
+  done
+)
+if ((${#containers[@]} == 0)); then
+  printf "No running Compose gpu or tool containers to inspect.\n"
+  exit 0
+fi
+docker stats --no-stream "${containers[@]}"
+for container in "${containers[@]}"; do
+  printf "Container processes: %s\n" "$container"
+  docker top "$container" -eo pid,ppid,etime,time,pcpu,pmem,stat,comm
+done
+'
+  exit 0
+fi
 
 [[ "$WV_CAMPAIGN_TARGET" == a10 || "$WV_CAMPAIGN_TARGET" == h100 ]] || \
   wv_campaign_die 'WV_CAMPAIGN_TARGET must be a10 or h100.'
@@ -145,30 +213,53 @@ WV_CAMPAIGN_MOUNTS=(
 )
 WV_CAMPAIGN_FORWARD=()
 WV_CAMPAIGN_THRESHOLDS_SEEN=0
+WV_CAMPAIGN_SCREENING_SEEN=0
 while (($#)); do
   case "$1" in
     --thresholds)
       (($# >= 2)) || wv_campaign_die '--thresholds requires an absolute host JSON path.'
-      WV_CAMPAIGN_THRESHOLDS="$2"
+      WV_CAMPAIGN_FILE_KIND=thresholds
+      WV_CAMPAIGN_JSON_FILE="$2"
       shift 2
       ;;
     --thresholds=*)
-      WV_CAMPAIGN_THRESHOLDS="${1#*=}"
+      WV_CAMPAIGN_FILE_KIND=thresholds
+      WV_CAMPAIGN_JSON_FILE="${1#*=}"
+      shift
+      ;;
+    --screening-policy)
+      (($# >= 2)) || wv_campaign_die '--screening-policy requires an absolute host JSON path.'
+      WV_CAMPAIGN_FILE_KIND=screening-policy
+      WV_CAMPAIGN_JSON_FILE="$2"
+      shift 2
+      ;;
+    --screening-policy=*)
+      WV_CAMPAIGN_FILE_KIND=screening-policy
+      WV_CAMPAIGN_JSON_FILE="${1#*=}"
       shift
       ;;
     *) WV_CAMPAIGN_FORWARD+=("$1"); shift; continue ;;
   esac
-  [[ "$WV_CAMPAIGN_MODE" == run || "$WV_CAMPAIGN_MODE" == select ]] || \
-    wv_campaign_die '--thresholds is supported by run and select.'
-  ((WV_CAMPAIGN_THRESHOLDS_SEEN == 0)) || wv_campaign_die 'Supply --thresholds only once.'
-  WV_CAMPAIGN_THRESHOLDS_SEEN=1
-  [[ "$WV_CAMPAIGN_THRESHOLDS" == /* && "$WV_CAMPAIGN_THRESHOLDS" != *:* && \
-     "$WV_CAMPAIGN_THRESHOLDS" != *$'\n'* ]] || \
-    wv_campaign_die '--thresholds must name an absolute host path without colon/newline.'
-  [[ -f "$WV_CAMPAIGN_THRESHOLDS" && -r "$WV_CAMPAIGN_THRESHOLDS" ]] || \
-    wv_campaign_die "Threshold JSON is not a readable host file: $WV_CAMPAIGN_THRESHOLDS"
-  WV_CAMPAIGN_MOUNTS+=(--volume "$WV_CAMPAIGN_THRESHOLDS:/campaign/thresholds.json:ro")
-  WV_CAMPAIGN_FORWARD+=(--thresholds /campaign/thresholds.json)
+  if [[ "$WV_CAMPAIGN_FILE_KIND" == thresholds ]]; then
+    [[ "$WV_CAMPAIGN_MODE" == run || "$WV_CAMPAIGN_MODE" == run-stream || \
+       "$WV_CAMPAIGN_MODE" == select || \
+       "$WV_CAMPAIGN_MODE" == select-committed ]] || \
+      wv_campaign_die '--thresholds is supported by run, run-stream, select, and select-committed.'
+    ((WV_CAMPAIGN_THRESHOLDS_SEEN == 0)) || wv_campaign_die 'Supply --thresholds only once.'
+    WV_CAMPAIGN_THRESHOLDS_SEEN=1
+  else
+    [[ "$WV_CAMPAIGN_MODE" == screen ]] || \
+      wv_campaign_die '--screening-policy is supported by screen.'
+    ((WV_CAMPAIGN_SCREENING_SEEN == 0)) || wv_campaign_die 'Supply --screening-policy only once.'
+    WV_CAMPAIGN_SCREENING_SEEN=1
+  fi
+  [[ "$WV_CAMPAIGN_JSON_FILE" == /* && "$WV_CAMPAIGN_JSON_FILE" != *:* && \
+     "$WV_CAMPAIGN_JSON_FILE" != *$'\n'* ]] || \
+    wv_campaign_die "--$WV_CAMPAIGN_FILE_KIND must name an absolute host path without colon/newline."
+  [[ -f "$WV_CAMPAIGN_JSON_FILE" && -r "$WV_CAMPAIGN_JSON_FILE" ]] || \
+    wv_campaign_die "JSON is not a readable host file: $WV_CAMPAIGN_JSON_FILE"
+  WV_CAMPAIGN_MOUNTS+=(--volume "$WV_CAMPAIGN_JSON_FILE:/campaign/$WV_CAMPAIGN_FILE_KIND.json:ro")
+  WV_CAMPAIGN_FORWARD+=("--$WV_CAMPAIGN_FILE_KIND" "/campaign/$WV_CAMPAIGN_FILE_KIND.json")
 done
 
 wv_campaign_container() {
@@ -268,8 +359,8 @@ if any(item["free_bytes"] < reserve * 1024**3 for item in report["filesystems"])
     wv_campaign_container tool wikivector campaign score --plan /campaign/plan.json \
       "${WV_CAMPAIGN_FORWARD[@]}" --json
     ;;
-  run)
-    wv_campaign_container gpu wikivector campaign run --plan /campaign/plan.json \
+  run|run-stream)
+    wv_campaign_container gpu wikivector campaign "$WV_CAMPAIGN_MODE" --plan /campaign/plan.json \
       "${WV_CAMPAIGN_FORWARD[@]}" --json
     ;;
   *)

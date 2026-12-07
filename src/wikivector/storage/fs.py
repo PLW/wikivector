@@ -1,11 +1,11 @@
 """POSIX publication with no-replace links and a separately bounded SSD cache.
 
-Every attempt first copies to a unique file in the destination directory. A
-hard link publishes already closed and verified bytes without overwriting an
-existing key. File and directory fsync failures propagate. A failure after the
-link has an uncertain acknowledgement: retry verifies the existing immutable
-object. Higher layers publish their receipt last and never infer acceptance
-from an unreferenced payload file.
+New objects are copied to a unique file in the destination directory. A hard
+link publishes already closed and verified bytes without overwriting an
+existing key. An identical retry verifies both its supplied source and existing
+destination without copying the payload again. File and directory fsync failures
+propagate, including retries after an uncertain acknowledgement. Higher layers
+publish their receipt last and never infer acceptance from an unreferenced file.
 
 This backend assumes cooperating writers and a stable directory hierarchy.
 It is not protection against an administrator modifying files in place. Its
@@ -117,6 +117,16 @@ def _publish_to_path(
     def event(name: str) -> None:
         if hook is not None:
             hook(name, destination)
+
+    if hook is None and destination.exists():
+        # A matching destination never excuses an invalid caller source. Keep
+        # the existing file and parent synchronization: this may be a retry of
+        # an interrupted link whose durability was not yet acknowledged. Fault
+        # hooks retain the complete target-copy path and its original events.
+        verify_file(source, artifact)
+        _sync_existing(destination, artifact)
+        _fsync_directory(destination.parent)
+        return
 
     try:
         with open_regular(source) as input_stream:

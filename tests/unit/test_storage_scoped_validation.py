@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
 import pytest
 
@@ -62,6 +64,56 @@ def test_scoped_rows_validate_again_on_each_new_operation(assembled, monkeypatch
         _, rows = reader.verified_rows(assembled.release_ref)
         assert len(tuple(rows)) == len(assembled.passages)
     assert len(calls) == 2
+
+
+def test_posix_reader_validates_without_restoring_disposable_partition_copies(
+    assembled, monkeypatch
+):
+    def no_restore(*args, **kwargs):
+        pytest.fail("local immutable partitions should be read in place")
+
+    monkeypatch.setattr(assembled.store, "restore", no_restore)
+    reader = ReleaseReader(assembled.store)
+    verification, stream = reader.verified_rows(assembled.release_ref)
+    rows = tuple(stream)
+    assert verification.vector_rows == len(rows)
+    np.testing.assert_array_equal(np.stack([row.vector for row in rows]), assembled.vectors)
+
+
+def test_duplicate_inventory_hashes_are_shared_only_within_one_load(assembled, monkeypatch):
+    counts: Counter[str] = Counter()
+    verify = assembled.store.verify
+
+    def counted(reference):
+        counts[reference.path] += 1
+        verify(reference)
+
+    monkeypatch.setattr(assembled.store, "verify", counted)
+    reader = ReleaseReader(assembled.store)
+    first = reader.verify(assembled.release_ref)
+    assert counts and set(counts.values()) == {1}
+    second = reader.verify(assembled.release_ref)
+    assert second == first
+    assert set(counts.values()) == {2}
+
+
+def test_nonfilesystem_reader_keeps_verified_restore_path(assembled):
+    class RestoringStore:
+        def __init__(self, inner):
+            self.inner = inner
+            self.restores = 0
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+        def restore(self, reference, destination):
+            self.restores += 1
+            self.inner.restore(reference, destination)
+
+    store = RestoringStore(assembled.store)
+    rows = tuple(ReleaseReader(store).iter_rows(assembled.release_ref))
+    assert store.restores > 0
+    np.testing.assert_array_equal(np.stack([row.vector for row in rows]), assembled.vectors)
 
 
 @pytest.mark.fault

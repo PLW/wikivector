@@ -493,3 +493,25 @@ def test_disk_reserve_stop_between_batches_resumes_without_reencoding(
     free["bytes"] = 2 * 1024**3
     assert sample.run()["state"] == "complete"
     assert sample.encoder.encoded_rows == 3
+
+
+def test_run_selects_each_committed_batch_before_shard_completion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sample = make_campaign(tmp_path)
+    sample.initialize()
+    prepared, vectors, query = sample.prepared()
+
+    def no_whole_shard_audit(*args, **kwargs):
+        raise AssertionError("an unfinished shard must not be fully audited to select a batch")
+
+    monkeypatch.setattr(campaign, "verify_shard", no_whole_shard_audit)
+    paused = sample.run(shard_id="first", max_batches=1, selection=(prepared, vectors, query))
+    assert paused["state"] == "paused"
+    output = selection_directory(sample.plan, prepared, query)
+    batch = output / "shards" / "shard01" / "batches" / "000000000000.json"
+    assert batch.is_file()
+    unit = SelectionUnit.model_validate_json(batch.read_bytes())
+    assert unit.publication.manifest.member_count == 1
+    assert not (output / "shards" / "shard01" / "manifest.json").exists()
+    assert not (output / "manifest.json").exists()

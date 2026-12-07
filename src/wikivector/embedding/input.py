@@ -7,12 +7,15 @@ it is admitted. Token counts are deliberately never assumed to be additive.
 
 from __future__ import annotations
 
-from typing import Literal, Self
+from collections import OrderedDict
+from copy import copy
+from typing import Literal, Self, cast
 
 from pydantic import Field, field_validator, model_validator
 
 from wikivector.contracts import EmbeddingInputSpec, EmbeddingSpec, Record
 from wikivector.embedding.tokenization import (
+    PinnedTokenizer,
     TokenizationError,
     Tokenizer,
     TokenizerSpec,
@@ -21,6 +24,81 @@ from wikivector.embedding.tokenization import (
     validate_token_ids,
 )
 from wikivector.identity import stable_id, validate_identifier
+
+type _TokenCacheValue = tuple[int, ...] | tuple[tuple[int, int], ...]
+type _TokenCacheKey = tuple[Literal["ids", "offsets"], str, bool]
+
+
+class _OperationTokenizer:
+    """Bounded exact-call memoization for one pinned-tokenizer operation.
+
+    Arbitrary tokenizer protocols can have mutable behavior, so this adapter is
+    restricted to the pinned backend. Its truncation/padding guard still runs
+    on cache hits. No entry survives beyond the owning operation's builder.
+    """
+
+    def __init__(self, tokenizer: PinnedTokenizer, max_bytes: int) -> None:
+        self._tokenizer = tokenizer
+        self._max_bytes = max_bytes
+        self._cache: OrderedDict[_TokenCacheKey, tuple[_TokenCacheValue, int]] = OrderedDict()
+        self._cache_bytes = 0
+
+    @property
+    def repository(self) -> str:
+        return self._tokenizer.repository
+
+    @property
+    def revision(self) -> str:
+        return self._tokenizer.revision
+
+    @property
+    def model_max_length(self) -> int:
+        return self._tokenizer.model_max_length
+
+    def _lookup(self, key: _TokenCacheKey) -> _TokenCacheValue | None:
+        self._tokenizer._check_backend_state()
+        cached = self._cache.get(key)
+        if cached is None:
+            return None
+        self._cache.move_to_end(key)
+        return cached[0]
+
+    def _remember(self, key: _TokenCacheKey, value: _TokenCacheValue) -> None:
+        # Conservative payload accounting includes four bytes per Unicode
+        # codepoint, Python integer/tuple storage and dictionary-entry overhead.
+        # Oversized runs are measured normally but never retained in the cache.
+        size = 512 + 4 * len(key[1]) + (48 if key[0] == "ids" else 160) * len(value)
+        if size > self._max_bytes:
+            return
+        while self._cache and (
+            self._cache_bytes + size > self._max_bytes or len(self._cache) >= 1024
+        ):
+            _, (_, removed) = self._cache.popitem(last=False)
+            self._cache_bytes -= removed
+        self._cache[key] = (value, size)
+        self._cache_bytes += size
+
+    def encode(self, text: str, *, add_special_tokens: bool = False) -> tuple[int, ...]:
+        if type(text) is not str:
+            return self._tokenizer.encode(text, add_special_tokens=add_special_tokens)
+        key: _TokenCacheKey = ("ids", text, add_special_tokens)
+        cached = self._lookup(key)
+        if cached is not None:
+            return cast(tuple[int, ...], cached)
+        result = self._tokenizer.encode(text, add_special_tokens=add_special_tokens)
+        self._remember(key, result)
+        return result
+
+    def offsets(self, text: str) -> tuple[tuple[int, int], ...]:
+        if type(text) is not str:
+            return self._tokenizer.offsets(text)
+        key: _TokenCacheKey = ("offsets", text, False)
+        cached = self._lookup(key)
+        if cached is not None:
+            return cast(tuple[tuple[int, int], ...], cached)
+        result = self._tokenizer.offsets(text)
+        self._remember(key, result)
+        return result
 
 
 def _unicode(value: str) -> str:
@@ -206,6 +284,26 @@ class EmbeddingInputBuilder:
     @property
     def specification(self) -> EmbeddingInputSpec:
         return self.policy.specification
+
+    def for_operation(self, *, max_cache_bytes: int = 2 * 1024**2) -> EmbeddingInputBuilder:
+        """Return an independent bounded token cache for one chunking operation.
+
+        The original builder is unchanged, so later encoder/audit validation
+        always retokenizes independently. Custom builders and unknown tokenizer
+        implementations retain their existing behavior. Candidate strings,
+        token IDs, offsets, policies and advertised identity are unchanged.
+        """
+        if type(max_cache_bytes) is not int or max_cache_bytes < 0:
+            raise ValueError("max_cache_bytes must be a nonnegative integer")
+        if (
+            not max_cache_bytes
+            or type(self) is not EmbeddingInputBuilder
+            or type(self.tokenizer) is not PinnedTokenizer
+        ):
+            return self
+        scoped = copy(self)
+        scoped._tokenizer = _OperationTokenizer(self.tokenizer, max_cache_bytes)
+        return scoped
 
     def _tokens(self, text: str, *, special: bool = False) -> tuple[int, ...]:
         return validate_token_ids(self.tokenizer.encode(text, add_special_tokens=special))

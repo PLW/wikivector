@@ -24,7 +24,8 @@ def test_campaign_help_and_registration_do_not_import_models_or_arrays():
 import sys
 from wikivector.cli import build_parser
 parser = build_parser()
-for command in ('inventory', 'prepare-query', 'score', 'run', 'select', 'status', 'verify'):
+for command in ('inventory', 'prepare-query', 'screen', 'score', 'run', 'run-stream', 'select',
+                'select-committed', 'failures', 'status', 'verify'):
     try:
         parser.parse_args(['campaign', command, '--help'])
     except SystemExit as result:
@@ -170,3 +171,144 @@ def test_prepare_cli_rejects_tampered_cached_vectors(cli_plan, monkeypatch, caps
     assert main(["campaign", "prepare-query", "--plan", str(path)]) == 1
     assert "mismatch" in capsys.readouterr().err
     assert encoder.encoded_rows == 40
+
+
+@pytest.mark.parametrize("command", ["select-committed", "run-stream"])
+def test_new_selection_commands_require_explicit_cutoffs(cli_plan, command):
+    _, path, _ = cli_plan
+    with pytest.raises(SystemExit) as missing:
+        main(["campaign", command, "--plan", str(path), "--shard", "first"])
+    assert missing.value.code == 2
+
+
+def test_failures_cli_is_read_only_and_does_not_require_disk_reserve(cli_plan, monkeypatch, capsys):
+    plan, path, _ = cli_plan
+    captured = {}
+
+    def inspect(actual, **options):
+        assert actual == plan
+        captured.update(options)
+        return {"failed_outcomes": 3, "full_dump_audit_performed": False}
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("failure inspection must not need spare publication space or vectors")
+
+    monkeypatch.setattr("wikivector.campaign_prefix.inspect_failures", inspect)
+    monkeypatch.setattr("wikivector.campaign.check_disk", forbidden)
+    monkeypatch.setattr("wikivector.campaign_queries.load_prepared_bank", forbidden)
+    assert main(["campaign", "failures", "--plan", str(path), "--limit", "7"]) == 0
+    assert captured == {"shard_id": "first", "limit": 7}
+    assert json.loads(capsys.readouterr().out)["failed_outcomes"] == 3
+
+
+@pytest.mark.parametrize("command", ["select-committed", "run-stream"])
+def test_new_commands_dispatch_saved_queries_and_operational_options(
+    cli_plan, monkeypatch, capsys, command
+):
+    from wikivector.campaign_queries import prepare_query_bank
+
+    plan, path, encoder = cli_plan
+    prepared = prepare_query_bank(plan.query_bank, query_directory(plan), encoder=encoder)
+    captured = {}
+
+    def dispatch(actual, loaded, vectors, query, **options):
+        assert actual == plan and loaded == prepared and vectors.shape == (40, 3)
+        assert [phrase.threshold for phrase in query.phrases] == [0.82] * 40
+        captured.update(options)
+        return {"mode": command}
+
+    if command == "select-committed":
+        monkeypatch.setattr("wikivector.campaign_prefix.select_committed_campaign", dispatch)
+        extra = ["--max-releases", "16"]
+    else:
+        monkeypatch.setattr("wikivector.campaign_stream.run_stream_campaign", dispatch)
+        extra = [
+            "--cpu-workers",
+            "auto",
+            "--cpu-prefetch",
+            "8",
+            "--max-batches",
+            "16",
+            "--after-committed",
+        ]
+    assert (
+        main(
+            [
+                "campaign",
+                command,
+                "--plan",
+                str(path),
+                "--shard",
+                "first",
+                "--threshold",
+                "0.82",
+                *extra,
+            ]
+        )
+        == 0
+    )
+    assert captured["shard_id"] == "first"
+    if command == "select-committed":
+        assert captured["max_releases"] == 16
+    else:
+        assert captured["cpu_workers"] == "auto" and captured["cpu_prefetch"] == 8
+        assert captured["after_committed"] is True and captured["max_batches"] == 16
+        assert callable(captured["encoder_factory"])
+    assert encoder.encoded_rows == 40
+    assert json.loads(capsys.readouterr().out)["mode"] == command
+
+
+def test_campaign_interrupt_reports_checkpoint_preservation(cli_plan, monkeypatch, capsys):
+    _, path, _ = cli_plan
+
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("wikivector.campaign.run_campaign", interrupted)
+    assert main(["campaign", "run", "--plan", str(path)]) == 130
+    assert "committed checkpoints are retained" in capsys.readouterr().err
+
+
+def test_screen_cli_uses_policy_and_needs_no_prepared_query_bank(cli_plan, monkeypatch, capsys):
+    from wikivector.source.article_screen import ScreeningPolicy, ScreeningRule
+
+    plan, plan_path, _ = cli_plan
+    policy = ScreeningPolicy(rules=(ScreeningRule(rule_id="ai", pattern="neural network"),))
+    policy_path = plan_path.parent / "screening-policy.json"
+    policy_path.write_text(policy.model_dump_json())
+    captured = {}
+
+    def screen(actual_plan, actual_policy, **options):
+        assert actual_plan == plan and actual_policy == policy
+        captured.update(options)
+        return {"mode": "title-and-lead-screen", "output": "/data/artifacts/screened/test"}
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("CPU article screening must not need query vectors")
+
+    monkeypatch.setattr("wikivector.campaign_screen.screen_campaign", screen)
+    monkeypatch.setattr("wikivector.campaign_queries.load_prepared_bank", forbidden)
+    assert (
+        main(
+            [
+                "campaign",
+                "screen",
+                "--plan",
+                str(plan_path),
+                "--screening-policy",
+                str(policy_path),
+                "--shard",
+                "first",
+                "--max-batches",
+                "2",
+            ]
+        )
+        == 0
+    )
+    assert captured == {
+        "shard_id": "first",
+        "cpu_workers": "auto",
+        "max_shards": None,
+        "max_batches": 2,
+    }
+    assert json.loads(capsys.readouterr().out)["mode"] == "title-and-lead-screen"

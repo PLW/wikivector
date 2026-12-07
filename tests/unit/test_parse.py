@@ -355,3 +355,39 @@ def test_raw_provenance_must_account_for_separators() -> None:
     parsed = parse_source(item("first\n\nsecond"))
     with pytest.raises(ValueError, match="unaccounted-for"):
         validate_traceability(parsed.model_copy(update={"exclusions": ()}))
+
+
+def test_section_membership_keeps_order_and_exact_exclusion_matching() -> None:
+    parsed = parse_source(
+        item("Intro.\n\n== First ==\nOne.\n\n=== Child ===\nTwo.\n\n== Last ==\nThree.")
+    )
+    validate_traceability(parsed)
+    last = parsed.sections[-1]
+    assert len(last.block_ids) > 1
+    reordered = last.model_copy(update={"block_ids": tuple(reversed(last.block_ids))})
+    with pytest.raises(ValueError, match="section block membership mismatch"):
+        validate_traceability(
+            parsed.model_copy(update={"sections": (*parsed.sections[:-1], reordered)})
+        )
+
+    # Repeated exclusions remain legal; every original source span is checked.
+    validate_traceability(
+        parsed.model_copy(update={"exclusions": (*parsed.exclusions, *parsed.exclusions)})
+    )
+    exclusion = next(row for row in parsed.exclusions if row.canonical_span is not None)
+    assert exclusion.canonical_span is not None
+    for changed in (
+        exclusion.model_copy(update={"reason": "different reason"}),
+        exclusion.model_copy(
+            update={
+                "canonical_span": exclusion.canonical_span.model_copy(
+                    update={"text": exclusion.canonical_span.text.upper()}
+                )
+            }
+        ),
+    ):
+        exclusions = tuple(changed if row is exclusion else row for row in parsed.exclusions)
+        with pytest.raises(
+            ValueError, match="ineligible canonical block needs an explicit exclusion"
+        ):
+            validate_traceability(parsed.model_copy(update={"exclusions": exclusions}))

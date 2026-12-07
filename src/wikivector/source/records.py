@@ -178,6 +178,17 @@ def validate_traceability(parsed: ParsedDocument) -> None:
     sections = {section.section_id: section for section in parsed.sections}
     if len(sections) != len(parsed.sections):
         raise ValueError("duplicate section identity")
+    # Repeated full block/exclusion scans made validation quadratic on articles
+    # with many headings. These indexes preserve the original ordered membership
+    # and exact span equality checks; they are local to this one validation.
+    blocks_by_section: dict[str, list[str]] = {}
+    for block in parsed.blocks:
+        blocks_by_section.setdefault(block.section_id, []).append(block.block_id)
+    excluded_spans = {
+        (exclusion.reason, exclusion.canonical_span)
+        for exclusion in parsed.exclusions
+        if exclusion.canonical_span is not None
+    }
     for index, section in enumerate(parsed.sections):
         if section.ordinal != index or section.section_id != section_identity(
             canonical_id, index, section.level, section.path
@@ -187,9 +198,7 @@ def validate_traceability(parsed: ParsedDocument) -> None:
             raise ValueError("section parent does not exist")
         if section.heading_source_span is not None:
             source_spans.append(section.heading_source_span)
-        expected_ids = tuple(
-            block.block_id for block in parsed.blocks if block.section_id == section.section_id
-        )
+        expected_ids = tuple(blocks_by_section.get(section.section_id, []))
         if section.block_ids != expected_ids:
             raise ValueError("section block membership mismatch")
 
@@ -215,10 +224,7 @@ def validate_traceability(parsed: ParsedDocument) -> None:
         if block_section is None or block_section.path != block.section_path:
             raise ValueError("canonical block section metadata mismatch")
         source_spans.extend(block.source_spans)
-        if not block.eligible and not any(
-            exclusion.reason == block.exclusion_reason and exclusion.canonical_span == block.span
-            for exclusion in parsed.exclusions
-        ):
+        if not block.eligible and (block.exclusion_reason, block.span) not in excluded_spans:
             raise ValueError("ineligible canonical block needs an explicit exclusion")
     for flag in parsed.quality_flags:
         source_spans.extend(flag.source_spans)

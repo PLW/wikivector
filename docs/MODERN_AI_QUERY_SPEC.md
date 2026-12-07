@@ -15,8 +15,11 @@ It is converted to the existing `QuerySpec` shape when explicit thresholds are
 supplied to campaign selection. It is not a standalone workflow-query JSON file.
 
 This revision defines the query representation and its evaluation requirements.
-Production thresholds remain uncalibrated. Query vectors have not been generated
-as part of this specification update, and no extraction run has been launched.
+This specification does not assign a default production threshold. The current
+operational request uses the explicit cutoff **0.82**; its semantic quality is
+evaluated from actual scores and reviewed passages. Query-vector creation and
+extraction progress are recorded by the campaign manifests, not inferred from
+the presence of this specification file.
 
 | Reporting group | Group ID | Independent queries |
 |---|---|---:|
@@ -44,9 +47,12 @@ as part of this specification update, and no extraction run has been launched.
    `intfloat/e5-base-v2` embedding space, together with its ordered phrase IDs.
    Bind the query-bank version, exact text hashes, rendered-input hashes,
    embedding specification and vector artifact hash in the campaign manifest.
-5. Reuse compatible saved passage vectors. Changing query texts does not require
-   extracting, parsing or embedding the same passages again. Rewording a query
-   requires encoding that query again and publishing a new versioned artifact.
+5. Reuse compatible saved passage vectors. For the fully retained archive,
+   changing query texts does not require extracting, parsing or embedding the
+   same passages again. Rewording a query requires encoding that query again and
+   publishing a new versioned artifact. Selected-only streams retain a smaller
+   vector population; recovering newly eligible rejected passages requires
+   processing the source again.
 
 Each line represents a semantic topic description, not a Boolean requirement
 that every word must occur in a passage. The group labels do not produce seven
@@ -90,8 +96,9 @@ allows up to 256 phrases; 40 fits without a schema change. A phrase batch size o
 ## Calibration and evaluation
 
 The old five-query pilot's score distributions and thresholds do not calibrate
-these 40 texts. Keep the query-bank version separate from the eventual calibrated
-threshold-policy version; no placeholder cutoff is approved by this specification.
+these 40 texts. Keep the query-bank version separate from the threshold-policy
+version. The requested 0.82 operating cutoff is explicit configuration, not a
+calibrated relevance probability or evidence of recall.
 
 On a fixed passage corpus, encode the 40 queries once and cache all 40 scores for
 each evaluated passage, including scores below candidate cutoffs. Use the existing
@@ -125,12 +132,35 @@ experiment motivated by observed failures, not part of this revision.
 
 ## Consequences for the shard campaign
 
-The 19-shard ingestion plan retains one passage-encoding pass per shard. Query
-encoding produces only 40 vectors; selection applies them to bounded releases.
-The campaign coordinator applies the prepared query bank to each completed shard's
-bounded releases. The lower-level dump ingestion CLI remains available separately.
+The 19-shard ingestion plan uses one passage-encoding pass for an unchanged
+query/cutoff policy and source scope. Query encoding produces only 40 vectors;
+selection applies them to bounded passage batches. The archive `run` path retains
+all candidate vectors and can select committed batches incrementally. The
+`run-stream` path selects directly after encoding and retains only selected
+passage payloads. The lower-level dump ingestion CLI remains available separately.
 See [MODERN_AI_RUNBOOK.md](MODERN_AI_RUNBOOK.md) for the executable stages, restart
 procedure, explicit calibration step and final corpus export.
+
+### Standalone article screening changes the candidate population
+
+The current requested pipeline first runs a CPU-only regex screen over article
+titles and leading paragraphs. Its versioned policy has 40 rules mapped to these
+query IDs plus five broader admission rules. The screen uses an inclusive OR,
+retains articles with an uncertain lead, and writes admitted articles' complete
+source text to a reduced corpus. It does not require every word in a query line
+to occur. See [MODERN_AI_SCREENING.md](MODERN_AI_SCREENING.md) for the policy and
+its recall audit.
+
+`run-stream --screened-corpus PATH --threshold 0.82` embeds passages from that
+reduced source population and uses the same 40 query vectors and cosine rule.
+It therefore avoids passage embedding for articles rejected by the screen.
+The screening policy is a separate versioned source-admission contract; query
+IDs attached to its rules are reporting metadata, not additional dense queries.
+Preserve the screen's admitted/rejected/unknown/failure counts when reporting
+selected-corpus coverage. Dense passage selection cannot recover relevant body
+content from an article rejected by its title/lead gate.
+
+### Per-passage score and storage costs
 
 For the current 768-dimensional representation:
 
@@ -148,3 +178,49 @@ Benchmark selection throughput, selected volume and metadata growth with the
 40-query bank before extrapolating production runtime or storage. The earlier
 seven-score estimate of 56 bytes per passage is superseded by 320 bytes wherever
 all query scores are retained.
+
+### Early selection and an already committed partial corpus
+
+With `run-stream --threshold 0.82`, the campaign applies the exact selection rule
+immediately after each encoder microbatch, before publishing passage payloads.
+It retains selected text, source traceability, float32 vectors, all 40 scores and
+matching phrase IDs. Rejected text and vectors are not archived. Immutable
+outcome receipts preserve accepted source accounting and recovery cursors. This
+reduces publication and storage work for rejected passages without introducing
+a semantic candidate filter before encoding.
+
+The archive alternative, `run --threshold 0.82`, retains all candidate passage
+text and vectors and selects committed batches incrementally. Both paths still
+require each admitted candidate's embedding. A higher cutoff reduces selected
+output; it does not avoid parsing, chunking or passage encoding. The standalone
+title/lead screen is the separate source-admission policy that can reduce those
+earlier costs, with its own recall tradeoff and identity.
+
+For a stopped or incomplete run, `campaign select-committed --shard first
+--threshold 0.82 --max-releases 16` creates a bounded preview from saved vector
+releases. Omitting the release bound uses the available committed prefix.
+`campaign failures --shard first` exposes recorded failed outcomes without a
+full-corpus vector audit. The partial export retains the accepted source scope
+and failure counts; it cannot establish recall outside that scope or stand in
+for a completed 19-shard source inventory. Use the wrapper commands in the
+[runbook](MODERN_AI_RUNBOOK.md), which supply the existing plan and mounts.
+
+For the current stopped archive, `run-stream --shard first --after-committed
+--threshold 0.82` pins its accepted archive checkpoint, reads past that prefix,
+and encodes only the remaining candidates. Its selected corpus is the **tail**;
+the earlier `select-committed` export supplies the prefix separately. The stream
+manifest records the base scope and `base_selection_included: false`. Failed
+prefix outcomes remain visible and are not repaired by changing retention mode.
+Resuming the same stream requires the same query/cutoff policy and
+`--after-committed` setting. Broadening queries or lowering thresholds later
+requires reprocessing candidates whose text/vectors were rejected and discarded.
+
+Both run modes support operational `--cpu-workers auto|N` and `--cpu-prefetch N`
+flags. Those controls are outside the pinned plan; they do not change the query
+bank, cutoffs, passage definitions, or membership rule. The encoder and
+publication writer remain shared/ordered. The archive report's `worker_count`
+remains one writer, while `preparation_workers` describes CPU preparation
+concurrency. Measure the new stage timings and end-to-end throughput on the A10
+before claiming a particular speedup. Increasing the plan's encoder
+`cpu_threads` is not a substitute for creating parser workers and changes the
+pinned configuration.

@@ -12,10 +12,347 @@ The [query specification](MODERN_AI_QUERY_SPEC.md) and
 No production cutoff is embedded in the plan or wrapper. Inventory, query
 preparation, scoring, and ingestion can run before a threshold is chosen.
 
-The coordinator uses the existing resumable XML ingestion path and applies
-selection to bounded immutable releases. It does not place the full corpus in
-one Phase 5 workflow or one in-memory selection dataset. PostgreSQL, Qdrant,
-HTTP services, migrations, and API activation are not required for this campaign.
+The coordinator provides two retention modes over the same pinned source and
+passage definitions. Both process bounded batches with one GPU encoder and an
+ordered publication writer. PostgreSQL, Qdrant, HTTP services, migrations, and
+API activation are not required for this campaign.
+
+| Command | When selection runs | Durable passage payload |
+|---|---|---|
+| `run --threshold 0.82` | After each archive batch commits | All candidates, plus the selected export |
+| `run-stream --threshold 0.82` | Immediately after each encoder microbatch, before publication | Selected text, traceability, vectors and scores only |
+| `select-committed --shard first --threshold 0.82` | On already saved archive vectors | A frozen partial selection; existing archive remains intact |
+
+**The recommended new pipeline first runs a standalone title/lead regex screen,
+then runs passage extraction and selection on its reduced article corpus.**
+This is the user's requested source-admission change; the 40 query vectors stay
+unchanged. Existing `select-committed` exports remain useful as a separate corpus
+and a comparison source. The numbered full-archive workflow later in this
+document remains available when retaining all candidates for future threshold
+experiments is the priority. Do not interleave ingestion modes on the same shard.
+
+## Recommended: screen articles before starting the GPU stage
+
+The [screening specification](MODERN_AI_SCREENING.md) explains the initial 45-rule
+policy, unknown-lead retention, provenance and recall audit. This prepass reads
+the 19 compressed archives on CPU and writes admitted articles' full wikitext
+and original source identities to a separate reduced corpus. It does not load
+the encoder or require prepared query vectors.
+
+Stop the old foreground run with Ctrl-C once and wait for it to exit, keeping all
+mounted artifacts. Then update and rebuild on the A10 host:
+
+```bash
+cd ~/dev/wikivector
+git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+make WV_TARGET=a10 dev-build
+```
+
+Preserve local edits if Git reports a conflict. Keep the existing pinned plan;
+the screen policy is a separate, versioned input. With the original inventory
+already present, start a bounded **CPU-only** pilot:
+
+```bash
+export WV_CAMPAIGN_SCREENING_POLICY="$PWD/configs/modern-ai-screening-v1.json"
+WV_CAMPAIGN_SCREEN_PILOT="$HOME/modern-ai-screen-pilot-$(date -u +%Y%m%dT%H%M%SZ).json"
+bash scripts/modern_ai_runbook.sh screen \
+  --screening-policy "$WV_CAMPAIGN_SCREENING_POLICY" \
+  --cpu-workers auto --shard first --max-batches 2 \
+  >"$WV_CAMPAIGN_SCREEN_PILOT"
+python3 -m json.tool "$WV_CAMPAIGN_SCREEN_PILOT"
+```
+
+This deliberately pauses after at most two **new screening batches**. It is not
+the GPU pipeline's 64-record batch bound: screen batches target 4,096 source
+outcomes and 16 MiB of admitted article payload, with a single reader-bounded
+article preserved intact if it exceeds the target part size. A one-shard screen
+uses one process because the bzip2/XML stream is sequential. The all-shard pass
+can process independent compressed files concurrently, using at most the smaller
+of the resolved CPU count and the number of requested shards.
+
+Inspect `admission_fraction`, `counts.eligible_records`,
+`counts.candidate_articles`, `counts.rejected_articles`, `counts.unknown_leads`
+and `counts.failed_outcomes`. Unknown leads are retained, not silently rejected.
+The pilot's ratio describes only its examined prefix; it is not a whole-Wikipedia
+retention forecast or a topical-recall measurement.
+
+Complete the screen across the pinned inventory with the same policy. Accepted
+screening batches are reused:
+
+```bash
+WV_CAMPAIGN_SCREEN_REPORT="$HOME/modern-ai-screen-$(date -u +%Y%m%dT%H%M%SZ).json"
+bash scripts/modern_ai_runbook.sh screen \
+  --screening-policy "$WV_CAMPAIGN_SCREENING_POLICY" --cpu-workers auto \
+  >"$WV_CAMPAIGN_SCREEN_REPORT"
+python3 -m json.tool "$WV_CAMPAIGN_SCREEN_REPORT"
+WV_CAMPAIGN_SCREENED_CORPUS="$(python3 - "$WV_CAMPAIGN_SCREEN_REPORT" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding='utf-8') as source:
+    result = json.load(source)
+if not result['screening_complete_for_requested_shards']:
+    raise SystemExit('Screening is paused; finish the requested shards before embedding.')
+print(result['output'])
+PY
+)"
+```
+
+Actual command echoes and progress go to stderr; the redirected stdout is the
+CLI result JSON. `output` is a **container path** under the mounted artifact
+root, such as `/data/artifacts/.../screened/<identity>`; pass it unchanged to the
+next command. No manual digest transcription or host-path translation is needed.
+Keep the host report so the same path can be recovered in a later shell.
+
+Each completed screen shard has `shards/<id>/manifest.json`, with immutable
+candidate-parts references, full source counts, overlapping `rule_counts` and a
+`rejected_sample` artifact reference. The default sample retains the 64
+lowest-hash confident rejections per shard, with source identity, inspected lead
+and decision evidence. It does not copy rejected article bodies; use the source
+reference to inspect body content when auditing missed passages. The sample
+count per shard and total rejected counts support a stratified audit. Completion
+of the read pass does not erase `failed_outcomes` or `incomplete_files`; check
+the manifests' `source_complete` field before claiming complete source coverage.
+
+Prepare or reuse the unchanged 40-query bank, then run a bounded GPU extraction
+from the reduced corpus:
+
+```bash
+: "${WV_CAMPAIGN_SCREENED_CORPUS:?Use the completed screening output path}"
+bash scripts/modern_ai_runbook.sh prepare-query
+bash scripts/modern_ai_runbook.sh run-stream \
+  --screened-corpus "$WV_CAMPAIGN_SCREENED_CORPUS" \
+  --shard first --max-batches 16 --cpu-workers auto --threshold 0.82
+```
+
+This path uses only admitted articles, preserving their original identities,
+and selects passages immediately after encoding. **Do not add
+`--after-committed`**: the reduced corpus is a new source-admission version, not
+a continuation from the old archive's all-article cursor. The GPU stage will
+encode admitted articles even if some also occur in the earlier archive; it
+does not automatically reuse the old 865,616 candidate vectors. Previously
+rejected articles do not reach this encoder pass. Retain any earlier
+`select-committed` corpus as a separately scoped result.
+
+After inspecting the bounded GPU run, continue across the screened inventory:
+
+```bash
+bash scripts/modern_ai_runbook.sh run-stream \
+  --screened-corpus "$WV_CAMPAIGN_SCREENED_CORPUS" \
+  --cpu-workers auto --threshold 0.82
+```
+
+The selected stream pins the screened source and still records selection and
+failure counts. Its `counts_scope: screened-candidates` and
+`cursor_kind: screened-candidate-index` distinguish candidate processing from
+the original XML ordinal, which is preserved separately. Check
+`screening_counts`, `screening_source_complete` and
+`selection_complete_for_configured_scope` in the output manifests.
+`selection_complete_for_original_shard` remains false for screened input;
+completion of the screened campaign is not a claim of unscreened topical recall.
+A finished prepass with source failures can still supply its admitted articles,
+but inherited failures prevent a clean completion claim. A prepass admitting
+zero candidates produces an accounted empty result without loading the model.
+Run `performance` from another host
+shell while the CPU or GPU stage is active and compare full elapsed times before
+claiming a speedup. Changing the regex policy requires a new versioned screen
+and downstream run; changing worker counts is an execution control.
+
+## Salvage already encoded work or resume the original unscreened tail
+
+**Use the already encoded passages before restarting bulk work.** At the reported
+sequence 617, 851,770 passage rows had been accepted and checkpointed; a later
+report reached 865,616. Use the stopped run's actual checkpoint counts. The three
+failed page outcomes need diagnosis, but they do not erase valid vectors from
+other pages in the same batches. A `batch_committed` message follows publication
+of its durable receipt and checkpoint.
+
+For a foreground run, press **Ctrl-C once** in its terminal and wait for the
+command to exit. For a background run, identify the campaign container with
+`docker ps` and stop that specific container with `docker stop --time 60 ID`.
+Keep the source files, immutable store, recovery state, and logs. Removing an
+ephemeral `--rm` container does not remove its mounted artifacts. Uncommitted
+in-flight work may need to repeat; the accepted prefix remains available.
+
+After this patch is merged, update the existing A10 checkout and rebuild:
+
+```bash
+cd ~/dev/wikivector
+git status --short --branch
+git fetch origin
+git switch main
+git pull --ff-only origin main
+make WV_TARGET=a10 dev-build
+bash scripts/modern_ai_runbook.sh status
+bash scripts/modern_ai_runbook.sh failures --shard first --limit 100
+bash scripts/modern_ai_runbook.sh select-committed --shard first \
+  --threshold 0.82 --max-releases 16
+```
+
+Keep local edits if Git reports a conflict. **Do not edit the pinned campaign
+JSON**, rerun source extraction, or delete artifacts to perform these steps.
+There is no model download or passage encoding in `failures` or
+`select-committed`.
+
+The cutoff **0.82 is the user's requested operating setting**. Review the actual
+selected passages and count at that cutoff; the number is not a relevance
+probability. The preview command above selects only the first 16 committed vector
+releases, not the entire accepted prefix. It checks the releases it uses
+without requiring a successful full-shard audit. Remove `--max-releases` to
+select from the available committed prefix after the preview is useful:
+
+```bash
+bash scripts/modern_ai_runbook.sh select-committed --shard first --threshold 0.82
+```
+
+Use the output paths printed by the command. These outputs are an explicitly
+**partial research corpus**, with source scope, accepted receipt information,
+and failed-outcome counts preserved. They are not a completed first shard or a
+completed 19-shard campaign. Freeze a useful selected snapshot for the RAG/QLoRA
+comparison rather than waiting for the entire inventory solely to begin that
+experiment.
+
+`failures` reads the accepted outcome journal and lists the recorded titles,
+page/revision identifiers, reasons, and messages. It does not run a full vector
+audit. Inspect those records before deciding how to repair source processing.
+Increasing a cutoff or worker count does not repair already recorded failures,
+and ordinary full-corpus completion continues to require their resolution.
+
+### Continue with immediate selection and measure a bounded run
+
+The new `performance` wrapper mode is a read-only host snapshot. It starts no
+container, opens no monitoring session, and works without loading the campaign
+plan or inventory:
+
+```bash
+bash scripts/modern_ai_runbook.sh performance
+```
+
+It prints GPU utilization/memory, filesystem space, high-CPU host processes, and
+running GPU containers' `docker stats`/`docker top` output. Run it from another
+shell while ingestion is active; a snapshot after stopping the job mostly shows
+idle resources. Capture several snapshots before inferring the bottleneck.
+
+Continue after the old archive checkpoint, using parallel CPU preparation and
+retaining only matches at the explicitly requested 0.82 cutoff:
+
+```bash
+bash scripts/modern_ai_runbook.sh run-stream --shard first --after-committed \
+  --cpu-workers auto --max-batches 16 --threshold 0.82
+```
+
+`--after-committed` pins the old archive checkpoint and skips that prefix while
+reading the compressed XML. It does not re-encode those accepted passages and
+does not include their selection in the new stream export. Keep the separate
+`select-committed` prefix export. The XML reader still has to traverse compressed
+input to reach the cursor; this flag does not provide random access into bzip2.
+Keep the old archive writer stopped after making this transition.
+
+`--cpu-workers auto` uses the available CPU affinity, capped by a readable Linux
+cgroup quota, minus two, with at least one worker. Without this flag there is one CPU
+preparation worker. `--cpu-prefetch N` limits outstanding page-preparation tasks;
+its default is twice the resolved worker count. A smaller value can leave
+workers idle. An explicit alternative that fixes both limits is:
+
+```bash
+bash scripts/modern_ai_runbook.sh run-stream --shard first --after-committed \
+  --cpu-workers 8 --cpu-prefetch 16 --max-batches 16 --threshold 0.82
+```
+
+These are execution controls outside the pinned plan and can be used when
+resuming the same campaign. They parallelize CPU page preparation while retaining
+ordered admission and one publication writer. Worker thread controls prevent
+each process from independently creating a full pool of compute threads. The
+plan's existing `cpu_threads: 4` controls encoder execution; changing it does not
+create parser workers and would change the pinned plan.
+
+Streaming progress records report cumulative `candidates`, `selected`,
+`rejected`, `pages`, and `failed` counts. Their stage timings distinguish
+preparation, encoding, selection, and publication/acceptance; use the batch
+candidate count and `batch_seconds` together when comparing intervals. The
+archive `run` mode reports cumulative `stage_seconds` fields: `preparing`,
+`encoding`, `publication`, `acceptance`, and `recovery`, together with cumulative
+`prepared_cpu_seconds`. Its report's `worker_count: 1` describes the ordered
+writer; `preparation_workers` reports the actual CPU preparation pool size.
+Preparing wall time includes parent waiting and serial work. Summed worker CPU
+time and overlapping wall intervals are not interchangeable. Compare elapsed
+wall time over similar passage/token volumes alongside GPU utilization. There
+is no measured tenfold-speedup claim before this A10 comparison.
+
+The stream applies the exact dense-vector test immediately after encoding and
+before publishing passage artifacts. Rejected passage text and vectors are
+released without entering the durable all-candidate archive. This avoids their
+publication and retention costs. The exact gate still needs every candidate's
+embedding: raising its cutoff reduces selected volume, **not the preceding
+passage-embedding work**. Earlier semantic rejection would require a different
+candidate-admission policy with its own recall tradeoff.
+
+Once the bounded run's counts, timings and disk use are satisfactory, resume the
+same first-shard stream without the batch bound:
+
+```bash
+bash scripts/modern_ai_runbook.sh run-stream --shard first --after-committed \
+  --cpu-workers auto --threshold 0.82
+```
+
+Then process the remaining shards in the same selected-only mode:
+
+```bash
+bash scripts/modern_ai_runbook.sh run-stream --cpu-workers auto --threshold 0.82
+```
+
+Omitting `--shard` visits the pinned inventory; there is no `--all` flag. Without
+`--after-committed`, the command skips shards that already have archive work and
+reports them in `skipped_archived_shards`. Explicitly naming such a shard without
+`--after-committed` fails. This prevents the bulk command from re-encoding the
+old first-shard archive. For a bounded start on the remaining shards, also supply
+`--max-shards 1 --max-batches 16`, then resume without those bounds.
+
+### Read the selected-stream outputs and scope correctly
+
+Each invocation prints its `output` root beneath
+`selected-streams/<configuration-identity>`. Each shard contains immutable batch
+receipts and `snapshots/<snapshot-identity>/manifest.json` plus
+`selected-passages.jsonl`. Use the returned artifact references, not a guessed
+latest directory. Each corpus row retains selected passage text and source
+traceability, all query scores in phrase order, matching phrase IDs, and the
+artifact reference and row number of its retained float32 vector. The root also
+retains the bound query and prepared-query artifacts.
+
+For the existing first shard, the output is deliberately the **tail after the
+pinned archive checkpoint**. Its manifest reports `base_archive_counts`,
+`base_archive_checkpoint`, and `base_selection_included: false`; pair it with
+the earlier `select-committed` export when defining the research corpus. The
+remaining unarchived shards live under the stream identity without
+`--after-committed`. Preserve all these manifests in the experiment's source
+inventory. The commands do not silently merge the archived prefix and streamed
+tail into a globally completed corpus.
+
+`source_exhausted` means the cursor reached the source end. It does not erase
+failed page outcomes. Check `source_complete_without_failures`,
+`selection_complete_for_original_shard`, the failure counts, and the pinned base
+scope before describing coverage. A mixed archive-prefix/stream-tail campaign
+can correctly report `campaign_complete: false` even after the tail reaches EOF.
+The existing `status`, `failures`, and `verify` commands inspect archive stores;
+inspect stream manifests and command results for selected-stream accounting.
+Resuming a stream validates its accepted receipts and selected payloads before
+continuing.
+
+Keep the cutoff, query bank and `--after-committed` setting unchanged when
+resuming a particular stream. Different settings create a separate immutable
+stream identity. Because rejected text and vectors are not retained, lowering a
+cutoff or broadening the queries cannot recover newly eligible passages from
+that stream alone: it requires reprocessing the retained source. No existing
+archive is deleted by choosing selected-only retention.
+
+## Full-archive workflow
+
+The remaining steps describe `run`, which retains every admitted passage and
+vector. Use the recovery sequence above for selected-only continuation of the
+current interrupted campaign.
 
 ## 1. Review the fixed plan and rebuild the shared image
 
@@ -278,9 +615,14 @@ source-outcome bound. Exceeding a limit records a failure; it does not silently
 truncate the article or its passages.
 
 The runner holds one E5 passage model per campaign invocation and processes
-shards sequentially. There is no claim of concurrent CPU/GPU pipelines or one
-worker per shard. `TMPDIR` is on the mounted state filesystem; the wrapper sets
-`umask 077` for newly created scratch and outputs.
+shards sequentially, with one publication writer. CPU page preparation defaults
+to one worker; the operational `run --cpu-workers` and `--cpu-prefetch` controls
+enable a bounded preparation process pool without changing the pinned plan.
+They do not create independent writers or GPU models for the 19 shards. The
+fixed `probe` command retains its original defaults; use `run --shard first
+--max-batches 16 --cpu-workers auto` for an explicit parallel-preparation probe.
+`TMPDIR` is on the mounted state filesystem; the wrapper sets `umask 077` for
+newly created scratch and outputs.
 
 ### What to inspect before completing the first shard
 
@@ -317,9 +659,11 @@ bash scripts/modern_ai_runbook.sh verify --shard first
 ```
 
 This resumes the paused first shard with the same ingestion configuration and
-selects its bounded releases once ingestion completes. The final selection
-requires all declared source outcomes to be accounted for and no failed page
-outcomes. A successful deliberate pause is not a finished shard.
+selects its committed bounded releases incrementally. Completed-shard and final
+global selection still require all declared source outcomes to be accounted for
+and no failed page outcomes. A successful deliberate pause is not a finished
+shard. Use `select-committed` for an explicitly partial corpus when the source
+has not finished or contains recorded failures.
 
 If a completed shard was ingested without a cutoff, select it later on CPU:
 
@@ -398,8 +742,11 @@ bash scripts/modern_ai_runbook.sh run --thresholds "$WV_CAMPAIGN_THRESHOLDS"
 Choose one threshold source and one invocation. The coordinator resumes pinned
 work and processes the declared shard inventory sequentially. A completed
 ingestion can be reused for selection without re-encoding it. The production
-command with `--threshold` or `--thresholds` includes the per-finished-shard
-selection stage; plain `run` is intentionally ingestion-only.
+command with `--threshold` or `--thresholds` selects committed batches as they
+become available, then finishes the shard/global manifests when their source
+requirements are met. Plain `run` is intentionally ingestion-only. Use the
+operational worker flags from the quick recovery section to enable bounded CPU
+preparation in a measured rollout; they are not changes to the pinned plan.
 
 For a long unattended invocation, start the same command once with a persistent
 host log instead of leaving it attached to an SSH terminal:
@@ -509,9 +856,11 @@ for the existing receipt-based estimator and its exclusions.
 
 Retain all passage vectors while query scope and thresholds remain exploratory.
 Changing thresholds needs no passage encoding; changing query text needs new
-query vectors. Discarding rejected vectors/text prevents later recovery of newly
-selected passages unless the retained source is processed again. This runbook
-does not add a selected-only retention or garbage-collection policy.
+query vectors when the full archive exists. The `run-stream` alternative above
+retains only matches to its pinned query and cutoff policy. Discarding rejected
+vectors/text prevents later recovery of newly selected passages unless the
+retained source is processed again. It does not garbage-collect existing
+archive artifacts; any later archive retention decision remains separate.
 
 A full all-query binary64 score cache would add 320 bytes per passage, about
 0.298 GiB per million, before IDs and metadata. The initial diagnostic score

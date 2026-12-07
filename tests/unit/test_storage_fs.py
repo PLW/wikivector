@@ -11,6 +11,7 @@ import pytest
 
 from wikivector.contracts import ArtifactRef
 from wikivector.protocols import ArtifactStore
+from wikivector.storage import fs as fs_module
 from wikivector.storage.base import (
     ArtifactConflictError,
     IntegrityError,
@@ -116,6 +117,57 @@ def test_publish_validates_source_even_when_existing_destination_matches(tmp_pat
     with pytest.raises(IntegrityError):
         store.publish(source, reference)
     assert store.read_bytes(reference) == b"correct"
+
+
+def test_identical_retry_avoids_copy_and_resynchronizes_existing_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = FilesystemArtifactStore(tmp_path / "archive")
+    reference = publish_bytes(store, b"immutable payload")
+    source = tmp_path / "source"
+    source.write_bytes(b"immutable payload")
+    destination = store.root / reference.path
+    inode = destination.stat().st_ino
+    parent_inode = destination.parent.stat().st_ino
+    synchronized: list[int] = []
+    original_fsync = os.fsync
+
+    def fsync(descriptor: int) -> None:
+        synchronized.append(os.fstat(descriptor).st_ino)
+        original_fsync(descriptor)
+
+    def reject_copy(*args, **kwargs):
+        pytest.fail("an identical retry copied its payload to a new temporary file")
+
+    monkeypatch.setattr(fs_module.tempfile, "mkstemp", reject_copy)
+    monkeypatch.setattr(os, "fsync", fsync)
+    store.publish(source, reference)
+    assert destination.stat().st_ino == inode
+    assert inode in synchronized and parent_inode in synchronized
+    assert store.read_bytes(reference) == source.read_bytes()
+
+
+def test_identical_retry_propagates_existing_file_fsync_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = FilesystemArtifactStore(tmp_path / "archive")
+    reference = publish_bytes(store, b"immutable payload")
+    source = tmp_path / "source"
+    source.write_bytes(b"immutable payload")
+    inode = (store.root / reference.path).stat().st_ino
+    original_fsync = os.fsync
+
+    def fsync(descriptor: int) -> None:
+        if os.fstat(descriptor).st_ino == inode:
+            raise OSError("uncertain file synchronization")
+        original_fsync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", fsync)
+    with pytest.raises(OSError, match="uncertain file"):
+        store.publish(source, reference)
+    assert store.read_bytes(reference) == b"immutable payload"
+    monkeypatch.setattr(os, "fsync", original_fsync)
+    store.publish(source, reference)
 
 
 def test_zero_length_artifact_and_bounded_reads(tmp_path: Path) -> None:

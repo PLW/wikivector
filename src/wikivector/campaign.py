@@ -37,6 +37,7 @@ from wikivector.dump_pipeline import (
 )
 from wikivector.embedding.input import EmbeddingInputBuilder, InputPolicy
 from wikivector.identity import config_hash
+from wikivector.parallel import resolve_cpu_workers, resolve_prefetch
 from wikivector.pipeline_records import (
     DumpCheckpoint,
     DumpCounts,
@@ -486,8 +487,12 @@ def run_campaign(
     shard_id: str | None = None,
     max_batches: int | None = None,
     max_shards: int | None = None,
+    cpu_workers: int | str = 1,
+    cpu_prefetch: int | None = None,
     selection: tuple[PreparedQueryBank, npt.NDArray[np.float32], QuerySpec] | None = None,
 ) -> dict[str, Any]:
+    workers = resolve_cpu_workers(cpu_workers)
+    prefetch = resolve_prefetch(workers, cpu_prefetch)
     inventory = load_inventory(plan)
     shards = choose_shards(inventory, shard_id)
     if max_shards is not None:
@@ -500,6 +505,9 @@ def run_campaign(
     verifications: dict[str, DumpRunVerification] = {}
     started = time.monotonic()
     root_store = FilesystemArtifactStore(plan.artifact_root)
+    if selection is not None:
+        validate_selection_query(plan, *selection)
+    selection_target = _selection_target(plan, selection[0], selection[2]) if selection else None
     for shard in shards:
         check_disk(plan)
         store = shard_store(plan, shard)
@@ -512,17 +520,50 @@ def run_campaign(
                 raise ValueError("encoder builder input policy differs from the campaign plan")
             pinned = DumpInventory.model_validate_json(root_store.read_bytes(shard.inventory))
 
-            def accepted(event: DumpBatchProgress, active_id: str = shard.shard_id) -> None:
+            def accepted(event: DumpBatchProgress, active: CampaignShard = shard) -> None:
                 progress(
                     "batch_committed",
-                    shard=active_id,
+                    shard=active.shard_id,
                     sequence=event.sequence,
                     passages=event.counts.passages,
                     pages=event.counts.pages,
                     failed=event.counts.failed,
+                    preparation_workers=event.preparation_workers,
+                    stage_seconds={
+                        key: round(value, 3) for key, value in event.stage_seconds.items()
+                    },
+                    prepared_cpu_seconds=round(event.prepared_cpu_seconds, 3),
+                )
+                if selection is not None and event.release is not None:
+                    assert selection_target is not None
+                    _select_batch(
+                        plan,
+                        active,
+                        *selection,
+                        target=selection_target,
+                        receipt_ref=event.receipt,
+                        release=event.release,
+                        sequence=event.sequence,
+                    )
+
+            def recovering(
+                batches: int, counts: DumpCounts, elapsed: float, active_id: str = shard.shard_id
+            ) -> None:
+                progress(
+                    "recovering_archive",
+                    shard=active_id,
+                    checked_batches=batches,
+                    checked_passages=counts.passages,
+                    elapsed_seconds=round(elapsed, 3),
                 )
 
-            progress("ingest_shard", shard=shard.shard_id, file=shard.source_file)
+            progress(
+                "ingest_shard",
+                shard=shard.shard_id,
+                file=shard.source_file,
+                preparation_workers=workers,
+                cpu_prefetch=prefetch,
+            )
             result = run_dump_pipeline(
                 store=store,
                 source_root=plan.source_root,
@@ -536,25 +577,35 @@ def run_campaign(
                 parser_spec=plan.parser_spec,
                 chunking_policy=plan.chunking_policy,
                 max_batches=max_batches,
+                cpu_workers=workers,
+                cpu_prefetch=prefetch,
                 on_batch=accepted,
+                on_recovery=recovering,
                 before_batch=lambda: check_disk(plan),
             )
             report(plan, f"{shard.shard_id}-ingestion.json", result.model_dump(mode="json"))
-            if result.counts.failed:
-                raise ValueError(
-                    f"{shard.shard_id} recorded {result.counts.failed} failed source outcomes"
-                )
             if not result.complete:
+                if result.source_exhausted:
+                    raise ValueError(
+                        f"{shard.shard_id} exhausted its source with {result.counts.failed} failed "
+                        f"outcomes and {result.counts.incomplete_files} incomplete files"
+                    )
                 payload = {
                     "campaign": plan.campaign_name,
                     "state": "paused",
                     "shard_id": shard.shard_id,
                     "reason": "max_batches",
+                    "preparation_workers": workers,
+                    "cpu_prefetch": prefetch,
                     "elapsed_seconds": time.monotonic() - started,
                     **result.model_dump(mode="json"),
                 }
                 report(plan, "last-run.json", payload)
                 return payload
+            if result.counts.failed:
+                raise ValueError(
+                    f"{shard.shard_id} recorded {result.counts.failed} failed source outcomes"
+                )
         verified = verify_shard(plan, shard)
         verifications[shard.shard_id] = verified
         save_record(root_store, f"shards/{shard.shard_id}/verified.json", verified)
@@ -580,6 +631,8 @@ def run_campaign(
     payload = {
         **state,
         "state": "complete" if state["ingestion_complete"] else "partial",
+        "preparation_workers": workers,
+        "cpu_prefetch": prefetch,
         "elapsed_seconds": time.monotonic() - started,
     }
     if selection is not None:
@@ -636,6 +689,84 @@ def read_unit_result(
     return result
 
 
+def _selection_target(
+    plan: CampaignPlan, prepared: PreparedQueryBank, query: QuerySpec
+) -> FilesystemArtifactStore:
+    target = FilesystemArtifactStore(selection_directory(plan, prepared, query))
+    save_record(target, "query.json", query)
+    save_record(target, "prepared-query.json", prepared)
+    query_store = FilesystemArtifactStore(query_directory(plan))
+    for reference in (prepared.bank, prepared.vectors, prepared.vector_ids):
+        publish_file(
+            target,
+            query_store.verified_path(reference),
+            path=reference.path,
+            media_type=reference.media_type,
+        )
+    return target
+
+
+def _select_batch(
+    plan: CampaignPlan,
+    shard: CampaignShard,
+    prepared: PreparedQueryBank,
+    vectors: npt.NDArray[np.float32],
+    query: QuerySpec,
+    *,
+    target: FilesystemArtifactStore,
+    receipt_ref: ArtifactRef,
+    release: ArtifactRef,
+    sequence: int,
+) -> SelectionUnit:
+    """Publish one accepted release's selection without waiting for shard EOF."""
+    check_disk(plan)
+    key = f"shards/{shard.shard_id}/batches/{sequence:012d}.json"
+    if (target.root / key).exists():
+        unit = SelectionUnit.model_validate_json(target.read_key(key))
+        if (
+            unit.source_receipt != receipt_ref
+            or unit.source_release != release
+            or unit.query_spec_id != query.query_spec_id
+            or unit.prepared_id != prepared.prepared_id
+            or unit.source_store != f"shards/{shard.shard_id}/store"
+            or unit.shard_id != shard.shard_id
+        ):
+            raise IntegrityError("selection receipt differs from its source/query binding")
+        read_unit_result(target, unit, query, max_rows=plan.batch_passages)
+    else:
+        resolved = resolve_query(
+            query, corpus_embedding=prepared.embedding, encoder_embedding=prepared.embedding
+        )
+        data = from_storage_releases(
+            shard_store(plan, shard),
+            [release],
+            query=resolved,
+            phrase_ids=prepared.phrase_ids,
+            phrase_vectors=vectors,
+            max_rows=plan.batch_passages,
+            repeat_verification=False,
+        )
+        result = blocked_select(data, passage_block_size=256, phrase_batch_size=32)
+        publication = export_selection(result, target, part_rows=1000)
+        unit = SelectionUnit(
+            query_spec_id=query.query_spec_id,
+            prepared_id=prepared.prepared_id,
+            shard_id=shard.shard_id,
+            source_store=f"shards/{shard.shard_id}/store",
+            source_receipt=receipt_ref,
+            source_release=release,
+            publication=publication,
+        )
+        save_record(target, key, unit)
+    progress(
+        "release_selected",
+        shard=shard.shard_id,
+        sequence=sequence,
+        selected=unit.publication.manifest.member_count,
+    )
+    return unit
+
+
 def select_shard(
     plan: CampaignPlan,
     shard: CampaignShard,
@@ -648,71 +779,26 @@ def select_shard(
     validate_selection_query(plan, prepared, vectors, query)
     verified = verified or verify_shard(plan, shard)
     source = shard_store(plan, shard)
-    target = FilesystemArtifactStore(selection_directory(plan, prepared, query))
-    save_record(target, "query.json", query)
-    save_record(target, "prepared-query.json", prepared)
-    # Publish the self-contained query bundle; refs in prepared-query are relative here.
-    query_store = FilesystemArtifactStore(query_directory(plan))
-    for reference in (prepared.bank, prepared.vectors, prepared.vector_ids):
-        publish_file(
-            target,
-            query_store.verified_path(reference),
-            path=reference.path,
-            media_type=reference.media_type,
-        )
-    resolved = resolve_query(
-        query, corpus_embedding=prepared.embedding, encoder_embedding=prepared.embedding
-    )
+    target = _selection_target(plan, prepared, query)
     selected = releases = 0
     for receipt_ref, receipt in iter_dump_receipts(
         source, run_name=shard.run_name, namespace=plan.namespace
     ):
         if receipt.release is None:
             continue
-        check_disk(plan)
-        key = f"shards/{shard.shard_id}/batches/{receipt.sequence:012d}.json"
-        if (target.root / key).exists():
-            unit = SelectionUnit.model_validate_json(target.read_key(key))
-            if (
-                unit.source_receipt != receipt_ref
-                or unit.source_release != receipt.release
-                or unit.query_spec_id != query.query_spec_id
-                or unit.prepared_id != prepared.prepared_id
-                or unit.source_store != f"shards/{shard.shard_id}/store"
-                or unit.shard_id != shard.shard_id
-            ):
-                raise IntegrityError("selection receipt differs from its source/query binding")
-            read_unit_result(target, unit, query, max_rows=plan.batch_passages)
-        else:
-            data = from_storage_releases(
-                source,
-                [receipt.release],
-                query=resolved,
-                phrase_ids=prepared.phrase_ids,
-                phrase_vectors=vectors,
-                max_rows=plan.batch_passages,
-                repeat_verification=False,
-            )
-            result = blocked_select(data, passage_block_size=256, phrase_batch_size=32)
-            publication = export_selection(result, target, part_rows=1000)
-            unit = SelectionUnit(
-                query_spec_id=query.query_spec_id,
-                prepared_id=prepared.prepared_id,
-                shard_id=shard.shard_id,
-                source_store=f"shards/{shard.shard_id}/store",
-                source_receipt=receipt_ref,
-                source_release=receipt.release,
-                publication=publication,
-            )
-            save_record(target, key, unit)
+        unit = _select_batch(
+            plan,
+            shard,
+            prepared,
+            vectors,
+            query,
+            target=target,
+            receipt_ref=receipt_ref,
+            release=receipt.release,
+            sequence=receipt.sequence,
+        )
         selected += unit.publication.manifest.occurrence_count
         releases += 1
-        progress(
-            "release_selected",
-            shard=shard.shard_id,
-            sequence=receipt.sequence,
-            selected=unit.publication.manifest.member_count,
-        )
     if releases != verified.vector_releases:
         raise IntegrityError("selection release coverage differs from verified ingestion")
     result_summary = {

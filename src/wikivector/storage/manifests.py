@@ -52,7 +52,7 @@ from wikivector.storage.base import (
     content_key,
     publish_bytes,
 )
-from wikivector.storage.fs import BoundedArtifactCache
+from wikivector.storage.fs import BoundedArtifactCache, FilesystemArtifactStore
 from wikivector.storage.limits import (
     DEFAULT_CANONICAL_JSONL_BYTES,
     canonical_jsonl_limit,
@@ -404,6 +404,12 @@ class ReleaseReader:
         if self.cache is not None:
             with self.cache.materialize(reference) as path:
                 yield path
+        elif isinstance(self.store, FilesystemArtifactStore):
+            # POSIX objects are immutable under the cooperating-writer contract.
+            # Recheck bytes for every use, including the later row-stream pass,
+            # then read in place instead of copying and fsyncing disposable files.
+            # Other backends and explicitly requested caches keep their leases.
+            yield self.store.verified_path(reference)
         else:
             with tempfile.TemporaryDirectory(prefix="wikivector-reader-") as temporary:
                 destination = Path(temporary) / "artifact"
@@ -484,10 +490,16 @@ class ReleaseReader:
         references: dict[str, ArtifactRef] = {}
 
         def remember(reference: ArtifactRef) -> None:
-            previous = references.setdefault(reference.path, reference)
-            if previous != reference:
-                raise IntegrityError("one release path has conflicting checksums or metadata")
+            previous = references.get(reference.path)
+            if previous is not None:
+                if previous != reference:
+                    raise IntegrityError("one release path has conflicting checksums or metadata")
+                return
             self.store.verify(reference)
+            # Only this load shares duplicate inventory checks. Actual JSON
+            # reads and partition materializations still verify their bytes,
+            # and a later verification starts with an empty inventory.
+            references[reference.path] = reference
 
         receipts: list[StageReceipt] = []
         covered: dict[str, ArtifactRef] = {}

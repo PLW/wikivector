@@ -262,3 +262,94 @@ def test_core_input_imports_do_not_load_tokenizer_backend_model_or_database():
         [sys.executable, "-c", script], capture_output=True, text=True, timeout=30
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.fixture
+def pinned_builder(tmp_path):
+    from tests.unit.test_tokenization import _cache, _load
+
+    _cache(tmp_path)
+    return EmbeddingInputBuilder(_load(tmp_path))
+
+
+def test_operation_cache_reuses_exact_tokens_without_changing_rendered_bytes(
+    pinned_builder, monkeypatch
+):
+    builder = pinned_builder
+    text, title, path = "a café β", "β " * 200, ("Section",)
+    expected = builder.render_passage(text, title=title, section_path=path)
+    calls = []
+    original = type(builder.tokenizer).encode
+
+    def counted(self, text, *, add_special_tokens=False):
+        calls.append((text, add_special_tokens))
+        return original(self, text, add_special_tokens=add_special_tokens)
+
+    monkeypatch.setattr(type(builder.tokenizer), "encode", counted)
+    scoped = builder.for_operation()
+    first = scoped.render_passage(text, title=title, section_path=path)
+    first_calls = len(calls)
+    assert first_calls > 0
+    assert scoped.render_passage(text, title=title, section_path=path) == first == expected
+    assert len(calls) == first_calls
+    assert first.model_dump_json() == expected.model_dump_json()
+    # Auditing with the original builder and starting another operation both
+    # independently retokenize instead of trusting this operation's entries.
+    builder.validate_prepared(first)
+    after_audit = len(calls)
+    assert after_audit > first_calls
+    assert builder.for_operation().render_passage(text, title=title, section_path=path) == first
+    assert len(calls) > after_audit
+
+
+@pytest.mark.parametrize("setting", ["padding", "truncation"])
+def test_operation_cache_hits_still_reject_changed_backend_state(pinned_builder, setting):
+    builder = pinned_builder
+    scoped = builder.for_operation()
+    scoped.render_query("a café β")
+    scoped.tokenizer.offsets("a café β")
+    if setting == "padding":
+        builder.tokenizer._backend.enable_padding(length=16)
+    else:
+        builder.tokenizer._backend.enable_truncation(max_length=4)
+    with pytest.raises(ValueError, match="must remain disabled"):
+        scoped.render_query("a café β")
+    with pytest.raises(ValueError, match="must remain disabled"):
+        scoped.tokenizer.offsets("a café β")
+
+
+def test_operation_cache_keeps_original_advertised_identity_guard(pinned_builder):
+    scoped = pinned_builder.for_operation()
+    scoped.render_query("a")
+    object.__setattr__(pinned_builder.tokenizer, "model_max_length", 256)
+    with pytest.raises(ValueError, match="changed after builder creation"):
+        scoped.render_query("a")
+
+
+def test_operation_cache_is_bounded_and_bypasses_oversized_strings(pinned_builder):
+    scoped = pinned_builder.for_operation(max_cache_bytes=4096)
+    for index in range(100):
+        text = f"a café β {index}"
+        assert scoped.tokenizer.encode(text) == pinned_builder.tokenizer.encode(text)
+        assert scoped.tokenizer.offsets(text) == pinned_builder.tokenizer.offsets(text)
+        assert scoped.tokenizer._cache_bytes <= 4096
+    retained = len(scoped.tokenizer._cache)
+    long_text = "a " * 10000
+    assert scoped.tokenizer.encode(long_text) == pinned_builder.tokenizer.encode(long_text)
+    assert scoped.tokenizer.offsets(long_text) == pinned_builder.tokenizer.offsets(long_text)
+    assert len(scoped.tokenizer._cache) == retained
+    assert scoped.tokenizer._cache_bytes <= 4096
+
+
+def test_operation_cache_leaves_custom_tokenizers_and_builders_unchanged(pinned_builder):
+    class CustomBuilder(EmbeddingInputBuilder):
+        pass
+
+    builder = EmbeddingInputBuilder(CodepointTokenizer())
+    assert builder.for_operation() is builder
+    assert builder.for_operation(max_cache_bytes=0) is builder
+    custom = CustomBuilder(pinned_builder.tokenizer)
+    assert custom.for_operation() is custom
+    for invalid in (-1, True, "1024"):
+        with pytest.raises(ValueError, match="nonnegative integer"):
+            builder.for_operation(max_cache_bytes=invalid)

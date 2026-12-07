@@ -508,6 +508,10 @@ def chunk_document(
     document = parsed.document
     windows: list[tuple[_Window, tuple[str, ...]]] = []
     if document is not None:
+        # Repeated candidate/overlap strings and article metadata share exact
+        # tokenization only within this document. Candidate order and admission
+        # rules remain unchanged; subsequent encoder/audit checks are independent.
+        builder = builder.for_operation()
         for run in _eligible_runs(parsed.blocks):
             text = document.text[run.start : run.end]
             offsets = validate_offsets(text, builder.tokenizer.offsets(text))

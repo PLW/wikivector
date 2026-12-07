@@ -12,14 +12,17 @@ import fcntl
 import hashlib
 import importlib.metadata
 import json
+import os
 import re
+import signal
 import sqlite3
 import tempfile
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Generator, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
+from multiprocessing.pool import ApplyResult, Pool
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -36,6 +39,12 @@ from wikivector.contracts import (
 )
 from wikivector.embedding.input import EmbeddingInputBuilder, RenderedInput
 from wikivector.identity import canonical_json, stable_id
+from wikivector.parallel import (
+    resolve_cpu_workers,
+    resolve_prefetch,
+    spawn_cpu_pool,
+    wait_for_pool_task,
+)
 from wikivector.pipeline import AuditCount, PassageBuildReceipt
 from wikivector.pipeline_records import (
     DumpArtifactBinding,
@@ -112,6 +121,9 @@ class DumpBatchProgress:
     cursor: DumpCursor
     counts: DumpCounts
     newly_committed_batches: int
+    preparation_workers: int = 1
+    stage_seconds: dict[str, float] = field(default_factory=dict)
+    prepared_cpu_seconds: float = 0.0
 
 
 @dataclass
@@ -129,6 +141,10 @@ class _Timing:
     parse_chunk: float = 0.0
     encoding: float = 0.0
     publication: float = 0.0
+    preparing: float = 0.0
+    acceptance: float = 0.0
+    preparation_workers: int = 1
+    prepared_cpu_seconds: float = 0.0
     new_batches: int = 0
     encoded_rows: int = 0
     source_high_water: int = 0
@@ -393,6 +409,24 @@ class _Page:
         )
 
 
+def _duplicate_page(row: XmlSourceOutcome, connection: sqlite3.Connection) -> _Page | None:
+    if row.record is None:
+        return None
+    duplicate = _duplicate(connection, row.record.revision)
+    if duplicate is None:
+        return None
+    reason, first = duplicate
+    return _Page(
+        _classified(
+            row,
+            "excluded" if reason == "duplicate_revision" else "failed",
+            reason=reason,
+            message="Source identity already appeared in this current-revision inventory",
+            duplicate_of=first if reason == "duplicate_revision" else None,
+        )
+    )
+
+
 def _prepare_page(
     row: XmlSourceOutcome,
     *,
@@ -401,23 +435,25 @@ def _prepare_page(
     configuration: DumpPipelineConfiguration,
     timing: _Timing,
 ) -> _Page:
+    duplicate = _duplicate_page(row, connection)
+    if duplicate is not None:
+        return duplicate
+    return _prepare_content(row, builder=builder, configuration=configuration, timing=timing)
+
+
+def _prepare_content(
+    row: XmlSourceOutcome,
+    *,
+    builder: EmbeddingInputBuilder,
+    configuration: DumpPipelineConfiguration,
+    timing: _Timing,
+) -> _Page:
+    """Pure per-page preparation; identity admission remains in source order."""
     limits = runtime_limits()
     if row.status != "record":
         return _Page(_classified(row, row.status))
     record = row.record
     assert record is not None
-    duplicate = _duplicate(connection, record.revision)
-    if duplicate is not None:
-        reason, first = duplicate
-        return _Page(
-            _classified(
-                row,
-                "excluded" if reason == "duplicate_revision" else "failed",
-                reason=reason,
-                message="Source identity already appeared in this current-revision inventory",
-                duplicate_of=first if reason == "duplicate_revision" else None,
-            )
-        )
     source = (record.model_dump_json() + "\n").encode("utf-8")
     if len(source) > min(limits.source_line_bytes, configuration.options.batch_source_bytes):
         return _Page(
@@ -430,6 +466,7 @@ def _prepare_page(
             )
         )
     started = time.monotonic()
+    cpu_started = time.process_time()
     try:
         parsed = parse_source(record.to_source_item(), configuration.parser_spec)
         chunked = chunk_document(parsed, builder, configuration.chunking_policy)
@@ -480,6 +517,102 @@ def _prepare_page(
         )
     finally:
         timing.parse_chunk += time.monotonic() - started
+        timing.prepared_cpu_seconds += time.process_time() - cpu_started
+
+
+_worker_builder: EmbeddingInputBuilder | None = None
+_worker_configuration: DumpPipelineConfiguration | None = None
+
+
+def _initialize_preparation_worker(
+    builder: EmbeddingInputBuilder, configuration: DumpPipelineConfiguration
+) -> None:
+    # The parent owns cancellation, CUDA, the ledger, and publication. Workers
+    # are spawned fresh, never forked from a loaded CUDA/model runtime.
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[name] = "1"
+    os.environ["TOKENIZERS_PARALLELISM"] = "false"
+    global _worker_builder, _worker_configuration
+    _worker_builder = builder
+    _worker_configuration = configuration
+
+
+def _prepare_in_worker(row: XmlSourceOutcome) -> tuple[_Page, float, float]:
+    assert _worker_builder is not None and _worker_configuration is not None
+    timing = _Timing()
+    result = _prepare_content(
+        row, builder=_worker_builder, configuration=_worker_configuration, timing=timing
+    )
+    return result, timing.parse_chunk, timing.prepared_cpu_seconds
+
+
+@contextmanager
+def _preparation_pool(
+    builder: EmbeddingInputBuilder, configuration: DumpPipelineConfiguration, workers: int
+) -> Iterator[Pool]:
+    with spawn_cpu_pool(
+        workers, initializer=_initialize_preparation_worker, initargs=(builder, configuration)
+    ) as pool:
+        yield pool
+
+
+def _wait_prepared(result: ApplyResult[object], pool: Pool) -> None:
+    wait_for_pool_task(result, pool)
+
+
+def _prepared_pages(
+    stream: Iterator[XmlSourceOutcome],
+    *,
+    connection: sqlite3.Connection,
+    builder: EmbeddingInputBuilder,
+    configuration: DumpPipelineConfiguration,
+    timing: _Timing,
+    pool: Pool | None,
+    prefetch: int,
+) -> Iterator[_Page]:
+    """Bounded speculative CPU work, consumed and admitted in XML source order.
+
+    Workers cannot resolve identities: an earlier page may fail or be accepted
+    while a later duplicate is already in flight. The parent checks the current
+    ledger at consumption, before using that speculative result. This preserves
+    serial duplicate/error semantics and immutable batch boundaries.
+    """
+    if pool is None:
+        for row in stream:
+            yield _prepare_page(
+                row,
+                connection=connection,
+                builder=builder,
+                configuration=configuration,
+                timing=timing,
+            )
+        return
+    pending: deque[tuple[XmlSourceOutcome, ApplyResult[tuple[_Page, float, float]]]] = deque()
+    exhausted = False
+    while pending or not exhausted:
+        while not exhausted and len(pending) < prefetch:
+            try:
+                row = next(stream)
+            except StopIteration:
+                exhausted = True
+                break
+            pending.append((row, pool.apply_async(_prepare_in_worker, (row,))))
+        if not pending:
+            break
+        row, future = pending.popleft()
+        duplicate = _duplicate_page(row, connection)
+        wait_for_pool_task(future, pool)
+        if duplicate is not None:
+            # Do not release the bounded slot while speculative work is still
+            # running. Ignore its result/errors as serial duplicate admission
+            # would never parse this page, but wait for it to leave the pool.
+            yield duplicate
+        else:
+            page, elapsed, cpu_seconds = future.get()
+            timing.parse_chunk += elapsed
+            timing.prepared_cpu_seconds += cpu_seconds
+            yield page
 
 
 class _Staging:
@@ -803,10 +936,12 @@ def _finish_batch(
     with tempfile.TemporaryDirectory(prefix="dump-publish-", dir=state_root) as temporary:
         root = Path(temporary)
         run_root = root / "run"
+        restore_started = time.monotonic()
         _restore_build(store, prepared, run_root)
         if prepared.build_receipt is not None:
             build = _read(store, prepared.build_receipt, PassageBuildReceipt)
             _preflight_build_capacity(run_root, build)
+        timing.publication += time.monotonic() - restore_started
         encoded_ref, encoded = _encode(
             store,
             prepared_ref,
@@ -1221,8 +1356,12 @@ def _recover(
     prefix: str,
     connection: sqlite3.Connection,
     repair_checkpoints: bool,
+    on_recovery: Callable[[int, DumpCounts, float], None] | None = None,
 ) -> _Progress:
     progress = _Progress()
+    started = last_update = time.monotonic()
+    if on_recovery is not None:
+        on_recovery(0, progress.counts, 0.0)
     while (
         found := _optional(store, _key(prefix, "receipts", progress.batches), DumpBatchReceipt)
     ) is not None:
@@ -1245,9 +1384,15 @@ def _recover(
         _advance(progress, reference, prepared)
         _checkpoint(store, configuration, prefix, progress, publish=repair_checkpoints)
         connection.commit()
+        now = time.monotonic()
+        if on_recovery is not None and now - last_update >= 5.0:
+            on_recovery(progress.batches, progress.counts, now - started)
+            last_update = now
     # A checkpoint cannot make unaccepted work committed.
     if _optional(store, _key(prefix, "checkpoints", progress.batches), DumpCheckpoint) is not None:
         raise IntegrityError("checkpoint exists without its preceding accepted batch receipt")
+    if on_recovery is not None:
+        on_recovery(progress.batches, progress.counts, time.monotonic() - started)
     return progress
 
 
@@ -1301,15 +1446,23 @@ def run_dump_pipeline(
     parser_spec: ParserSpec | None = None,
     chunking_policy: ChunkingPolicy | None = None,
     max_batches: int | None = None,
+    cpu_workers: int | str = 1,
+    cpu_prefetch: int | None = None,
     on_batch: Callable[[DumpBatchProgress], None] | None = None,
+    on_recovery: Callable[[int, DumpCounts, float], None] | None = None,
     before_batch: Callable[[], None] | None = None,
     fault_hook: FaultHook | None = None,
 ) -> DumpPipelineResult:
-    """Create/resume one pinned sequential run, without models or services here.
+    """Create/resume a pinned run with ordered commits and bounded CPU preparation.
 
     ``max_batches`` is a controlled invocation limit, not part of source admission
     or run identity. The encoder is supplied already loaded. Reusing ``run_name``
     with changed inputs/configuration fails before any source outcome is accepted.
+
+    CPU preparation workers and prefetch are operational settings. Multiple
+    spawned processes may parse/chunk ahead, but identity admission, GPU encoding
+    and immutable publication retain their original single-writer source order.
+    Recovery callbacks report checked historical batches, never new commits.
 
     Operational callbacks do not change run identity. Before each new or pending
     batch, before_batch may raise to stop before staging/encoding more work;
@@ -1321,11 +1474,18 @@ def run_dump_pipeline(
     """
     started = time.monotonic()
     timing = _Timing()
+    preparation_workers = resolve_cpu_workers(cpu_workers)
+    prefetch = resolve_prefetch(preparation_workers, cpu_prefetch)
+    timing.preparation_workers = preparation_workers
     actual_options = DumpPipelineOptions.model_validate(options or DumpPipelineOptions())
     prefix = _prefix(run_name, actual_options.namespace)
     if max_batches is not None and (type(max_batches) is not int or max_batches < 1):
         raise ValueError("max_batches must be a positive integer when supplied")
-    for name, callback in (("on_batch", on_batch), ("before_batch", before_batch)):
+    for name, callback in (
+        ("on_batch", on_batch),
+        ("before_batch", before_batch),
+        ("on_recovery", on_recovery),
+    ):
         if callback is not None and not callable(callback):
             raise ValueError(f"{name} must be callable when supplied")
     inventory = DumpInventory.model_validate(inventory)
@@ -1368,7 +1528,7 @@ def run_dump_pipeline(
             "state_root and immutable store root must be separate nonoverlapping directories"
         )
     state.mkdir(parents=True, exist_ok=True)
-    with _ledger(state, prefix) as connection:
+    with _ledger(state, prefix) as connection, ExitStack() as resources:
         recovery_started = time.monotonic()
         progress = _recover(
             store,
@@ -1377,6 +1537,7 @@ def run_dump_pipeline(
             prefix=prefix,
             connection=connection,
             repair_checkpoints=True,
+            on_recovery=on_recovery,
         )
         timing.recovery = time.monotonic() - recovery_started
         initial_batches = progress.batches
@@ -1396,6 +1557,7 @@ def run_dump_pipeline(
                 timing=timing,
                 fault_hook=fault_hook,
             )
+            acceptance_started = time.monotonic()
             _check_receipt(
                 store,
                 reference,
@@ -1411,6 +1573,7 @@ def run_dump_pipeline(
             connection.commit()
             timing.new_batches += 1
             _checkpoint(store, configuration, prefix, progress, publish=True)
+            timing.acceptance += time.monotonic() - acceptance_started
             _event(fault_hook, "after_checkpoint", prepared.sequence)
             if on_batch is not None:
                 on_batch(
@@ -1421,6 +1584,15 @@ def run_dump_pipeline(
                         cursor=progress.cursor,
                         counts=progress.counts,
                         newly_committed_batches=timing.new_batches,
+                        preparation_workers=preparation_workers,
+                        stage_seconds={
+                            "preparing": timing.preparing,
+                            "encoding": timing.encoding,
+                            "publication": timing.publication,
+                            "acceptance": timing.acceptance,
+                            "recovery": timing.recovery,
+                        },
+                        prepared_cpu_seconds=timing.prepared_cpu_seconds,
                     )
                 )
 
@@ -1453,6 +1625,15 @@ def run_dump_pipeline(
             base_url=inventory.base_url,
             policy=configuration.read_policy,
         )
+        pool = None
+        if (
+            preparation_workers > 1
+            and progress.cursor.file_index < len(inventory.files)
+            and (max_batches is None or timing.new_batches < max_batches)
+        ):
+            pool = resources.enter_context(
+                _preparation_pool(builder, configuration, preparation_workers)
+            )
         while progress.cursor.file_index < len(inventory.files) and (
             max_batches is None or timing.new_batches < max_batches
         ):
@@ -1470,6 +1651,15 @@ def run_dump_pipeline(
                         raise IntegrityError(
                             "source ended before its committed resume cursor"
                         ) from error
+                pages = _prepared_pages(
+                    stream,
+                    connection=connection,
+                    builder=builder,
+                    configuration=configuration,
+                    timing=timing,
+                    pool=pool,
+                    prefetch=prefetch,
+                )
                 while progress.cursor.file_index == file_index and (
                     max_batches is None or timing.new_batches < max_batches
                 ):
@@ -1483,23 +1673,19 @@ def run_dump_pipeline(
                                 page = pending_page
                                 pending_page = None
                             else:
+                                preparation_started = time.monotonic()
                                 try:
-                                    row = next(stream)
+                                    page = next(pages)
                                 except StopIteration:
                                     file_done = "complete"
                                     break
+                                finally:
+                                    timing.preparing += time.monotonic() - preparation_started
                                 expected = progress.cursor.next_ordinal + len(stage.rows)
-                                if row.ordinal != expected:
+                                if page.outcome.ordinal != expected:
                                     raise IntegrityError(
                                         "XML reader omitted or repeated a source ordinal"
                                     )
-                                page = _prepare_page(
-                                    row,
-                                    connection=connection,
-                                    builder=builder,
-                                    configuration=configuration,
-                                    timing=timing,
-                                )
                             if page.artifact_bytes > actual_options.batch_artifact_bytes:
                                 values = page.outcome.model_dump()
                                 values.update(

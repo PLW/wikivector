@@ -182,6 +182,24 @@ def test_default_target_and_sentence_aligned_overlap_have_exact_word_counts() ->
     validate_chunked_document(result, builder)
 
 
+def test_pinned_token_memoization_preserves_every_chunk_record(tmp_path, monkeypatch) -> None:
+    from tests.unit.test_tokenization import _cache, _load
+
+    _cache(tmp_path)
+    builder = EmbeddingInputBuilder(_load(tmp_path), InputPolicy(metadata_max_tokens=12))
+    parsed = _parsed(
+        "a café β. " * 80 + "\n\n== Other section ==\n" + "β café a. " * 60,
+        title="a " * 30,
+    )
+    policy = ChunkingPolicy(target_tokens=32, overlap_tokens=8)
+    scoped = chunk_document(parsed, builder, policy)
+    monkeypatch.setattr(EmbeddingInputBuilder, "for_operation", lambda self: self)
+    independent = chunk_document(parsed, builder, policy)
+    assert scoped.model_dump_json() == independent.model_dump_json()
+    validate_chunked_document(scoped, builder)
+    _assert_coverage(scoped)
+
+
 def test_long_unpunctuated_material_uses_flagged_fallback_without_losing_unicode() -> None:
     text = "λ界🙂é " * 140
     parsed = _parsed(text)

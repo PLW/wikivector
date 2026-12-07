@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "description": "First bounded H100 experiment: four adapters and matched zero/two-shot BM25 controls. Expand only; every active training configuration still needs an H100 smoke qualification.",
+  "ranks": [8, 16],
+  "alpha_over_rank": 2,
+  "max_training_runs": 8,
+  "max_eval_variants": 24,
+  "evaluation": {
+    "qa_split": "dev",
+    "tracks": ["known_source", "heldout_article"],
+    "description": "Choose settings using development questions in both tracks. Run selected configurations on the locked test questions only after selection."
+  },
+  "placements": [
+    {
+      "placement_id": "attention",
+      "enabled": true,
+      "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
+      "expert_last_n_layers": null
+    },
+    {
+      "placement_id": "attention_plus_last4_expert_layers",
+      "enabled": true,
+      "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_up_proj", "down_proj"],
+      "expert_last_n_layers": 4,
+      "description": "Attention adapters in all layers plus fused expert MLP projections in the final four model layers. The runtime must report and verify actual matches and A/B shapes."
+    },
+    {
+      "placement_id": "attention_plus_all_expert_layers",
+      "enabled": false,
+      "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_up_proj", "down_proj"],
+      "expert_last_n_layers": null,
+      "description": "Optional full expert placement. Its adapter/optimizer footprint can be large; do not assume single-H100 feasibility."
+    }
+  ],
+  "quantization_profiles": [
+    {
+      "profile_id": "nf4",
+      "enabled": true,
+      "model": "unsloth/gpt-oss-120b-unsloth-bnb-4bit",
+      "model_revision": "13234b7e8100cf5513ef743648c325d85facdd8c",
+      "method": "bitsandbytes",
+      "expected_quant_type": "nf4",
+      "qualification_required": true
+    },
+    {
+      "profile_id": "fp4",
+      "enabled": false,
+      "model": null,
+      "model_revision": null,
+      "method": "bitsandbytes",
+      "expected_quant_type": "fp4",
+      "qualification_required": true,
+      "description": "Provide a compatible GPT-OSS checkpoint and immutable revision whose stored BitsAndBytes quantization metadata is actually FP4 before enabling. A flag cannot convert the NF4 checkpoint into FP4. Native MXFP4 is a different format and is not this profile."
+    }
+  ],
+  "retrieval": {
+    "top_k": [1, 3, 5],
+    "few_shot_count": [0, 2],
+    "include_adapter_bm25": false,
+    "description": "top_k counts retrieved passages; few_shot_count counts training-QA demonstrations. Closed-book controls are generated for each demonstration count. Enabling the full adapter/RAG cross-product expands this initial grid from 16 to 40 evaluation configs and requires a larger explicit cap."
+  },
+  "planning": {
+    "training_examples": 2000,
+    "mean_training_tokens": 768,
+    "mean_supervised_tokens": 192,
+    "base_prompt_tokens": 256,
+    "tokens_per_demo": 256,
+    "tokens_per_retrieved_passage": 256,
+    "description": "Planning assumptions, not measured counts, costs or runtime promises. Replace with tokenized dataset statistics after preflight."
+  }
+}

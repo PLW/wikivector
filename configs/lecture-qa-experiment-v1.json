@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "description": "Grounded GPT-6 Pro QA, single-H100 GPT-OSS QLoRA, and controlled BM25 comparison. Paths are relative to this configuration unless absolute. Bind an immutable QA bank before training/evaluation.",
+  "output_dir": "../data/lecture-qa-v1",
+  "source": {
+    "inputs": [],
+    "stream_root": null,
+    "run_manifest": null,
+    "seed": "lecture-qa-v1",
+    "partition_fractions": {"train": 0.8, "dev": 0.1, "test": 0.1},
+    "max_passages": 20000,
+    "max_per_document": 8
+  },
+  "teacher": {
+    "api_style": "responses",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "gpt-6-astra",
+    "reasoning": {"mode": "pro", "effort": "high"},
+    "background": true,
+    "structured_output": true,
+    "examples_per_passage": 3,
+    "max_passages": 1500,
+    "max_output_tokens": 32768,
+    "max_requests_per_run": 5,
+    "concurrency": 2,
+    "timeout_seconds": 120,
+    "max_wait_seconds": 1800,
+    "poll_interval_seconds": 5,
+    "max_retries": 0
+  },
+  "qa": {
+    "seed": "lecture-qa-v1",
+    "known_source_holdout_fraction": 0.2,
+    "known_source_dev_fraction": 0.1,
+    "system_prompt": "You are a university lecture copilot for modern AI systems. Answer the question accurately and concisely. Explain key ideas clearly. If you do not know, say so. Do not invent facts or citations."
+  },
+  "bm25": {
+    "corpus_scope": "training_qa_sources",
+    "partitions": ["train"],
+    "k1": 1.2,
+    "b": 0.75,
+    "stopwords": [],
+    "include_title": true,
+    "top_k": 3,
+    "max_context_tokens": 1400,
+    "max_context_chars": 12000,
+    "max_passages_per_document": 2
+  },
+  "evaluation": {
+    "training_config": null,
+    "qa_bank": null,
+    "index_path": null,
+    "adapter_path": null,
+    "arms": ["base", "bm25", "qlora"],
+    "qa_split": "test",
+    "tracks": ["known_source", "heldout_article"],
+    "max_questions_per_track": 100,
+    "review_questions_per_track": 20,
+    "max_new_tokens": 384,
+    "few_shot_count": 0,
+    "seed": 3407
+  }
+}

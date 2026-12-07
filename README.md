@@ -50,6 +50,13 @@ versioned selections. `bash scripts/modern_ai_runbook.sh help` lists every step;
 [query specification](docs/MODERN_AI_QUERY_SPEC.md) defines 40 independent texts
 in seven reporting groups. Cutoffs are supplied explicitly after review.
 
+[The grounded QA and QLoRA/BM25 runbook](docs/LECTURE_QA_RUNBOOK.md) starts from
+frozen selected passages, generates a bounded GPT-6 Pro QA bank, and compares
+base GPT-OSS-120B, BM25 retrieval, and configurable low-rank adapters. It includes
+an isolated H100 qualification recipe, a dev-only architecture/retrieval matrix,
+locked test evaluation and blinded human review. The training recipe must pass
+its GPU smoke and adapter reload checks on the actual H100.
+
 [The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
 bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
 separates measured results from the A10-host gate, and [ANN qualification](docs/PHASE8_ANN.md)

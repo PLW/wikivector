@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Optional experiment; CPU stages need only Python, training uses its own venv.
+set -Eeuo pipefail
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd -- "$repo_root"
+operation="${1:-help}"
+if (($#)); then shift; fi
+qa_python="${WV_QA_PYTHON:-python3}"
+
+case "$operation" in
+  help|-h|--help)
+    cat <<'USAGE'
+Lecture QA experiment runbook (details in docs/LECTURE_QA_RUNBOOK.md)
+
+CPU/data steps, in order:
+  prepare --input SELECTED.jsonl [--config EXPERIMENT.json]
+  prepare --stream-root STREAM --run-manifest RUN.json [--config EXPERIMENT.json]
+  generate --max-requests 5 [--config EXPERIMENT.json]
+  freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
+  bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
+  index --config BOUND_EXPERIMENT.json
+  matrix --config BOUND_EXPERIMENT.json
+
+Isolated H100 environment and qualification:
+  setup-training                  installs into WV_TRAIN_VENV (explicit operation)
+  inspect --config BOUND_TRAINING.json
+  smoke --config BOUND_TRAINING.json --max-steps 20
+  reload --config BOUND_TRAINING.json --adapter SMOKE_ADAPTER_DIR
+  train --config BOUND_TRAINING.json
+  reload --config BOUND_TRAINING.json --adapter TRAIN_ADAPTER_DIR
+  evaluate --config BOUND_EXPERIMENT.json --qa-split dev
+  review --review-csv SCORED.csv --review-key KEY.csv --output SUMMARY.json
+
+Use dev to select settings. Run the frozen test comparison after settings are fixed.
+WV_QA_PYTHON selects Python for all commands; activate the training venv or set it
+to that venv's Python before inspect/smoke/train/reload/evaluate.
+setup-training uses WV_TRAIN_PYTHON (default python3.12) to create its venv.
+Generation calls the configured paid teacher; its default cap is five requests.
+Matrix writes configurations and a manifest; it does not launch the grid.
+USAGE
+    ;;
+  prepare|generate|freeze|bind|index|matrix|evaluate)
+    exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
+    ;;
+  inspect|smoke|train|reload)
+    exec "$qa_python" -m experiments.lecture_qa.train --mode "$operation" "$@"
+    ;;
+  review)
+    exec "$qa_python" -m experiments.lecture_qa.review "$@"
+    ;;
+  setup-training)
+    if (($#)); then printf 'setup-training takes no arguments; use WV_TRAIN_VENV.\n' >&2; exit 2; fi
+    train_venv="${WV_TRAIN_VENV:-$HOME/.venvs/wikivector-gptoss}"
+    train_python="${WV_TRAIN_PYTHON:-python3.12}"
+    "$train_python" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else "The pinned training recipe requires Python 3.12")'
+    "$train_python" -m venv "$train_venv"
+    "$train_venv/bin/python" -m pip install --upgrade pip
+    "$train_venv/bin/python" -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu128
+    "$train_venv/bin/python" -m pip install -r experiments/lecture_qa/requirements-training.txt
+    "$train_venv/bin/python" -m pip check
+    printf 'Use: export WV_QA_PYTHON=%q\n' "$train_venv/bin/python"
+    ;;
+  *) printf 'Unknown operation: %s. Run: bash scripts/lecture_qa_runbook.sh help\n' "$operation" >&2; exit 2 ;;
+esac

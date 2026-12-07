@@ -7,8 +7,8 @@ wv_image_metadata
 run_check() {
   case "$1" in
     lint)
-      wv_compose run --rm --no-deps tool ruff check src tests scripts
-      wv_compose run --rm --no-deps tool ruff format --check src tests scripts
+      wv_compose run --rm --no-deps tool ruff check src tests scripts experiments
+      wv_compose run --rm --no-deps tool ruff format --check src tests scripts experiments
       ;;
     typecheck) wv_compose run --rm --no-deps tool mypy src/wikivector tests/typecheck_protocols.py ;;
     # ASGI's in-process test client uses an asyncio Unix socketpair. Internet

@@ -1,8 +1,9 @@
-"""Bounded, conservative title/lead screening before passage construction.
+"""Versioned, bounded title/lead screening before passage construction.
 
 This is a candidate-reduction heuristic, not a relevance or recall guarantee.
-The scanner does not expand templates or parse a whole article. If it cannot
-reliably identify the leading prose, the article remains a candidate.
+The lead scanner does not expand arbitrary templates or parse a whole article.
+v1 retains uncertain leads. v2 makes that choice explicit and applies bounded
+article quality checks only to provisional candidates.
 """
 
 from __future__ import annotations
@@ -10,12 +11,25 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass
-from typing import Literal, Self
+from typing import Any, Literal, Self, cast
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import (
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from wikivector.contracts import NonBlank, Record
 from wikivector.identity import config_hash
+from wikivector.source.article_quality import (
+    ArticleQualityEvidence,
+    ArticleQualityPolicy,
+    assess_article_quality,
+    is_nonprose_template,
+    render_inline_template,
+)
 
 
 class ScreeningRule(Record):
@@ -48,15 +62,36 @@ class ScreeningRule(Record):
 
 
 class ScreeningPolicy(Record):
-    implementation: Literal["wikivector.article-screen.v1"] = "wikivector.article-screen.v1"
+    implementation: Literal["wikivector.article-screen.v1", "wikivector.article-screen.v2"] = (
+        "wikivector.article-screen.v1"
+    )
     rules: tuple[ScreeningRule, ...] = Field(min_length=1, max_length=1024)
     max_scan_bytes: int = Field(default=64 * 1024, ge=64, le=1024 * 1024)
     max_lead_chars: int = Field(default=4096, ge=1, le=65536)
+    quality: ArticleQualityPolicy | None = None
+    unknown_lead_action: Literal["keep", "reject"] | None = None
+
+    @model_serializer(mode="wrap")
+    def versioned_serialization(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        payload = cast(dict[str, Any], handler(self))
+        if self.implementation == "wikivector.article-screen.v1":
+            payload.pop("quality", None)
+            payload.pop("unknown_lead_action", None)
+        return payload
 
     @model_validator(mode="after")
     def unique_rules(self) -> Self:
         if len({rule.rule_id for rule in self.rules}) != len(self.rules):
             raise ValueError("screening rule IDs must be unique")
+        if self.implementation == "wikivector.article-screen.v2":
+            if self.quality is None or self.unknown_lead_action is None:
+                raise ValueError("v2 screening requires explicit quality and unknown_lead_action")
+        elif (
+            self.quality is not None
+            or self.unknown_lead_action is not None
+            or {"quality", "unknown_lead_action"}.intersection(self.model_fields_set)
+        ):
+            raise ValueError("v1 screening policy does not accept v2 settings")
         return self
 
     @property
@@ -84,10 +119,27 @@ class ScreeningMatch(Record):
 
 class ArticleScreenDecision(Record):
     admitted: bool
-    reason: Literal["matched_rule", "unknown_lead", "no_match"]
+    reason: Literal[
+        "matched_rule",
+        "unknown_lead",
+        "no_match",
+        "unknown_lead_rejected",
+        "empty_lead",
+        "stub_article",
+        "short_article",
+        "unknown_quality",
+    ]
     matched_rule_ids: tuple[NonBlank, ...]
     matches: tuple[ScreeningMatch, ...]
     lead: LeadExtraction
+    quality: ArticleQualityEvidence | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_absent_quality(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        payload = cast(dict[str, Any], handler(self))
+        if self.quality is None:
+            payload.pop("quality", None)
+        return payload
 
 
 _HEADING = re.compile(r"={1,6}[^\r\n]*?={1,6}[ \t]*(?:\r?\n|$)")
@@ -296,10 +348,53 @@ def _bounded_prefix(text: str, limit: int) -> tuple[str, bool]:
     return prefix, len(prefix) != len(text)
 
 
+def _skip_image_link(text: str, start: int) -> int | None:
+    """v2: skip a whole nonprose image/category link, including nested captions."""
+    depth = 0
+    position = start
+    while position < len(text):
+        if text.startswith("<!--", position):
+            end = text.find("-->", position + 4)
+            if end < 0:
+                return None
+            position = end + 3
+        elif text.startswith("{{", position):
+            template_end = _skip_template(text, position)
+            if template_end is None:
+                return None
+            position = template_end
+        elif (
+            text.startswith("<", position)
+            and (tag := _tag(text, position)) is not None
+            and tag.name in {"nowiki", "pre", "syntaxhighlight", "source"}
+        ):
+            block_end = _skip_html(text, position, tag)
+            if block_end is None:
+                return None
+            position = block_end
+        elif text.startswith("[[", position):
+            depth += 1
+            if depth > 64:
+                return None
+            position += 2
+        elif text.startswith("]]", position):
+            depth -= 1
+            position += 2
+            if depth == 0:
+                return position
+        else:
+            position += 1
+    return None
+
+
 def extract_lead(
-    wikitext: str, *, max_scan_bytes: int = 64 * 1024, max_lead_chars: int = 4096
+    wikitext: str,
+    *,
+    max_scan_bytes: int = 64 * 1024,
+    max_lead_chars: int = 4096,
+    version: Literal[1, 2] = 1,
 ) -> LeadExtraction:
-    """Extract the first leading prose paragraph, or explain conservative admission.
+    """Extract the first leading prose paragraph, or explain extraction uncertainty.
 
     Positions in returned screening evidence refer to normalized visible text,
     not raw wikitext offsets. Unknown templates are never silently assumed empty.
@@ -347,7 +442,18 @@ def extract_lead(
             if end is None:
                 return finish("unclosed_or_deep_template")
             name = _template_name(text, position, end)
-            if (
+            if version == 2:
+                if not is_nonprose_template(name):
+                    rendered, uncertainties = render_inline_template(text[position:end])
+                    if rendered:
+                        parts.append(rendered)
+                        visible_chars += len(rendered)
+                        line_start = False
+                    if uncertainties:
+                        ambiguous = ambiguous or uncertainties[0]
+                elif parts:
+                    parts.append(" ")
+            elif (
                 name not in _LAYOUT_NAMES
                 and name not in _CITATIONS
                 and not name.startswith(_LAYOUT_PREFIXES)
@@ -383,6 +489,19 @@ def extract_lead(
             position = magic.end()
             continue
         if text.startswith("[[", position):
+            if version == 2:
+                pipe = text.find("|", position + 2)
+                closer = text.find("]]", position + 2)
+                target_end = min((end for end in (pipe, closer) if end >= 0), default=len(text))
+                initial_target = text[position + 2 : target_end].strip()
+                if not initial_target.startswith(":") and initial_target.partition(":")[
+                    0
+                ].casefold() in {"file", "image", "category"}:
+                    image_end = _skip_image_link(text, position)
+                    if image_end is None:
+                        return finish("unclosed_or_nested_link")
+                    position = image_end
+                    continue
             end = text.find("]]", position + 2)
             if end < 0 or "[[" in text[position + 2 : end]:
                 return finish("unclosed_or_nested_link")
@@ -469,7 +588,7 @@ def extract_lead(
 
 
 class ArticleScreener:
-    """Compile a reviewed rule bank once; admit the OR over its title/lead matches."""
+    """Compile rules once, then apply versioned uncertainty and article quality gates."""
 
     def __init__(self, policy: ScreeningPolicy) -> None:
         self.policy = ScreeningPolicy.model_validate(policy)
@@ -477,7 +596,12 @@ class ArticleScreener:
             (rule, re.compile(rule.pattern, re.IGNORECASE if rule.ignore_case else 0))
             for rule in self.policy.rules
         )
-        self._needs_lead = any(rule.scope != "title" for rule in self.policy.rules)
+        self._query_needs_lead = any(rule.scope != "title" for rule in self.policy.rules)
+        self._needs_lead = self._query_needs_lead or (
+            self.policy.implementation == "wikivector.article-screen.v2"
+            and self.policy.quality is not None
+            and self.policy.quality.reject_empty_lead
+        )
 
     def screen(self, title: str, wikitext: str) -> ArticleScreenDecision:
         if type(title) is not str:
@@ -487,6 +611,7 @@ class ArticleScreener:
                 wikitext,
                 max_scan_bytes=self.policy.max_scan_bytes,
                 max_lead_chars=self.policy.max_lead_chars,
+                version=2 if self.policy.implementation == "wikivector.article-screen.v2" else 1,
             )
             if self._needs_lead
             else LeadExtraction(status="not_requested", text="", scanned_bytes=0)
@@ -519,11 +644,50 @@ class ArticleScreener:
                 )
             if found:
                 matched.append(rule.rule_id)
-        unknown = self._needs_lead and lead.status == "unknown"
+        unknown = self._query_needs_lead and lead.status == "unknown"
+        v2 = self.policy.implementation == "wikivector.article-screen.v2"
+        unknown_kept = unknown and (not v2 or self.policy.unknown_lead_action == "keep")
+        admitted = bool(matched) or unknown_kept
+        reason: Literal[
+            "matched_rule",
+            "unknown_lead",
+            "no_match",
+            "unknown_lead_rejected",
+            "empty_lead",
+            "stub_article",
+            "short_article",
+            "unknown_quality",
+        ] = (
+            "matched_rule"
+            if matched
+            else "unknown_lead"
+            if unknown_kept
+            else "unknown_lead_rejected"
+            if unknown
+            else "no_match"
+        )
+        quality: ArticleQualityEvidence | None = None
+        if v2 and admitted:
+            assert self.policy.quality is not None
+            quality = assess_article_quality(
+                wikitext,
+                lead_text=lead.text,
+                policy=self.policy.quality,
+                lead_status=lead.status,
+                lead_reason=lead.reason,
+            )
+            if quality.status == "fail" or (
+                quality.status == "unknown"
+                and self.policy.quality.unknown_quality_action == "reject"
+            ):
+                admitted = False
+                assert quality.reason is not None
+                reason = quality.reason
         return ArticleScreenDecision(
-            admitted=bool(matched) or unknown,
-            reason="matched_rule" if matched else "unknown_lead" if unknown else "no_match",
+            admitted=admitted,
+            reason=reason,
             matched_rule_ids=tuple(matched),
             matches=tuple(evidence),
             lead=lead,
+            quality=quality,
         )

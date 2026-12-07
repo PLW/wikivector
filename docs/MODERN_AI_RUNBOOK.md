@@ -33,8 +33,11 @@ experiments is the priority. Do not interleave ingestion modes on the same shard
 
 ## Recommended: screen articles before starting the GPU stage
 
-The [screening specification](MODERN_AI_SCREENING.md) explains the initial 45-rule
-policy, unknown-lead retention, provenance and recall audit. This prepass reads
+The [screening specification](MODERN_AI_SCREENING.md) explains the 45-rule
+policy, configurable article-quality minimums, provenance and recall audit.
+The recommended v2 policy requires an actual regex match, at least 150 words of
+article prose, a nonempty lead and no observed article stub tag. Byte and
+sentence minimums are configurable but initially disabled. This prepass reads
 the 19 compressed archives on CPU and writes admitted articles' full wikitext
 and original source identities to a separate reduced corpus. It does not load
 the encoder or require prepared query vectors.
@@ -56,7 +59,7 @@ the screen policy is a separate, versioned input. With the original inventory
 already present, start a bounded **CPU-only** pilot:
 
 ```bash
-export WV_CAMPAIGN_SCREENING_POLICY="$PWD/configs/modern-ai-screening-v1.json"
+export WV_CAMPAIGN_SCREENING_POLICY="$PWD/configs/modern-ai-screening-v2.json"
 WV_CAMPAIGN_SCREEN_PILOT="$HOME/modern-ai-screen-pilot-$(date -u +%Y%m%dT%H%M%SZ).json"
 bash scripts/modern_ai_runbook.sh screen \
   --screening-policy "$WV_CAMPAIGN_SCREENING_POLICY" \
@@ -75,11 +78,47 @@ of the resolved CPU count and the number of requested shards.
 
 Inspect `admission_fraction`, `counts.eligible_records`,
 `counts.candidate_articles`, `counts.rejected_articles`, `counts.unknown_leads`
-and `counts.failed_outcomes`. Unknown leads are retained, not silently rejected.
+and `counts.failed_outcomes`, together with `regex_admitted_articles` and
+`decision_counts`. The admission fraction uses **eligible articles** as its
+denominator. The new v2 campaign policy rejects uncertainty without a match;
+the original v1 policy retained it. A quality failure can also reject an article
+that matched the title/lead rules. Every enabled quality minimum is required.
 The pilot's ratio describes only its examined prefix; it is not a whole-Wikipedia
 retention forecast or a topical-recall measurement.
 
-Complete the screen across the pinned inventory with the same policy. Accepted
+Inspect saved evidence before starting the full pass:
+
+```bash
+WV_CAMPAIGN_PILOT_CORPUS="$(python3 - "$WV_CAMPAIGN_SCREEN_PILOT" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding='utf-8') as source:
+    print(json.load(source)['output'])
+PY
+)"
+bash scripts/modern_ai_runbook.sh screen-diagnostics \
+  --screened-corpus "$WV_CAMPAIGN_PILOT_CORPUS" \
+  --shard first --max-batches 2 --examples-per-reason 3
+```
+
+This reads the first two committed screening batches and verifies their saved
+payloads. It works on a partial pilot and does not rescan compressed XML or load
+an encoder. It reports unknown-lead reasons, regex-admission examples and
+rejection examples. Primary decision counts are exact for the inspected batches;
+rejected article examples come from the retained audit sample. To inspect the
+old pilot, pass its original `output` path to `--screened-corpus` instead. The
+command defaults to 16 batches when the bound is omitted.
+
+The original v1 files and decisions remain readable. A v2 policy produces a
+separate corpus identity; it does not reinterpret the 522 unknown-only admissions
+in the original pilot. Copy the v2 JSON to a new policy file when experimenting
+with thresholds. A word floor of zero disables the word test; a byte floor of
+1,024 and a word floor of 150 requires both. The sentence floor is approximate
+and is disabled initially to avoid making prose style an unnecessary gate.
+
+After reviewing the new pilot, complete the screen across the pinned inventory
+with the same policy. Accepted
 screening batches are reused:
 
 ```bash
@@ -110,7 +149,7 @@ Keep the host report so the same path can be recovered in a later shell.
 Each completed screen shard has `shards/<id>/manifest.json`, with immutable
 candidate-parts references, full source counts, overlapping `rule_counts` and a
 `rejected_sample` artifact reference. The default sample retains the 64
-lowest-hash confident rejections per shard, with source identity, inspected lead
+lowest-hash rejections per shard, with source identity, inspected lead
 and decision evidence. It does not copy rejected article bodies; use the source
 reference to inspect body content when auditing missed passages. The sample
 count per shard and total rejected counts support a stratified audit. Completion

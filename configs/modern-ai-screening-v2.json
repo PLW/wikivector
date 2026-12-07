@@ -1,0 +1,603 @@
+{
+  "implementation": "wikivector.article-screen.v2",
+  "max_scan_bytes": 65536,
+  "max_lead_chars": 4096,
+  "unknown_lead_action": "reject",
+  "quality": {
+    "min_article_words": 150,
+    "min_article_bytes": 0,
+    "min_article_sentences": 0,
+    "reject_empty_lead": true,
+    "reject_stub_templates": true,
+    "max_scan_bytes": 262144,
+    "unknown_quality_action": "reject"
+  },
+  "rules": [
+    {
+      "rule_id": "arch-neural-network",
+      "pattern": "\\b(?:neural[\\s\\u2010-\\u2015_-]+networks?|multi[\\s\\u2010-\\u2015_-]*layer[\\s\\u2010-\\u2015_-]+perceptrons?|perceptrons?|activation[\\s\\u2010-\\u2015_-]+functions?|hidden[\\s\\u2010-\\u2015_-]+layers?|connectionism)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-neural-network"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Neural-network concepts and their directly named components; each alternative is sufficient."
+    },
+    {
+      "rule_id": "arch-deep-learning",
+      "pattern": "\\b(?:deep[\\s\\u2010-\\u2015_-]+learning|representation[\\s\\u2010-\\u2015_-]+learning|feature[\\s\\u2010-\\u2015_-]+learning|deep[\\s\\u2010-\\u2015_-]+neural[\\s\\u2010-\\u2015_-]+networks?)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-deep-learning"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Deep and representation learning, including the standard neural-network wording."
+    },
+    {
+      "rule_id": "arch-convolutional-network",
+      "pattern": "\\b(?:convolutional[\\s\\u2010-\\u2015_-]+(?:neural[\\s\\u2010-\\u2015_-]+)?networks?|convolution[\\s\\u2010-\\u2015_-]+kernels?|pooling[\\s\\u2010-\\u2015_-]+layers?|image[\\s\\u2010-\\u2015_-]+classification)\\b|(?:\\b(?:CNNs?)\\b[\\s\\S]{0,160}\\b(?:neural|convolutional|learning|vision|classification)\\b|\\b(?:neural|convolutional|learning|vision|classification)\\b[\\s\\S]{0,160}\\b(?:CNNs?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-convolutional-network"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Full convolutional-network terms or CNN near a learning/vision anchor; the news acronym alone is insufficient."
+    },
+    {
+      "rule_id": "arch-recurrent-network",
+      "pattern": "\\b(?:recurrent[\\s\\u2010-\\u2015_-]+(?:neural[\\s\\u2010-\\u2015_-]+)?networks?|long[\\s\\u2010-\\u2015_-]+short[\\s\\u2010-\\u2015_-]*term[\\s\\u2010-\\u2015_-]+memory|gated[\\s\\u2010-\\u2015_-]+recurrent[\\s\\u2010-\\u2015_-]+units?|sequence[\\s\\u2010-\\u2015_-]+models?)\\b|(?:\\b(?:RNNs?|LSTMs?|GRUs?)\\b[\\s\\S]{0,160}\\b(?:neural|recurrent|memory|sequence|learning)\\b|\\b(?:neural|recurrent|memory|sequence|learning)\\b[\\s\\S]{0,160}\\b(?:RNNs?|LSTMs?|GRUs?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-recurrent-network"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Sequence architectures, with contextual alternatives for their abbreviated names."
+    },
+    {
+      "rule_id": "arch-transformer",
+      "pattern": "\\b(?:self[\\s\\u2010-\\u2015_-]+attention|vision[\\s\\u2010-\\u2015_-]+transformers?|generative[\\s\\u2010-\\u2015_-]+pre[\\s\\u2010-\\u2015_-]*trained[\\s\\u2010-\\u2015_-]+transformers?)\\b|(?:\\b(?:transformers?)\\b[\\s\\S]{0,160}\\b(?:neural|attention|language[\\s\\u2010-\\u2015_-]+model|deep[\\s\\u2010-\\u2015_-]+learning|architecture)\\b|\\b(?:neural|attention|language[\\s\\u2010-\\u2015_-]+model|deep[\\s\\u2010-\\u2015_-]+learning|architecture)\\b[\\s\\S]{0,160}\\b(?:transformers?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-transformer"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Transformer must have an architectural/learning cue; electrical transformers are not admitted by the bare noun."
+    },
+    {
+      "rule_id": "arch-attention",
+      "pattern": "\\b(?:attention[\\s\\u2010-\\u2015_-]+mechanisms?|self[\\s\\u2010-\\u2015_-]+attention|cross[\\s\\u2010-\\u2015_-]+attention|multi[\\s\\u2010-\\u2015_-]*head[\\s\\u2010-\\u2015_-]+attention|scaled[\\s\\u2010-\\u2015_-]+dot[\\s\\u2010-\\u2015_-]*product[\\s\\u2010-\\u2015_-]+attention)\\b|(?:\\b(?:attention)\\b[\\s\\S]{0,160}\\b(?:neural|transformer|encoder|decoder)\\b|\\b(?:neural|transformer|encoder|decoder)\\b[\\s\\S]{0,160}\\b(?:attention)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-attention"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Attention mechanisms and named variants; ordinary human attention alone does not match."
+    },
+    {
+      "rule_id": "arch-positional-encoding",
+      "pattern": "\\b(?:position(?:al)?[\\s\\u2010-\\u2015_-]+encodings?|position(?:al)?[\\s\\u2010-\\u2015_-]+embeddings?|rotary[\\s\\u2010-\\u2015_-]+embeddings?|token[\\s\\u2010-\\u2015_-]+embeddings?|context[\\s\\u2010-\\u2015_-]+windows?|sequence[\\s\\u2010-\\u2015_-]+models?)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-positional-encoding"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Position, token and context representations without requiring all terms from the query line."
+    },
+    {
+      "rule_id": "arch-residual-normalization",
+      "pattern": "\\b(?:residual[\\s\\u2010-\\u2015_-]+(?:connections?|networks?|learning)|skip[\\s\\u2010-\\u2015_-]+connections?|layer[\\s\\u2010-\\u2015_-]+normali[sz]ation|batch[\\s\\u2010-\\u2015_-]+normali[sz]ation|RMS[\\s\\u2010-\\u2015_-]*norm|ResNet)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-residual-normalization"
+      ],
+      "group_ids": [
+        "core-neural-architectures"
+      ],
+      "description": "Residual paths and normalization terminology, including British spelling and common architecture names."
+    },
+    {
+      "rule_id": "train-backpropagation",
+      "pattern": "\\b(?:back[\\s\\u2010-\\u2015_-]*propagation|automatic[\\s\\u2010-\\u2015_-]+differentiation|algorithmic[\\s\\u2010-\\u2015_-]+differentiation|chain[\\s\\u2010-\\u2015_-]+rule|computational[\\s\\u2010-\\u2015_-]+graphs?)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "train-backpropagation"
+      ],
+      "group_ids": [
+        "training-optimization"
+      ],
+      "description": "Backpropagation and prerequisite differentiation concepts, including the chain rule."
+    },
+    {
+      "rule_id": "train-stochastic-gradient-descent",
+      "pattern": "\\b(?:(?:stochastic[\\s\\u2010-\\u2015_-]+|mini[\\s\\u2010-\\u2015_-]*batch[\\s\\u2010-\\u2015_-]+)?gradient[\\s\\u2010-\\u2015_-]+descent|learning[\\s\\u2010-\\u2015_-]+rates?|mini[\\s\\u2010-\\u2015_-]*batch[\\s\\u2010-\\u2015_-]+learning)\\b|(?:\\b(?:SGD)\\b[\\s\\S]{0,160}\\b(?:gradient|optimi[sz]ation|learning)\\b|\\b(?:gradient|optimi[sz]ation|learning)\\b[\\s\\S]{0,160}\\b(?:SGD)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "train-stochastic-gradient-descent"
+      ],
+      "group_ids": [
+        "training-optimization"
+      ],
+      "description": "Gradient descent and learning-rate concepts; SGD requires an optimization/learning cue."
+    },
+    {
+      "rule_id": "train-adam",
+      "pattern": "\\b(?:RMSProp|adaptive[\\s\\u2010-\\u2015_-]+(?:moment[\\s\\u2010-\\u2015_-]+estimation|learning[\\s\\u2010-\\u2015_-]+rates?)|momentum[\\s\\u2010-\\u2015_-]+(?:methods?|optimi[sz]ation))\\b|(?:\\b(?:AdamW?|Adamax|Nadam)\\b[\\s\\S]{0,160}\\b(?:optimi[sz](?:er|ation)|gradient|learning[\\s\\u2010-\\u2015_-]+rate)\\b|\\b(?:optimi[sz](?:er|ation)|gradient|learning[\\s\\u2010-\\u2015_-]+rate)\\b[\\s\\S]{0,160}\\b(?:AdamW?|Adamax|Nadam)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "train-adam"
+      ],
+      "group_ids": [
+        "training-optimization"
+      ],
+      "description": "Optimizer names with context for Adam, so a personal name alone does not match."
+    },
+    {
+      "rule_id": "train-loss-generalization",
+      "pattern": "\\b(?:loss[\\s\\u2010-\\u2015_-]+functions?|cost[\\s\\u2010-\\u2015_-]+functions?|empirical[\\s\\u2010-\\u2015_-]+risk[\\s\\u2010-\\u2015_-]+minimi[sz]ation|overfitting|underfitting|regulari[sz]ation|generali[sz]ation[\\s\\u2010-\\u2015_-]+error|cross[\\s\\u2010-\\u2015_-]+validation)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "train-loss-generalization"
+      ],
+      "group_ids": [
+        "training-optimization"
+      ],
+      "description": "Loss, risk and generalization concepts; broad prerequisite terms intentionally admit some non-neural statistics."
+    },
+    {
+      "rule_id": "train-gradient-stability",
+      "pattern": "\\b(?:(?:vanishing|exploding)[\\s\\u2010-\\u2015_-]+gradients?|weight[\\s\\u2010-\\u2015_-]+initiali[sz]ation|gradient[\\s\\u2010-\\u2015_-]+clipping|Xavier[\\s\\u2010-\\u2015_-]+initiali[sz]ation|He[\\s\\u2010-\\u2015_-]+initiali[sz]ation)\\b|(?:\\b(?:dropout)\\b[\\s\\S]{0,160}\\b(?:neural|regulari[sz]ation|learning|training|network)\\b|\\b(?:neural|regulari[sz]ation|learning|training|network)\\b[\\s\\S]{0,160}\\b(?:dropout)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "train-gradient-stability"
+      ],
+      "group_ids": [
+        "training-optimization"
+      ],
+      "description": "Gradient stability and initialization, with a neural/learning cue for ambiguous dropout."
+    },
+    {
+      "rule_id": "math-entropy",
+      "pattern": "\\b(?:Shannon[\\s\\u2010-\\u2015_-]+entropy|information[\\s\\u2010-\\u2015_-]+theory|information[\\s\\u2010-\\u2015_-]+entropy|probability[\\s\\u2010-\\u2015_-]+distributions?|differential[\\s\\u2010-\\u2015_-]+entropy|mutual[\\s\\u2010-\\u2015_-]+information)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-entropy"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Information-theoretic entropy and probability distributions; thermodynamic entropy alone is not a broad lead trigger."
+    },
+    {
+      "rule_id": "math-cross-entropy",
+      "pattern": "\\b(?:cross[\\s\\u2010-\\u2015_-]+entropy|Kullback[\\s\\u2010-\\u2015_-]+Leibler(?:[\\s\\u2010-\\u2015_-]+divergence)?|relative[\\s\\u2010-\\u2015_-]+entropy|maximum[\\s\\u2010-\\u2015_-]+likelihood(?:[\\s\\u2010-\\u2015_-]+estimation)?|KL[\\s\\u2010-\\u2015_-]+divergence)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-cross-entropy"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Cross entropy, divergence and likelihood-estimation foundations with punctuation-tolerant names."
+    },
+    {
+      "rule_id": "math-softmax",
+      "pattern": "\\b(?:softmax|logits?|categorical[\\s\\u2010-\\u2015_-]+distributions?|multinomial[\\s\\u2010-\\u2015_-]+distributions?|logistic[\\s\\u2010-\\u2015_-]+regression)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-softmax"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Softmax and its probabilistic/statistical prerequisites."
+    },
+    {
+      "rule_id": "math-bayesian-inference",
+      "pattern": "\\b(?:Bayesian[\\s\\u2010-\\u2015_-]+(?:inference|statistics|networks?|probability|models?|learning)|Bayes[\\u2019\\']?[\\s\\u2010-\\u2015_-]+theorem|prior[\\s\\u2010-\\u2015_-]+(?:probability|distributions?)|posterior[\\s\\u2010-\\u2015_-]+(?:probability|distributions?)|probabilistic[\\s\\u2010-\\u2015_-]+models?)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-bayesian-inference"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Bayesian inference and explicit prior/posterior probability concepts, not the words prior or posterior alone."
+    },
+    {
+      "rule_id": "math-bias-variance",
+      "pattern": "\\b(?:bias[\\s\\u2010-\\u2015_-]+variance|statistical[\\s\\u2010-\\u2015_-]+learning[\\s\\u2010-\\u2015_-]+theory|Vapnik[\\s\\u2010-\\u2015_-]+Chervonenkis|VC[\\s\\u2010-\\u2015_-]+dimension|PAC[\\s\\u2010-\\u2015_-]+learning|probably[\\s\\u2010-\\u2015_-]+approximately[\\s\\u2010-\\u2015_-]+correct)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-bias-variance"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Statistical learning theory, VC/PAC terminology and bias-variance tradeoffs."
+    },
+    {
+      "rule_id": "math-stochastic-approximation",
+      "pattern": "\\b(?:stochastic[\\s\\u2010-\\u2015_-]+approximation|Robbins[\\s\\u2010-\\u2015_-]+Monro|stochastic[\\s\\u2010-\\u2015_-]+optimi[sz]ation|Robbins[\\s\\u2010-\\u2015_-]+Siegmund)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-stochastic-approximation"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Stochastic approximation and named convergence/optimization foundations."
+    },
+    {
+      "rule_id": "math-matrix-calculus",
+      "pattern": "\\b(?:matrix[\\s\\u2010-\\u2015_-]+calculus|Jacobian(?:[\\s\\u2010-\\u2015_-]+matrix)?|linear[\\s\\u2010-\\u2015_-]+algebra|singular[\\s\\u2010-\\u2015_-]+value[\\s\\u2010-\\u2015_-]+decomposition|tensor[\\s\\u2010-\\u2015_-]+(?:calculus|algebra|decomposition)|matrix[\\s\\u2010-\\u2015_-]+factori[sz]ation|eigenvalues?|eigenvectors?)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-matrix-calculus"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Matrix/tensor calculus and linear algebra; mathematical prerequisites are deliberately within scope."
+    },
+    {
+      "rule_id": "math-universal-approximation",
+      "pattern": "\\b(?:universal[\\s\\u2010-\\u2015_-]+approximation(?:[\\s\\u2010-\\u2015_-]+theorem)?|approximation[\\s\\u2010-\\u2015_-]+theory)\\b|(?:\\b(?:expressive[\\s\\u2010-\\u2015_-]+power|expressivity)\\b[\\s\\S]{0,160}\\b(?:neural|networks?)\\b|\\b(?:neural|networks?)\\b[\\s\\S]{0,160}\\b(?:expressive[\\s\\u2010-\\u2015_-]+power|expressivity)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "math-universal-approximation"
+      ],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Universal approximation and approximation theory, with neural context for expressive-power language."
+    },
+    {
+      "rule_id": "gen-variational-autoencoder",
+      "pattern": "\\b(?:variational[\\s\\u2010-\\u2015_-]+auto[\\s\\u2010-\\u2015_-]*encoders?|auto[\\s\\u2010-\\u2015_-]*encoders?|latent[\\s\\u2010-\\u2015_-]+variables?|evidence[\\s\\u2010-\\u2015_-]+lower[\\s\\u2010-\\u2015_-]+bound|variational[\\s\\u2010-\\u2015_-]+inference|generative[\\s\\u2010-\\u2015_-]+models?)\\b|(?:\\b(?:VAE)\\b[\\s\\S]{0,160}\\b(?:variational|latent|neural|generative)\\b|\\b(?:variational|latent|neural|generative)\\b[\\s\\S]{0,160}\\b(?:VAE)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-variational-autoencoder"
+      ],
+      "group_ids": [
+        "generative-models"
+      ],
+      "description": "Autoencoders, latent variables and variational inference; VAE abbreviations require context."
+    },
+    {
+      "rule_id": "gen-adversarial-network",
+      "pattern": "\\b(?:generative[\\s\\u2010-\\u2015_-]+adversarial[\\s\\u2010-\\u2015_-]+networks?|adversarial[\\s\\u2010-\\u2015_-]+learning)\\b|(?:\\b(?:GANs?)\\b[\\s\\S]{0,160}\\b(?:generative|neural|generator|discriminator|learning)\\b|\\b(?:generative|neural|generator|discriminator|learning)\\b[\\s\\S]{0,160}\\b(?:GANs?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-adversarial-network"
+      ],
+      "group_ids": [
+        "generative-models"
+      ],
+      "description": "Generative adversarial models; GAN alone is not treated as an unambiguous word."
+    },
+    {
+      "rule_id": "gen-diffusion",
+      "pattern": "\\b(?:diffusion[\\s\\u2010-\\u2015_-]+models?|denoising[\\s\\u2010-\\u2015_-]+(?:diffusion|score)|score[\\s\\u2010-\\u2015_-]+matching|score[\\s\\u2010-\\u2015_-]+based[\\s\\u2010-\\u2015_-]+generative|text[\\s\\u2010-\\u2015_-]+to[\\s\\u2010-\\u2015_-]+image(?:[\\s\\u2010-\\u2015_-]+generation)?|stable[\\s\\u2010-\\u2015_-]+diffusion)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-diffusion"
+      ],
+      "group_ids": [
+        "generative-models"
+      ],
+      "description": "Diffusion generation, score matching and text-to-image systems; generic physical diffusion alone is insufficient."
+    },
+    {
+      "rule_id": "gen-autoregressive-language-model",
+      "pattern": "\\b(?:(?:auto[\\s\\u2010-\\u2015_-]*regressive[\\s\\u2010-\\u2015_-]+)?language[\\s\\u2010-\\u2015_-]+models?|next[\\s\\u2010-\\u2015_-]+token[\\s\\u2010-\\u2015_-]+prediction)\\b|(?:\\b(?:perplexity)\\b[\\s\\S]{0,160}\\b(?:language|probability|information[\\s\\u2010-\\u2015_-]+theory)\\b|\\b(?:language|probability|information[\\s\\u2010-\\u2015_-]+theory)\\b[\\s\\S]{0,160}\\b(?:perplexity)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-autoregressive-language-model"
+      ],
+      "group_ids": [
+        "generative-models"
+      ],
+      "description": "Language models and next-token prediction, with statistical/linguistic context for perplexity."
+    },
+    {
+      "rule_id": "nlp-large-language-model",
+      "pattern": "\\b(?:large[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+models?|generative[\\s\\u2010-\\u2015_-]+pre[\\s\\u2010-\\u2015_-]*trained[\\s\\u2010-\\u2015_-]+transformers?|ChatGPT|GPT[\\s\\u2010-\\u2015_-]*[1-9][0-9]*)\\b|(?:\\b(?:LLMs?|pre[\\s\\u2010-\\u2015_-]*training|fine[\\s\\u2010-\\u2015_-]*tuning)\\b[\\s\\S]{0,160}\\b(?:language|neural|models?|learning|transformer)\\b|\\b(?:language|neural|models?|learning|transformer)\\b[\\s\\S]{0,160}\\b(?:LLMs?|pre[\\s\\u2010-\\u2015_-]*training|fine[\\s\\u2010-\\u2015_-]*tuning)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-large-language-model"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Large language models, GPT names and contextual pretraining/fine-tuning; academic LLM degrees alone do not match."
+    },
+    {
+      "rule_id": "nlp-bert",
+      "pattern": "\\b(?:masked[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+models?|bidirectional[\\s\\u2010-\\u2015_-]+encoder[\\s\\u2010-\\u2015_-]+representations?|RoBERTa|DistilBERT|DeBERTa)\\b|(?:\\b(?:BERT)\\b[\\s\\S]{0,160}\\b(?:language|transformer|encoder|neural|pre[\\s\\u2010-\\u2015_-]*training)\\b|\\b(?:language|transformer|encoder|neural|pre[\\s\\u2010-\\u2015_-]*training)\\b[\\s\\S]{0,160}\\b(?:BERT)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-bert"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "BERT-family and masked language models; a person or character named Bert alone does not match."
+    },
+    {
+      "rule_id": "nlp-tokenization",
+      "pattern": "\\b(?:byte[\\s\\u2010-\\u2015_-]+pair[\\s\\u2010-\\u2015_-]+encoding|subword[\\s\\u2010-\\u2015_-]+(?:tokeni[sz]ation|vocabular(?:y|ies)|segmentation)|SentencePiece|word[\\s\\u2010-\\u2015_-]+segmentation)\\b|(?:\\b(?:tokeni[sz]ation|tokeni[sz]er)\\b[\\s\\S]{0,160}\\b(?:language|text|linguistic|subword|vocabulary|tokens?)\\b|\\b(?:language|text|linguistic|subword|vocabulary|tokens?)\\b[\\s\\S]{0,160}\\b(?:tokeni[sz]ation|tokeni[sz]er)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-tokenization"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Text tokenization and named algorithms, excluding a bare payment/security tokenization trigger."
+    },
+    {
+      "rule_id": "nlp-word-embedding",
+      "pattern": "\\b(?:word[\\s\\u2010-\\u2015_-]+embeddings?|word2vec|distributional[\\s\\u2010-\\u2015_-]+semantics|distributional[\\s\\u2010-\\u2015_-]+hypothesis|sentence[\\s\\u2010-\\u2015_-]+embeddings?|semantic[\\s\\u2010-\\u2015_-]+vectors?)\\b|(?:\\b(?:vector[\\s\\u2010-\\u2015_-]+space)\\b[\\s\\S]{0,160}\\b(?:language|semantic|embedding|information[\\s\\u2010-\\u2015_-]+retrieval)\\b|\\b(?:language|semantic|embedding|information[\\s\\u2010-\\u2015_-]+retrieval)\\b[\\s\\S]{0,160}\\b(?:vector[\\s\\u2010-\\u2015_-]+space)\\b)|(?:\\bGloVe\\b[\\s\\S]{0,160}\\b(?:word|embedding|semantic|language)\\b|\\b(?:word|embedding|semantic|language)\\b[\\s\\S]{0,160}\\bGloVe\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-word-embedding"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Distributional language representations; GloVe needs language/embedding context, and generic vector spaces are covered separately as mathematical titles."
+    },
+    {
+      "rule_id": "nlp-prompting-rag",
+      "pattern": "\\b(?:prompt[\\s\\u2010-\\u2015_-]+engineering|in[\\s\\u2010-\\u2015_-]+context[\\s\\u2010-\\u2015_-]+learning|retrieval[\\s\\u2010-\\u2015_-]+augmented[\\s\\u2010-\\u2015_-]+generation|few[\\s\\u2010-\\u2015_-]+shot[\\s\\u2010-\\u2015_-]+(?:learning|prompting)|chain[\\s\\u2010-\\u2015_-]+of[\\s\\u2010-\\u2015_-]+thought)\\b|(?:\\b(?:RAG)\\b[\\s\\S]{0,160}\\b(?:retrieval|language[\\s\\u2010-\\u2015_-]+model|generative|knowledge[\\s\\u2010-\\u2015_-]+base)\\b|\\b(?:retrieval|language[\\s\\u2010-\\u2015_-]+model|generative|knowledge[\\s\\u2010-\\u2015_-]+base)\\b[\\s\\S]{0,160}\\b(?:RAG)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-prompting-rag"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Prompting and retrieval-augmented generation; rag in ordinary prose requires retrieval/model context."
+    },
+    {
+      "rule_id": "nlp-self-supervised-foundation-model",
+      "pattern": "\\b(?:self[\\s\\u2010-\\u2015_-]+supervised[\\s\\u2010-\\u2015_-]+learning|contrastive[\\s\\u2010-\\u2015_-]+learning|foundation[\\s\\u2010-\\u2015_-]+models?|multi[\\s\\u2010-\\u2015_-]*modal[\\s\\u2010-\\u2015_-]+(?:learning|models?|neural|artificial))\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-self-supervised-foundation-model"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Self-supervision, contrastive methods and foundation/multimodal models, not generic foundations."
+    },
+    {
+      "rule_id": "nlp-alignment-safety",
+      "pattern": "\\b(?:AI[\\s\\u2010-\\u2015_-]+(?:alignment|safety)|artificial[\\s\\u2010-\\u2015_-]+intelligence[\\s\\u2010-\\u2015_-]+(?:alignment|safety)|reinforcement[\\s\\u2010-\\u2015_-]+learning[\\s\\u2010-\\u2015_-]+from[\\s\\u2010-\\u2015_-]+human[\\s\\u2010-\\u2015_-]+feedback|RLHF|constitutional[\\s\\u2010-\\u2015_-]+AI|value[\\s\\u2010-\\u2015_-]+alignment)\\b|(?:\\b(?:hallucinations?|alignment)\\b[\\s\\S]{0,160}\\b(?:artificial[\\s\\u2010-\\u2015_-]+intelligence|language[\\s\\u2010-\\u2015_-]+model|generative|chatbot|machine[\\s\\u2010-\\u2015_-]+learning)\\b|\\b(?:artificial[\\s\\u2010-\\u2015_-]+intelligence|language[\\s\\u2010-\\u2015_-]+model|generative|chatbot|machine[\\s\\u2010-\\u2015_-]+learning)\\b[\\s\\S]{0,160}\\b(?:hallucinations?|alignment)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-alignment-safety"
+      ],
+      "group_ids": [
+        "language-models-nlp"
+      ],
+      "description": "Model alignment and safety, with explicit AI/model context for hallucination or alignment."
+    },
+    {
+      "rule_id": "rl-markov-decision-process",
+      "pattern": "\\b(?:reinforcement[\\s\\u2010-\\u2015_-]+learning|Markov[\\s\\u2010-\\u2015_-]+decision[\\s\\u2010-\\u2015_-]+process(?:es)?|partially[\\s\\u2010-\\u2015_-]+observable[\\s\\u2010-\\u2015_-]+Markov|multi[\\s\\u2010-\\u2015_-]+armed[\\s\\u2010-\\u2015_-]+bandit)\\b|(?:\\b(?:MDP|POMDP)\\b[\\s\\S]{0,160}\\b(?:Markov|decision|reinforcement|policy)\\b|\\b(?:Markov|decision|reinforcement|policy)\\b[\\s\\S]{0,160}\\b(?:MDP|POMDP)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-markov-decision-process"
+      ],
+      "group_ids": [
+        "reinforcement-learning"
+      ],
+      "description": "Reinforcement learning, decision processes and bandit prerequisites."
+    },
+    {
+      "rule_id": "rl-q-learning",
+      "pattern": "\\b(?:Q[\\s\\u2010-\\u2015_-]*learning|temporal[\\s\\u2010-\\u2015_-]+difference(?:[\\s\\u2010-\\u2015_-]+learning)?|Bellman[\\s\\u2010-\\u2015_-]+(?:equations?|optimality)|deep[\\s\\u2010-\\u2015_-]+Q[\\s\\u2010-\\u2015_-]+networks?)\\b|(?:\\b(?:value[\\s\\u2010-\\u2015_-]+functions?)\\b[\\s\\S]{0,160}\\b(?:reinforcement|Markov|Bellman|decision|dynamic[\\s\\u2010-\\u2015_-]+programming)\\b|\\b(?:reinforcement|Markov|Bellman|decision|dynamic[\\s\\u2010-\\u2015_-]+programming)\\b[\\s\\S]{0,160}\\b(?:value[\\s\\u2010-\\u2015_-]+functions?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-q-learning"
+      ],
+      "group_ids": [
+        "reinforcement-learning"
+      ],
+      "description": "Value-based learning and Bellman foundations; value function is paired with decision/learning context."
+    },
+    {
+      "rule_id": "rl-policy-gradient",
+      "pattern": "\\b(?:policy[\\s\\u2010-\\u2015_-]+gradients?|actor[\\s\\u2010-\\u2015_-]+critic|deep[\\s\\u2010-\\u2015_-]+reinforcement[\\s\\u2010-\\u2015_-]+learning|AlphaGo|AlphaZero|proximal[\\s\\u2010-\\u2015_-]+policy[\\s\\u2010-\\u2015_-]+optimi[sz]ation|trust[\\s\\u2010-\\u2015_-]+region[\\s\\u2010-\\u2015_-]+policy)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-policy-gradient"
+      ],
+      "group_ids": [
+        "reinforcement-learning"
+      ],
+      "description": "Policy-gradient families and named reinforcement-learning systems."
+    },
+    {
+      "rule_id": "eff-quantization",
+      "pattern": "\\b(?:post[\\s\\u2010-\\u2015_-]+training[\\s\\u2010-\\u2015_-]+quanti[sz]ation|quanti[sz]ation[\\s\\u2010-\\u2015_-]+aware[\\s\\u2010-\\u2015_-]+training|low[\\s\\u2010-\\u2015_-]+precision[\\s\\u2010-\\u2015_-]+(?:weights?|inference|neural)|mixed[\\s\\u2010-\\u2015_-]+precision[\\s\\u2010-\\u2015_-]+training)\\b|(?:\\b(?:quanti[sz]ation|quanti[sz]ed)\\b[\\s\\S]{0,160}\\b(?:neural|weights?|inference|machine[\\s\\u2010-\\u2015_-]+learning|language[\\s\\u2010-\\u2015_-]+model)\\b|\\b(?:neural|weights?|inference|machine[\\s\\u2010-\\u2015_-]+learning|language[\\s\\u2010-\\u2015_-]+model)\\b[\\s\\S]{0,160}\\b(?:quanti[sz]ation|quanti[sz]ed)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-quantization"
+      ],
+      "group_ids": [
+        "efficiency-speed-storage"
+      ],
+      "description": "Neural quantization and low-precision execution; physical quantization alone does not match."
+    },
+    {
+      "rule_id": "eff-model-compression",
+      "pattern": "\\b(?:knowledge[\\s\\u2010-\\u2015_-]+distillation|model[\\s\\u2010-\\u2015_-]+compression|network[\\s\\u2010-\\u2015_-]+pruning|neural[\\s\\u2010-\\u2015_-]+network[\\s\\u2010-\\u2015_-]+compression|lottery[\\s\\u2010-\\u2015_-]+ticket[\\s\\u2010-\\u2015_-]+hypothesis)\\b|(?:\\b(?:pruning|sparsity|sparse[\\s\\u2010-\\u2015_-]+networks?)\\b[\\s\\S]{0,160}\\b(?:neural|models?|learning|weights?)\\b|\\b(?:neural|models?|learning|weights?)\\b[\\s\\S]{0,160}\\b(?:pruning|sparsity|sparse[\\s\\u2010-\\u2015_-]+networks?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-model-compression"
+      ],
+      "group_ids": [
+        "efficiency-speed-storage"
+      ],
+      "description": "Distillation, compression and neural pruning/sparsity; gardening pruning alone is excluded."
+    },
+    {
+      "rule_id": "eff-low-rank-adaptation",
+      "pattern": "\\b(?:low[\\s\\u2010-\\u2015_-]+rank[\\s\\u2010-\\u2015_-]+adaptation|parameter[\\s\\u2010-\\u2015_-]+efficient[\\s\\u2010-\\u2015_-]+fine[\\s\\u2010-\\u2015_-]*tuning|QLoRA)\\b|(?:\\b(?:LoRA|PEFT|adapters?)\\b[\\s\\S]{0,160}\\b(?:language[\\s\\u2010-\\u2015_-]+model|neural|fine[\\s\\u2010-\\u2015_-]*tun(?:ing|e)|parameters?|transformer)\\b|\\b(?:language[\\s\\u2010-\\u2015_-]+model|neural|fine[\\s\\u2010-\\u2015_-]*tun(?:ing|e)|parameters?|transformer)\\b[\\s\\S]{0,160}\\b(?:LoRA|PEFT|adapters?)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-low-rank-adaptation"
+      ],
+      "group_ids": [
+        "efficiency-speed-storage"
+      ],
+      "description": "Parameter-efficient adaptation; LoRa radio and ordinary adapters alone do not match."
+    },
+    {
+      "rule_id": "eff-accelerator",
+      "pattern": "\\b(?:graphics[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?|tensor[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?|neural[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?|AI[\\s\\u2010-\\u2015_-]+accelerators?|artificial[\\s\\u2010-\\u2015_-]+intelligence[\\s\\u2010-\\u2015_-]+accelerators?|deep[\\s\\u2010-\\u2015_-]+learning[\\s\\u2010-\\u2015_-]+hardware|general[\\s\\u2010-\\u2015_-]+purpose[\\s\\u2010-\\u2015_-]+computing[\\s\\u2010-\\u2015_-]+on[\\s\\u2010-\\u2015_-]+graphics|CUDA)\\b|(?:\\b(?:GPU|TPU|NPU)\\b[\\s\\S]{0,160}\\b(?:graphics|neural|tensor|computing|learning|accelerator|processor)\\b|\\b(?:graphics|neural|tensor|computing|learning|accelerator|processor)\\b[\\s\\S]{0,160}\\b(?:GPU|TPU|NPU)\\b)",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-accelerator"
+      ],
+      "group_ids": [
+        "efficiency-speed-storage"
+      ],
+      "description": "Graphics/tensor/neural accelerators and CUDA; hardware prerequisites are intentionally included."
+    },
+    {
+      "rule_id": "eff-vector-search",
+      "pattern": "\\b(?:vector[\\s\\u2010-\\u2015_-]+databases?|(?:approximate[\\s\\u2010-\\u2015_-]+)?nearest[\\s\\u2010-\\u2015_-]+neighbou?r[\\s\\u2010-\\u2015_-]+search|similarity[\\s\\u2010-\\u2015_-]+search|semantic[\\s\\u2010-\\u2015_-]+search|dense[\\s\\u2010-\\u2015_-]+retrieval|hierarchical[\\s\\u2010-\\u2015_-]+navigable[\\s\\u2010-\\u2015_-]+small[\\s\\u2010-\\u2015_-]+world|product[\\s\\u2010-\\u2015_-]+quanti[sz]ation|locality[\\s\\u2010-\\u2015_-]+sensitive[\\s\\u2010-\\u2015_-]+hashing)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-vector-search"
+      ],
+      "group_ids": [
+        "efficiency-speed-storage"
+      ],
+      "description": "Vector retrieval and major approximate-search techniques, including British spelling."
+    },
+    {
+      "rule_id": "scope-ai-machine-learning",
+      "pattern": "\\b(?:artificial[\\s\\u2010-\\u2015_-]+intelligence|machine[\\s\\u2010-\\u2015_-]+learning|computational[\\s\\u2010-\\u2015_-]+intelligence|statistical[\\s\\u2010-\\u2015_-]+learning|pattern[\\s\\u2010-\\u2015_-]+recognition|data[\\s\\u2010-\\u2015_-]+mining)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [],
+      "group_ids": [
+        "core-neural-architectures",
+        "training-optimization",
+        "statistical-mathematical-foundations",
+        "generative-models",
+        "language-models-nlp",
+        "reinforcement-learning",
+        "efficiency-speed-storage"
+      ],
+      "description": "High-recall umbrella terms admit AI/ML articles whose first paragraph does not name a specific query concept."
+    },
+    {
+      "rule_id": "scope-language-vision",
+      "pattern": "\\b(?:natural[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+processing|computational[\\s\\u2010-\\u2015_-]+linguistics|computer[\\s\\u2010-\\u2015_-]+vision|machine[\\s\\u2010-\\u2015_-]+translation|speech[\\s\\u2010-\\u2015_-]+recognition)\\b",
+      "scope": "title_or_lead",
+      "ignore_case": true,
+      "query_ids": [],
+      "group_ids": [
+        "core-neural-architectures",
+        "generative-models",
+        "language-models-nlp"
+      ],
+      "description": "Broader language/vision applications can contain useful passages even without a modern architecture in the lead."
+    },
+    {
+      "rule_id": "prerequisite-probability-statistics",
+      "pattern": "^(?:(?:conditional[\\s\\u2010-\\u2015_-]+)?probability(?:[\\s\\u2010-\\u2015_-]+theory|[\\s\\u2010-\\u2015_-]+density[\\s\\u2010-\\u2015_-]+function|[\\s\\u2010-\\u2015_-]+mass[\\s\\u2010-\\u2015_-]+function)?|random[\\s\\u2010-\\u2015_-]+variables?|stochastic[\\s\\u2010-\\u2015_-]+process(?:es)?|expected[\\s\\u2010-\\u2015_-]+value|expectation[\\s\\u2010-\\u2015_-]+\\(probability|variance|covariance|correlation|statistical[\\s\\u2010-\\u2015_-]+inference|hypothesis[\\s\\u2010-\\u2015_-]+testing|regression[\\s\\u2010-\\u2015_-]+analysis|Monte[\\s\\u2010-\\u2015_-]+Carlo[\\s\\u2010-\\u2015_-]+method|Markov[\\s\\u2010-\\u2015_-]+chains?)(?:\\b|$)",
+      "scope": "title",
+      "ignore_case": true,
+      "query_ids": [],
+      "group_ids": [
+        "statistical-mathematical-foundations"
+      ],
+      "description": "Explicit mathematical/statistical article titles preserve broad prerequisites without matching these words in every lead."
+    },
+    {
+      "rule_id": "prerequisite-calculus-linear-algebra",
+      "pattern": "^(?:calculus|differential[\\s\\u2010-\\u2015_-]+calculus|multivariable[\\s\\u2010-\\u2015_-]+calculus|derivatives?|partial[\\s\\u2010-\\u2015_-]+derivatives?|gradients?|Hessian[\\s\\u2010-\\u2015_-]+matrix|tensors?|vector[\\s\\u2010-\\u2015_-]+spaces?|matrices|matrix[\\s\\u2010-\\u2015_-]+\\(mathematics|dot[\\s\\u2010-\\u2015_-]+products?|inner[\\s\\u2010-\\u2015_-]+product[\\s\\u2010-\\u2015_-]+spaces?|norm[\\s\\u2010-\\u2015_-]+\\(mathematics|convolution|Fourier[\\s\\u2010-\\u2015_-]+transforms?|linear[\\s\\u2010-\\u2015_-]+transformations?)(?:\\b|$)",
+      "scope": "title",
+      "ignore_case": true,
+      "query_ids": [],
+      "group_ids": [
+        "statistical-mathematical-foundations",
+        "core-neural-architectures"
+      ],
+      "description": "Explicit prerequisite titles for calculus, tensors, vector spaces and signal transforms; title scope limits broad incidental matches."
+    },
+    {
+      "rule_id": "prerequisite-optimization-information",
+      "pattern": "^(?:mathematical[\\s\\u2010-\\u2015_-]+optimi[sz]ation|convex[\\s\\u2010-\\u2015_-]+optimi[sz]ation|convex[\\s\\u2010-\\u2015_-]+functions?|Newton[\\u2019\\']s[\\s\\u2010-\\u2015_-]+method|Lagrange[\\s\\u2010-\\u2015_-]+multipliers?|dynamic[\\s\\u2010-\\u2015_-]+programming|entropy(?:[\\s\\u2010-\\u2015_-]+\\(information[\\s\\u2010-\\u2015_-]+theory\\))?|information[\\s\\u2010-\\u2015_-]+content|data[\\s\\u2010-\\u2015_-]+compression)(?:\\b|$)",
+      "scope": "title",
+      "ignore_case": true,
+      "query_ids": [],
+      "group_ids": [
+        "training-optimization",
+        "statistical-mathematical-foundations",
+        "efficiency-speed-storage"
+      ],
+      "description": "Named optimization/information-theory prerequisite articles; the entropy title is deliberately broad and needs passage-level review."
+    }
+  ]
+}

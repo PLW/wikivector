@@ -18,6 +18,7 @@ def add_campaign_parser(commands: Any) -> None:
         ("inventory", "Verify official checksums and pin one inventory per shard"),
         ("prepare-query", "Encode independent CSV queries once; no thresholds are implied"),
         ("screen", "Screen titles and leads into a reduced article corpus without embedding"),
+        ("screen-diagnostics", "Explain a bounded prefix of saved screening decisions"),
         ("score", "Score a bounded saved-vector pilot and export review examples"),
         ("run", "Ingest/resume an archive, optionally selecting each committed batch"),
         ("run-stream", "Select after encoding and retain only accepted passages and vectors"),
@@ -39,11 +40,12 @@ def add_campaign_parser(commands: Any) -> None:
             "verify",
             "failures",
             "screen",
+            "screen-diagnostics",
         }:
             operation.add_argument(
                 "--shard",
                 required=name == "select-committed",
-                default="first" if name == "failures" else None,
+                default="first" if name in {"failures", "screen-diagnostics"} else None,
                 help="Pinned shard ID, or 'first'; selection preview requires one shard",
             )
         if name in {"run", "run-stream", "select", "select-committed"}:
@@ -77,6 +79,15 @@ def add_campaign_parser(commands: Any) -> None:
             )
         if name == "screen":
             operation.add_argument("--screening-policy", type=Path, required=True)
+        if name == "screen-diagnostics":
+            operation.add_argument("--screened-corpus", type=Path, required=True)
+            operation.add_argument(
+                "--max-batches",
+                type=int,
+                default=16,
+                help="Inspect at most N saved batches from the start of the shard (default 16)",
+            )
+            operation.add_argument("--examples-per-reason", type=int, default=3)
         if name == "run-stream":
             operation.add_argument(
                 "--screened-corpus",
@@ -134,6 +145,16 @@ def run_campaign_command(arguments: argparse.Namespace) -> int:
             from wikivector.campaign_prefix import inspect_failures
 
             payload = inspect_failures(plan, shard_id=arguments.shard, limit=arguments.limit)
+        elif operation == "screen-diagnostics":
+            from wikivector.campaign_screen_diagnostics import inspect_screening
+
+            payload = inspect_screening(
+                plan,
+                arguments.screened_corpus,
+                shard_id=arguments.shard,
+                max_batches=arguments.max_batches,
+                examples_per_reason=arguments.examples_per_reason,
+            )
         else:
             with campaign_lock(plan):
                 check_disk(plan)

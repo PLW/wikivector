@@ -42,6 +42,14 @@ documents the configurable CPU verification passes, the A10 experiment profile,
 stage progress logs, and a fresh 1,500-article run followed by an optional later
 full audit using saved vectors.
 
+[The modern AI campaign runbook](docs/MODERN_AI_RUNBOOK.md) gives the executable
+steps for inventorying the 19 local compressed shards, preparing queries, scoring
+the saved pilot, running a bounded GPU probe, resuming ingestion, and publishing
+versioned selections. `bash scripts/modern_ai_runbook.sh help` lists every step;
+`--dry-run` prints its exact commands without executing them. The
+[query specification](docs/MODERN_AI_QUERY_SPEC.md) defines 40 independent texts
+in seven reporting groups. Cutoffs are supplied explicitly after review.
+
 [The Phase 8 guide](docs/PHASE8.md) contains the complete A10 update, migration,
 bootstrap, smoke, API and rollback instructions. [Validation](docs/PHASE8_VALIDATION.md)
 separates measured results from the A10-host gate, and [ANN qualification](docs/PHASE8_ANN.md)

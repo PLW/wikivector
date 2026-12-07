@@ -1,0 +1,41 @@
+phrase_id,group_id,text
+arch-neural-network,core-neural-architectures,artificial neural network multilayer perceptron hidden layer activation function
+arch-deep-learning,core-neural-architectures,deep learning representation learning feature hierarchy neural network
+arch-convolutional-network,core-neural-architectures,convolutional neural network convolution kernel pooling image classification
+arch-recurrent-network,core-neural-architectures,recurrent neural network long short-term memory gated recurrent unit sequence
+arch-transformer,core-neural-architectures,transformer architecture self-attention encoder decoder deep learning
+arch-attention,core-neural-architectures,attention mechanism multi-head scaled dot-product query key value
+arch-positional-encoding,core-neural-architectures,positional encoding token embedding context window sequence model
+arch-residual-normalization,core-neural-architectures,residual connection layer normalization batch normalization deep network training
+train-backpropagation,training-optimization,backpropagation chain rule gradient computation automatic differentiation
+train-stochastic-gradient-descent,training-optimization,stochastic gradient descent mini-batch learning rate convergence
+train-adam,training-optimization,Adam optimizer momentum adaptive learning rate RMSProp
+train-loss-generalization,training-optimization,loss function empirical risk minimization overfitting regularization generalization
+train-gradient-stability,training-optimization,vanishing gradient problem weight initialization exploding gradients dropout
+math-entropy,statistical-mathematical-foundations,Shannon entropy information theory probability distribution bits
+math-cross-entropy,statistical-mathematical-foundations,cross-entropy Kullback-Leibler divergence maximum likelihood estimation
+math-softmax,statistical-mathematical-foundations,softmax function logits categorical distribution logistic regression
+math-bayesian-inference,statistical-mathematical-foundations,Bayesian inference prior posterior likelihood probabilistic model
+math-bias-variance,statistical-mathematical-foundations,bias-variance tradeoff statistical learning theory VC dimension
+math-stochastic-approximation,statistical-mathematical-foundations,stochastic approximation Robbins-Monro convergence of iterative estimates
+math-matrix-calculus,statistical-mathematical-foundations,matrix calculus Jacobian tensor linear algebra singular value decomposition
+math-universal-approximation,statistical-mathematical-foundations,universal approximation theorem expressive power of neural networks
+gen-variational-autoencoder,generative-models,generative model latent variable variational autoencoder evidence lower bound
+gen-adversarial-network,generative-models,generative adversarial network generator discriminator training
+gen-diffusion,generative-models,diffusion model denoising score matching text-to-image generation
+gen-autoregressive-language-model,generative-models,autoregressive language model next token prediction perplexity
+nlp-large-language-model,language-models-nlp,large language model generative pre-trained transformer pretraining fine-tuning
+nlp-bert,language-models-nlp,BERT masked language model bidirectional encoder representations
+nlp-tokenization,language-models-nlp,tokenization byte pair encoding subword vocabulary
+nlp-word-embedding,language-models-nlp,word embedding word2vec distributional semantics vector space
+nlp-prompting-rag,language-models-nlp,prompt engineering in-context learning retrieval-augmented generation
+nlp-self-supervised-foundation-model,language-models-nlp,self-supervised learning contrastive learning foundation model multimodal
+nlp-alignment-safety,language-models-nlp,hallucination AI alignment reinforcement learning from human feedback AI safety
+rl-markov-decision-process,reinforcement-learning,reinforcement learning Markov decision process agent reward policy
+rl-q-learning,reinforcement-learning,Q-learning temporal difference learning Bellman equation value function
+rl-policy-gradient,reinforcement-learning,policy gradient actor-critic deep reinforcement learning AlphaGo
+eff-quantization,efficiency-speed-storage,quantization neural network low-precision weights inference
+eff-model-compression,efficiency-speed-storage,knowledge distillation pruning model compression sparse network
+eff-low-rank-adaptation,efficiency-speed-storage,low-rank adaptation parameter-efficient fine-tuning adapter
+eff-accelerator,efficiency-speed-storage,graphics processing unit AI accelerator tensor processing unit deep learning hardware
+eff-vector-search,efficiency-speed-storage,vector database approximate nearest neighbor search embedding similarity

@@ -486,6 +486,15 @@ class SelectionExportReader:
                 raise IntegrityError("export part omits, duplicates, or changes selected members")
         return result
 
+    def read_result(self, reference: ArtifactRef) -> SelectionResult:
+        """Return the complete result after verifying its manifest and every part.
+
+        Callers can inspect the saved query, source bindings and input digest
+        without parsing or verifying the export a second time. This validates
+        saved artifacts; it does not independently replay vector scoring.
+        """
+        return self._verify_manifest(self._read_manifest(reference))
+
     def verify(self, reference: ArtifactRef) -> ExportVerification:
         manifest = self._read_manifest(reference)
         self._verify_manifest(manifest)

@@ -34,6 +34,10 @@ Modes:
                        --screening-policy HOST_JSON; writes a reduced article
                        corpus. --cpu-workers auto runs independent shards in
                        parallel; --shard and --max-batches bound a pilot.
+  screen-diagnostics   Read saved screening reasons, counts and bounded examples.
+                       Requires --screened-corpus CONTAINER_PATH; defaults to
+                       --shard first --max-batches 16 --examples-per-reason 3.
+                       Works on a partial pilot without rescanning XML or encoding.
   score                Score saved pilot vectors; the default workflow is the
                        completed 1,500-article pilot. --shard first scores up to
                        16 accepted releases instead. No cutoff is required.
@@ -64,7 +68,9 @@ Examples:
   bash scripts/modern_ai_runbook.sh --dry-run probe
   bash scripts/modern_ai_runbook.sh performance
   bash scripts/modern_ai_runbook.sh screen \
-    --screening-policy "$PWD/configs/modern-ai-screening-v1.json" --cpu-workers auto
+    --screening-policy "$PWD/configs/modern-ai-screening-v2.json" --cpu-workers auto
+  bash scripts/modern_ai_runbook.sh screen-diagnostics \
+    --screened-corpus "$WV_CAMPAIGN_SCREENED_CORPUS" --shard first --max-batches 2
   bash scripts/modern_ai_runbook.sh run-stream --screened-corpus "$WV_CAMPAIGN_SCREENED_CORPUS" \
     --threshold 0.82 --cpu-workers auto --shard first --max-batches 16
   bash scripts/modern_ai_runbook.sh failures --shard first --limit 100
@@ -128,7 +134,7 @@ WV_CAMPAIGN_MODE="${1:-help}"
 if (($#)); then shift; fi
 case "$WV_CAMPAIGN_MODE" in
   help|--help|-h) wv_campaign_help; exit 0 ;;
-  preflight|performance|fetch-checksums|inventory|prepare-query|screen|score|probe|run|run-stream|select|select-committed|failures|status|verify) ;;
+  preflight|performance|fetch-checksums|inventory|prepare-query|screen|screen-diagnostics|score|probe|run|run-stream|select|select-committed|failures|status|verify) ;;
   *) wv_campaign_die "Unknown mode: $WV_CAMPAIGN_MODE (use help)" ;;
 esac
 
@@ -265,6 +271,11 @@ done
 wv_campaign_container() {
   local WV_CAMPAIGN_SERVICE="$1"
   shift
+  if [[ "$WV_CAMPAIGN_MODE" == screen-diagnostics ]]; then
+    wv_campaign_exec bash scripts/compose.sh "$WV_CAMPAIGN_TARGET" \
+      run --rm --no-deps -T "${WV_CAMPAIGN_MOUNTS[@]}" "$WV_CAMPAIGN_SERVICE" "$@"
+    return
+  fi
   # TMPDIR is on the configured state mount, not the container's small /tmp tmpfs.
   # umask applies to newly created scratch files, receipts, and exports only.
   wv_campaign_exec bash scripts/compose.sh "$WV_CAMPAIGN_TARGET" \

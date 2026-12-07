@@ -12,18 +12,22 @@ encoder. It can therefore reduce parsing, embedding and publication work for
 those articles. Raising the cosine cutoff alone cannot provide that saving,
 because a cosine decision requires the passage embedding first.
 
-The checked-in policy is
-[`configs/modern-ai-screening-v1.json`](../configs/modern-ai-screening-v1.json).
+The recommended policy is
+[`configs/modern-ai-screening-v2.json`](../configs/modern-ai-screening-v2.json).
+It adds configurable article-quality minimums and requires a positive title/lead
+regex match. The original v1 policy and its interpretation remain available for
+reproducing the first pilot.
 The operational sequence and existing-prefix recovery commands are in
 [MODERN_AI_RUNBOOK.md](MODERN_AI_RUNBOOK.md). Keep the already computed archive
 and its useful `select-committed` exports; screening is not a reason to discard
 those results.
 
-## Two separate decisions
+## Article screening and passage selection
 
 | Decision | Input | Rule | Output |
 |---|---|---|---|
-| Article admission | Title and leading paragraph | At least one configured regex matches, or the leading paragraph cannot be determined confidently | The full admitted article and screening evidence |
+| Topical candidate | Title and leading paragraph | At least one configured regex matches; uncertain-lead admission is an explicit policy option, disabled in the v2 campaign policy | A provisional candidate |
+| Article quality | Leading prose and bounded article prose | Every enabled minimum is met; configured empty-lead and stub exclusions pass | The full admitted article and screening/quality evidence |
 | Passage selection | Passages extracted from admitted articles | At least one of the 40 cosine scores is at least its resolved cutoff | Selected passage text, attribution, vectors and scores |
 
 The first stage never asks that every term from a query line appear in an
@@ -81,18 +85,92 @@ validated recall guarantee**. A regex matching its corresponding query text
 checks configuration coverage; it does not show that it finds all relevant
 Wikipedia articles.
 
-## Leading-paragraph uncertainty keeps an article eligible
+## Configurable article-quality minimums
+
+The v2 campaign policy starts with **150 words of article prose**. The minimum
+applies to the article body, including later paragraphs, rather than requiring
+150 words in the opening paragraph. A concise introduction to a substantial
+article is eligible. A matching title does not override a failed quality gate.
+
+```json
+{
+  "implementation": "wikivector.article-screen.v2",
+  "unknown_lead_action": "reject",
+  "quality": {
+    "min_article_words": 150,
+    "min_article_bytes": 0,
+    "min_article_sentences": 0,
+    "reject_empty_lead": true,
+    "reject_stub_templates": true,
+    "max_scan_bytes": 262144,
+    "unknown_quality_action": "reject"
+  }
+}
+```
+
+This is a settings excerpt; retain the `rules` and lead-extraction limits in the
+complete checked-in JSON file.
+
+| Setting | Meaning |
+|---|---|
+| `min_article_words` | Minimum words in the extracted article prose; `0` disables this minimum |
+| `min_article_bytes` | Minimum UTF-8 bytes in that prose, not raw XML/wikitext bytes; `0` disables it |
+| `min_article_sentences` | Minimum heuristic sentence count in that prose; `0` disables it |
+| `reject_empty_lead` | Reject confidently empty leading prose independently of article length; an uncertain empty extraction follows the unknown-quality setting |
+| `reject_stub_templates` | Reject recognized article stub templates in the inspected source |
+| `quality.max_scan_bytes` | Bound the source inspected for prose quality and stub evidence |
+| `unknown_quality_action` | `reject` or `keep` when the bounded inspection cannot establish that the minimums are met |
+| `unknown_lead_action` | `reject` or `keep` when no regex matches and lead extraction is uncertain |
+
+Enabled minimums are combined with **AND**. Setting the byte minimum to 1,024
+and leaving the word minimum at 150 requires both. To compare a byte-only gate,
+set the word minimum to zero. Sentence boundaries are a cheap heuristic, not an
+NLP model; ten sentences can exclude useful concise technical explanations, so
+the initial sentence minimum is disabled.
+
+The explicit `unknown_quality_action: "keep"` option can admit an article whose
+minimums could not be established; it does not override a measured failure. The
+checked-in policy uses `reject`, so this exception is disabled.
+
+The quality scan excludes template metadata, references, tables and other
+nonprose where recognized. It does not count a large infobox as a long article.
+The measurements are deterministic screening approximations, not a full
+MediaWiki rendering. The evidence distinguishes complete measurements from
+bounded/lower-bound counts. Reaching a scan bound before establishing a minimum
+is reported as unknown quality, not as proof that the full article is short.
+Stub detection is bounded too; it does not certify the absence of a marker
+beyond the inspected prefix.
+
+Quality inspection follows cheap title/lead screening and precedes passage
+construction, model tokenization and embedding. Articles that already fail the
+topical gate need no additional body inspection. Rejection reason counts thus
+describe the first failed gate, not every property of every article.
+
+These are operational starting points, not a gold standard for usefulness.
+Inspect rejected samples, especially concise mathematical definitions, before
+raising the floors. Change settings in a new policy file; the content hash
+creates a distinct screening corpus and prevents resuming with mixed rules.
+
+## Leading-paragraph uncertainty and the first pilot
 
 Wikipedia leads can begin with templates, hatnotes, comments, infoboxes, links or
 unusual formatting. The screener must distinguish a genuine nonmatching lead
 from a lead it could not reliably extract.
 
-The initial policy limits the lead scan to **65,536 source bytes** and the
-extracted lead to **4,096 characters**. If the leading paragraph is absent,
-ambiguous or truncated by those bounds, the policy admits the article with an
-`unknown_lead` reason after checking the title. This favors retention when the
-cheap preview is uncertain. Increasing an extraction limit changes the policy
+Both checked-in policies limit the lead scan to **65,536 source bytes** and the
+extracted lead to **4,096 characters**. Under the original v1 policy, an absent,
+ambiguous or truncated lead admits the article with an `unknown_lead` reason
+when no regex matches. Under the v2 campaign policy, uncertainty alone does not
+admit it. Setting `unknown_lead_action` to `keep` restores that fallback, subject
+to the separate quality gate. Increasing an extraction limit changes the policy
 identity; it is not an invisible runtime tuning parameter.
+
+The reported first pilot had 986 source pages, 654 eligible articles, 524
+admissions and 522 unknown-only admissions. Its `admission_fraction` was
+**524 / 654 = 80.12%**; just **2 / 654 = 0.31%** were actual regex admissions.
+The 332 excluded source outcomes were outside the topical decision. The high
+retention was therefore dominated by the fallback, not positive topical evidence.
+Formatting uncertainty is not proof that an article is a stub.
 
 Record unknown-lead counts separately from positive regex matches. A large
 unknown fraction can explain why the reduced corpus remains large and can
@@ -101,10 +179,19 @@ confident topical matches. Inspect unknown examples before trying to reject
 them: changing uncertainty from “keep” to “discard” can introduce a concentrated
 class of false negatives.
 
-The aggregate `unknown_leads` counter means admissions whose decision reason is
+The aggregate `unknown_leads` counter still means admissions whose decision reason is
 `unknown_lead`. An article with both an uncertain lead and an actual regex match
 is counted as a regex admission; its detailed decision still records the lead's
 extraction status.
+
+Screen summaries now give `regex_admitted_articles`, `regex_admission_fraction`,
+`unknown_lead_admission_fraction`, `admitted_fraction_of_source_pages` and exact
+primary `decision_counts`. `quality_checked_articles` identifies how many
+provisional candidates received a quality check. The regex-admission count excludes articles that
+matched a rule but failed quality. Each fraction names or documents its
+denominator. Use `screen-diagnostics` on a partial or completed corpus to inspect
+lead-reason counts and saved examples without rereading the XML or loading a
+model; the runbook gives the command.
 
 ## Provenance and reproducibility
 

@@ -15,7 +15,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import Field, model_validator
 
@@ -115,6 +115,11 @@ class ScreeningBatchReceipt(Record):
     rejected_sample: ArtifactRef | None
     rule_counts: dict[str, int]
     excluded_reasons: dict[str, int]
+    # Absent on historical v1 receipts. Omit rather than adding a null field so
+    # those immutable records can still be replayed and republished identically.
+    decision_counts: dict[str, int] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ScreeningCheckpoint(Record):
@@ -144,6 +149,9 @@ class ScreenedShardManifest(Record):
     excluded_reasons: dict[str, int]
     batches: int = Field(ge=1)
     last_receipt: ArtifactRef
+    decision_counts: dict[str, int] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def complete_snapshot(self) -> ScreenedShardManifest:
@@ -182,6 +190,53 @@ def _sum(left: ScreeningCounts, right: ScreeningCounts) -> ScreeningCounts:
     )
 
 
+def _decision_counts(receipt: ScreeningBatchReceipt) -> dict[str, int]:
+    """Historical v1 has exactly three dispositions, recoverable from counts."""
+    if receipt.decision_counts is not None:
+        return receipt.decision_counts
+    return {
+        key: value
+        for key, value in {
+            "matched_rule": receipt.counts.candidate_articles - receipt.counts.unknown_leads,
+            "unknown_lead": receipt.counts.unknown_leads,
+            "no_match": receipt.counts.rejected_articles,
+        }.items()
+        if value
+    }
+
+
+def _admission_metrics(counts: ScreeningCounts) -> dict[str, Any]:
+    matched = counts.candidate_articles - counts.unknown_leads
+    return {
+        "admission_fraction_denominator": "eligible_records",
+        "regex_admitted_articles": matched,
+        "regex_admission_fraction": matched / counts.eligible_records
+        if counts.eligible_records
+        else None,
+        "unknown_lead_admissions": counts.unknown_leads,
+        "unknown_lead_admission_fraction": counts.unknown_leads / counts.eligible_records
+        if counts.eligible_records
+        else None,
+        "admitted_fraction_of_source_pages": counts.candidate_articles / counts.pages
+        if counts.pages
+        else None,
+    }
+
+
+def _quality_checked(
+    policy: ScreeningPolicy, counts: ScreeningCounts, decisions: dict[str, int]
+) -> int:
+    # V2 evaluates quality for every provisional candidate, including an empty
+    # lead rejection. Ordinary topical rejections need no article-body scan.
+    if policy.implementation == "wikivector.article-screen.v1":
+        return 0
+    return (
+        counts.eligible_records
+        - decisions.get("no_match", 0)
+        - decisions.get("unknown_lead_rejected", 0)
+    )
+
+
 def _after(before: DumpCursor, counts: ScreeningCounts, done: str | None) -> DumpCursor:
     if done is not None:
         return DumpCursor(file_index=before.file_index + 1)
@@ -213,6 +268,12 @@ def _write_jsonl(
 def _check_receipt(
     config: ScreeningConfiguration, receipt: ScreeningBatchReceipt, before: DumpCursor
 ) -> None:
+    decisions = _decision_counts(receipt)
+    allowed_decisions = (
+        {"matched_rule", "unknown_lead", "no_match"}
+        if config.policy.implementation == "wikivector.article-screen.v1"
+        else set(get_args(ArticleScreenDecision.model_fields["reason"].annotation))
+    )
     if (
         receipt.configuration_sha256 != config.configuration_sha256
         or receipt.before != before
@@ -237,6 +298,16 @@ def _check_receipt(
         )
         or any(value < 0 for value in receipt.excluded_reasons.values())
         or sum(receipt.excluded_reasons.values()) != receipt.counts.excluded_outcomes
+        or (
+            config.policy.implementation != "wikivector.article-screen.v1"
+            and receipt.decision_counts is None
+        )
+        or any(value < 0 for value in decisions.values())
+        or not decisions.keys() <= allowed_decisions
+        or sum(decisions.values()) != receipt.counts.eligible_records
+        or decisions.get("matched_rule", 0) + decisions.get("unknown_lead", 0)
+        != receipt.counts.candidate_articles
+        or decisions.get("unknown_lead", 0) != receipt.counts.unknown_leads
     ):
         raise IntegrityError("screening receipt cursor, counters or configuration differs")
     expected = config.source_inventory.files[before.file_index].expected_page_count
@@ -290,11 +361,13 @@ def _screen_shard(
     failure_parts: list[ArtifactRef] = []
     audit: dict[str, RejectedArticleSample] = {}
     rule_counts: Counter[str] = Counter()
+    decision_counts: Counter[str] = Counter()
+    complete_decision_counts = True
     excluded: Counter[str] = Counter()
     with _ledger(state_root, str(root / prefix)):
 
         def accept(reference: ArtifactRef, receipt: ScreeningBatchReceipt) -> None:
-            nonlocal cursor, counts, sequence, last
+            nonlocal cursor, counts, sequence, last, complete_decision_counts
             if receipt.sequence != sequence or receipt.previous_receipt != last:
                 raise IntegrityError("screening receipt chain is discontinuous")
             _check_receipt(config, receipt, cursor)
@@ -316,6 +389,8 @@ def _screen_shard(
                     options.audit_sample_size,
                 )
             rule_counts.update(receipt.rule_counts)
+            decision_counts.update(_decision_counts(receipt))
+            complete_decision_counts &= receipt.decision_counts is not None
             excluded.update(receipt.excluded_reasons)
             # Reading alone cannot acknowledge an earlier uncertain link/fsync.
             save_record(store, reference.path, receipt)
@@ -385,6 +460,7 @@ def _screen_shard(
                     failures: list[XmlSourceOutcome] = []
                     rejected_sample: dict[str, RejectedArticleSample] = {}
                     matches: Counter[str] = Counter()
+                    decisions: Counter[str] = Counter()
                     exclusions: Counter[str] = Counter()
                     done: Literal["complete", "incomplete"] | None = None
                     while counters["outcomes"] < options.batch_records:
@@ -433,6 +509,7 @@ def _screen_shard(
                         if row.status == "record":
                             assert decision is not None
                             counters["eligible_records"] += 1
+                            decisions[decision.reason] += 1
                             if candidate is not None:
                                 candidates.append(candidate)
                                 candidate_bytes += size
@@ -447,7 +524,7 @@ def _screen_shard(
                                     update={
                                         "status": "excluded",
                                         "record": None,
-                                        "reason": "article_screen_no_match",
+                                        "reason": f"article_screen_{decision.reason}",
                                     }
                                 )
                                 priority = hashlib.sha256(
@@ -510,6 +587,7 @@ def _screen_shard(
                         rejected_sample=sample_ref,
                         rule_counts=dict(sorted(matches.items())),
                         excluded_reasons=dict(sorted(exclusions.items())),
+                        decision_counts=dict(sorted(decisions.items())),
                     )
                     reference = save_record(
                         store, f"{prefix}/receipts/{sequence:012d}.json", receipt
@@ -526,6 +604,8 @@ def _screen_shard(
                         admitted=counts.candidate_articles,
                         rejected=counts.rejected_articles,
                         unknown_leads=counts.unknown_leads,
+                        regex_admitted=counts.candidate_articles - counts.unknown_leads,
+                        decision_counts=dict(sorted(decision_counts.items())),
                         failed=counts.failed_outcomes,
                         elapsed_seconds=round(time.monotonic() - started, 3),
                         new_pages=counts.pages - initial_pages,
@@ -562,6 +642,9 @@ def _screen_shard(
                 excluded_reasons=dict(sorted(excluded.items())),
                 batches=sequence,
                 last_receipt=last,
+                decision_counts=dict(sorted(decision_counts.items()))
+                if complete_decision_counts
+                else None,
             )
             manifest_ref = save_record(store, f"{prefix}/manifest.json", manifest)
         return {
@@ -574,6 +657,9 @@ def _screen_shard(
             "new_candidates": counts.candidate_articles - initial_candidates,
             "elapsed_seconds": time.monotonic() - started,
             "candidate_count": counts.candidate_articles,
+            "decision_counts": dict(sorted(decision_counts.items())),
+            "quality_checked_articles": _quality_checked(policy, counts, dict(decision_counts)),
+            **_admission_metrics(counts),
             "manifest": manifest_ref.model_dump(mode="json") if manifest_ref else None,
         }
 
@@ -601,6 +687,7 @@ def get_screened_shard(
     parts: list[ArtifactRef] = []
     failures: list[ArtifactRef] = []
     rule_counts: Counter[str] = Counter()
+    decision_counts: Counter[str] = Counter()
     excluded: Counter[str] = Counter()
     for index in range(manifest.batches):
         saved = _optional(
@@ -618,6 +705,7 @@ def get_screened_shard(
         if receipt.failures is not None:
             failures.append(receipt.failures)
         rule_counts.update(receipt.rule_counts)
+        decision_counts.update(_decision_counts(receipt))
         excluded.update(receipt.excluded_reasons)
     if (
         previous != manifest.last_receipt
@@ -626,6 +714,14 @@ def get_screened_shard(
         or tuple(failures) != manifest.failure_parts
         or dict(rule_counts) != manifest.rule_counts
         or dict(excluded) != manifest.excluded_reasons
+        or (
+            manifest.decision_counts is not None
+            and dict(decision_counts) != manifest.decision_counts
+        )
+        or (
+            configuration.policy.implementation != "wikivector.article-screen.v1"
+            and manifest.decision_counts is None
+        )
         or cursor.file_index != len(configuration.source_inventory.files)
     ):
         raise IntegrityError("screened manifest coverage differs from its committed receipts")
@@ -750,8 +846,10 @@ def screen_campaign(
                 wait_for_pool_task(task, pool)
                 results.append(task.get())
     counts = ScreeningCounts()
+    decisions: Counter[str] = Counter()
     for result in results:
         counts = _sum(counts, ScreeningCounts.model_validate(result["counts"]))
+        decisions.update(result["decision_counts"])
     return {
         "mode": "title-and-lead-screen",
         "output": str(root),
@@ -761,6 +859,9 @@ def screen_campaign(
         "new_candidates": sum(row["new_candidates"] for row in results),
         "policy_sha256": config_hash(policy.model_dump(mode="json")),
         "counts": counts.model_dump(mode="json"),
+        "decision_counts": dict(sorted(decisions.items())),
+        "quality_checked_articles": _quality_checked(policy, counts, dict(decisions)),
+        **_admission_metrics(counts),
         "admission_fraction": counts.candidate_articles / counts.eligible_records
         if counts.eligible_records
         else None,

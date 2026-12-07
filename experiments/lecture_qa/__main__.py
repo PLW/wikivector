@@ -1,0 +1,244 @@
+"""CPU orchestration for the optional lecture QA experiment.
+
+Training has its own entry point and environment. No model is imported or
+downloaded by prepare, generate, freeze, bind, index, or matrix.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from .bm25 import build_index
+from .common import file_sha256, fingerprint, load_config, read_jsonl, write_json, write_jsonl
+from .data import prepare_corpus, resolve_stream_manifest
+from .generate import freeze_qa, generate_bank
+from .matrix import expand_matrix
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG = REPOSITORY / "configs/lecture-qa-experiment-v1.json"
+DEFAULT_TRAINING = REPOSITORY / "configs/lecture-qa-training-v1.json"
+DEFAULT_MATRIX = REPOSITORY / "configs/lecture-qa-matrix-v1.json"
+
+
+def absolute(value: str | Path, base: Path) -> str:
+    path = Path(value).expanduser()
+    return str((path if path.is_absolute() else base / path).resolve())
+
+
+def experiment_config(path: str | Path) -> dict[str, Any]:
+    config_path = Path(path).expanduser().resolve()
+    config = load_config(config_path)
+    config["output_dir"] = absolute(config["output_dir"], config_path.parent)
+    source = config.setdefault("source", {})
+    source["inputs"] = [absolute(item, config_path.parent) for item in source.get("inputs", [])]
+    if source.get("stream_root"):
+        source["stream_root"] = absolute(source["stream_root"], config_path.parent)
+    for section, keys in (
+        ("bm25", ("corpus_path", "index_path")),
+        ("evaluation", ("training_config", "qa_bank", "index_path", "adapter_path")),
+    ):
+        for key in keys:
+            if config.get(section, {}).get(key):
+                config[section][key] = absolute(config[section][key], config_path.parent)
+    return config
+
+
+def bind_data(
+    config: dict[str, Any], training_template: str | Path, qa_bank: str | Path
+) -> dict[str, Any]:
+    """Bind checked-in templates to frozen files, without editing the templates."""
+    config = copy.deepcopy(config)
+    root = Path(config["output_dir"]).resolve()
+    bank = Path(qa_bank).expanduser().resolve()
+    manifest_path = bank / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for name in ("all", "train", "dev", "test", "validation"):
+        if file_sha256(bank / f"{name}.jsonl") != manifest["files"][name]:
+            raise ValueError(f"QA bank {name} differs from its frozen manifest")
+    corpus = root / "corpus/corpus.jsonl"
+    if file_sha256(corpus) != manifest["corpus_sha256"]:
+        raise ValueError("QA bank and prepared passage corpus differ")
+    training = load_config(training_template)
+    training["data"]["train_jsonl"] = str(bank / "train.jsonl")
+    training["data"]["validation_jsonl"] = str(bank / "validation.jsonl")
+    if not read_jsonl(training["data"]["train_jsonl"]) or not read_jsonl(
+        training["data"]["validation_jsonl"]
+    ):
+        raise ValueError(
+            "The bound bank needs nonempty train and article-dev validation data; generate more QA"
+        )
+    identity = fingerprint(
+        {
+            "experiment": config,
+            "training": training,
+            "qa_manifest_sha256": file_sha256(manifest_path),
+        }
+    )
+    output = root / "bound" / identity
+    training["outputdir"] = str(root / "training" / identity)
+    training_path = output / "training.json"
+
+    bm25 = config["bm25"]
+    scope = bm25.get("corpus_scope", "training_qa_sources")
+    if bm25.get("partitions", ["train"]) != ["train"]:
+        raise ValueError("The controlled comparison binds only the train article partition")
+    rows = read_jsonl(corpus)
+    if scope == "training_qa_sources":
+        source_ids = {
+            source for row in read_jsonl(bank / "train.jsonl") for source in row["source_ids"]
+        }
+        rows = [
+            row
+            for row in rows
+            if row["passage_id"] in source_ids and row["source_partition"] == "train"
+        ]
+        if {row["passage_id"] for row in rows} != source_ids:
+            raise ValueError("Training QA references a missing or non-training passage")
+    elif scope == "all_train_articles":
+        rows = [row for row in rows if row["source_partition"] == "train"]
+    else:
+        raise ValueError("bm25.corpus_scope must be training_qa_sources or all_train_articles")
+    retrieval_corpus = output / "retrieval-corpus.jsonl"
+    rows.sort(key=lambda row: row["passage_id"])
+    write_jsonl(retrieval_corpus, rows)
+    bm25["corpus_path"] = str(retrieval_corpus)
+    bm25["index_path"] = str(output / "bm25.sqlite")
+    evaluation = config["evaluation"]
+    evaluation.update(
+        qa_bank=str(bank),
+        training_config=str(training_path),
+        index_path=bm25["index_path"],
+        adapter_path=str(Path(training["outputdir"]) / "train/adapter"),
+    )
+    write_json(training_path, training)
+    experiment_path = output / "experiment.json"
+    write_json(experiment_path, config)
+    report = {
+        "operation": "bind-lecture-qa",
+        "identity": identity,
+        "training_config": str(training_path),
+        "experiment_config": str(experiment_path),
+        "qa_bank": str(bank),
+        "retrieval_corpus": str(retrieval_corpus),
+        "retrieval_scope": scope,
+        "retrieval_passages": len(rows),
+        "index_path": bm25["index_path"],
+        "training_output": training["outputdir"],
+        "note": "Matched-source retrieval still exposes full passage text, while SFT sees generated QA. Report this representation difference.",
+    }
+    write_json(output / "binding.json", report)
+    return report
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(description=__doc__)
+    commands = result.add_subparsers(dest="command", required=True)
+    for name in ("prepare", "generate", "freeze", "bind", "index", "matrix", "evaluate"):
+        command = commands.add_parser(name)
+        command.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+        if name == "prepare":
+            command.add_argument("--input", type=Path, action="append", default=[])
+            command.add_argument("--stream-root", type=Path)
+            command.add_argument("--run-manifest", type=Path)
+        elif name == "generate":
+            command.add_argument("--max-requests", type=int)
+        elif name == "freeze":
+            command.add_argument("--generation-dir", type=Path, required=True)
+            command.add_argument("--allow-partial", action="store_true")
+        elif name == "bind":
+            command.add_argument("--qa-bank", type=Path, required=True)
+            command.add_argument("--training-template", type=Path, default=DEFAULT_TRAINING)
+        elif name == "matrix":
+            command.add_argument("--matrix-config", type=Path, default=DEFAULT_MATRIX)
+            command.add_argument("--output", type=Path)
+        elif name == "evaluate":
+            command.add_argument("--adapter", type=Path)
+            command.add_argument("--qa-split", choices=("dev", "test"))
+            command.add_argument(
+                "--arms", nargs="+", choices=("base", "bm25", "qlora", "qlora_bm25")
+            )
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    config = experiment_config(args.config)
+    root = Path(config["output_dir"])
+    if args.command == "prepare":
+        source = config["source"]
+        inputs = args.input or [Path(item) for item in source.get("inputs", [])]
+        stream = args.stream_root or source.get("stream_root")
+        run = args.run_manifest or source.get("run_manifest")
+        if bool(stream) != bool(run) or (inputs and stream):
+            raise ValueError(
+                "Choose explicit --input exports OR both --stream-root and --run-manifest"
+            )
+        if stream:
+            inputs = resolve_stream_manifest(Path(stream), Path(run))
+        if not inputs:
+            raise ValueError("Supply a frozen selected-passage export or one stream run manifest")
+        report = prepare_corpus(
+            inputs,
+            root / "corpus",
+            seed=source.get("seed", "lecture-qa-v1"),
+            partition_fractions=source.get("partition_fractions", (0.8, 0.1, 0.1)),
+            max_passages=source.get("max_passages", 20000),
+            max_per_document=source.get("max_per_document", 8),
+            expected_sha256=source.get("expected_sha256"),
+        )
+    elif args.command == "generate":
+        report = generate_bank(config, max_requests=args.max_requests)
+    elif args.command == "freeze":
+        report = freeze_qa(config, args.generation_dir, allow_partial=args.allow_partial)
+    elif args.command == "bind":
+        report = bind_data(config, args.training_template, args.qa_bank)
+    elif args.command == "index":
+        bm25 = config["bm25"]
+        if not bm25.get("corpus_path") or not bm25.get("index_path"):
+            raise ValueError("Run bind first, then use its experiment_config for index")
+        report = build_index(
+            Path(bm25["corpus_path"]),
+            Path(bm25["index_path"]),
+            partitions=bm25.get("partitions", ["train"]),
+            k1=bm25.get("k1", 1.2),
+            b=bm25.get("b", 0.75),
+            stopwords=bm25.get("stopwords", []),
+            include_title=bm25.get("include_title", True),
+        )
+    elif args.command == "matrix":
+        if not config["evaluation"].get("training_config"):
+            raise ValueError("Run bind first, then use its experiment_config for matrix")
+        matrix_config = load_config(args.matrix_config)
+        matrix_id = fingerprint({"experiment": config, "matrix": matrix_config})
+        report = expand_matrix(
+            config["evaluation"]["training_config"],
+            config,
+            matrix_config,
+            args.output or root / "matrices" / matrix_id,
+        )
+    else:
+        from .evaluate import run_evaluation
+
+        if args.qa_split:
+            config["evaluation"]["qa_split"] = args.qa_split
+        if args.arms:
+            config["evaluation"]["arms"] = args.arms
+        report = run_evaluation(config, adapter_path=str(args.adapter) if args.adapter else None)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 1 if report.get("errors") else 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print(
+            "Interrupted. Saved teacher responses and evaluation predictions are retained.",
+            file=sys.stderr,
+        )
+        raise SystemExit(130) from None

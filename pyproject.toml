@@ -44,7 +44,7 @@ wikivector = "wikivector.cli:main"
 packages = ["src/wikivector"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/configs", "/scripts", "/deploy", "/docs", "/examples", "/schemas", "/.github/workflows/ci.yml", "/pyproject.toml", "/requirements.lock", "/Makefile", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md"]
+include = ["/src", "/tests", "/configs", "/scripts", "/experiments", "/deploy", "/docs", "/examples", "/schemas", "/.github/workflows/ci.yml", "/pyproject.toml", "/requirements.lock", "/Makefile", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md"]
 
 [tool.uv.sources]
 # This project deliberately targets CPython 3.12 / Linux amd64 on both machines.

@@ -1,0 +1,30 @@
+# Isolated H100 qualification candidate, not a GPU-qualified lock file.
+# Do not install this into the extraction environment. Python 3.12 / Linux x86_64.
+# Install the matching CUDA wheels first:
+#   python -m pip install torch==2.9.1 torchvision==0.24.1 \
+#     --index-url https://download.pytorch.org/whl/cu128
+# Then: python -m pip install -r experiments/lecture_qa/requirements-training.txt
+# Both immutable Unsloth snapshots explicitly constrain Transformers <=4.57.6;
+# the Zoo snapshot contains the gpt-oss linearized BnB training implementation.
+# https://github.com/unslothai/unsloth/blob/29edef68a8815979bafbc864ac94372de4650c05/pyproject.toml
+# https://github.com/unslothai/unsloth-zoo/blob/2a80d543b9e22f68e051e32029c8a47005102895/pyproject.toml
+# After smoke + adapter reload succeed, retain the complete environment:
+#   python -m pip check
+#   python -m pip freeze --all > requirements-training.qualified.lock
+# Also retain the image digest, NVIDIA driver, model revision and smoke report.
+torch==2.9.1
+torchvision==0.24.1
+triton==3.5.1
+torchao==0.15.0
+transformers==4.57.6
+tokenizers==0.22.2
+trl==0.22.2
+peft==0.18.1
+accelerate==1.12.0
+bitsandbytes==0.48.2
+datasets==4.3.0
+huggingface-hub==0.36.2
+safetensors==0.7.0
+unsloth[huggingface] @ git+https://github.com/unslothai/unsloth.git@29edef68a8815979bafbc864ac94372de4650c05
+unsloth-zoo @ git+https://github.com/unslothai/unsloth-zoo.git@2a80d543b9e22f68e051e32029c8a47005102895
+triton-kernels @ git+https://github.com/triton-lang/triton.git@0add68262ab0a2e33b84524346cb27cbb2787356#subdirectory=python/triton_kernels

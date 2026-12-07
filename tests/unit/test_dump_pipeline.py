@@ -3,6 +3,7 @@ from __future__ import annotations
 import bz2
 import json
 import shutil
+import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
@@ -13,6 +14,7 @@ from tests.fakes import PreparedFakeEncoder
 from tests.tokenization_fakes import CodepointTokenizer
 from tests.unit.test_xml_reader import FOOTER, HEADER, page
 from wikivector.dump_pipeline import (
+    DumpBatchProgress,
     iter_dump_outcomes,
     iter_dump_receipts,
     iter_dump_releases,
@@ -20,7 +22,12 @@ from wikivector.dump_pipeline import (
     verify_dump_run,
 )
 from wikivector.embedding.input import EmbeddingInputBuilder, InputPolicy
-from wikivector.pipeline_records import DumpPipelineOptions, DumpRunManifest, PreparedDumpBatch
+from wikivector.pipeline_records import (
+    DumpCheckpoint,
+    DumpPipelineOptions,
+    DumpRunManifest,
+    PreparedDumpBatch,
+)
 from wikivector.source.chunk import ChunkingPolicy
 from wikivector.source.fixtures import SourceFormatError
 from wikivector.source.inventory import DumpInventory, inventory_files
@@ -268,6 +275,130 @@ def test_controlled_pause_replays_active_file_without_reencoding_committed_rows(
     assert resumed.complete and resumed.counts.successful == 3
     assert resumed.report.encoded_rows == 1
     assert sample.encoder.encoded_rows == 3
+    assert sample.verify().counts == resumed.counts
+
+
+@pytest.mark.parametrize("batch_records", [2, 8])
+def test_progress_callback_observes_commit_and_checkpoint_and_can_pause(
+    tmp_path: Path, batch_records: int
+) -> None:
+    sample = fixture(tmp_path)
+    options = DumpPipelineOptions(
+        batch_records=batch_records, partition_rows=1, encode_batch_rows=1
+    )
+    events: list[DumpBatchProgress] = []
+
+    def observe(event: DumpBatchProgress) -> None:
+        checkpoint_key = (
+            f"namespaces/dev/dump-runs/unit-pilot/checkpoints/{event.sequence:012d}.json"
+        )
+        checkpoint = DumpCheckpoint.model_validate_json(sample.store.read_key(checkpoint_key))
+        assert checkpoint.receipt == event.receipt
+        assert checkpoint.cursor == event.cursor and checkpoint.counts == event.counts
+        sample.store.verify(event.receipt)
+        assert event.release is not None
+        sample.store.verify(event.release)
+        # A separate connection observes only committed ledger writes. The
+        # callback must not run while acceptance is still a pending transaction.
+        database = next(sample.state.glob("*/index.sqlite3"))
+        connection = sqlite3.connect(database)
+        try:
+            assert connection.execute("SELECT COUNT(*) FROM accepted").fetchone()[0] == (
+                event.counts.successful
+            )
+            assert connection.execute("SELECT COUNT(*) FROM vector_rows").fetchone()[0] == (
+                event.counts.passages
+            )
+        finally:
+            connection.close()
+        events.append(event)
+
+    def pause(event: DumpBatchProgress) -> None:
+        observe(event)
+        raise RuntimeError("coordinator reserve reached")
+
+    with pytest.raises(RuntimeError, match="coordinator reserve"):
+        sample.run(options=options, on_batch=pause)
+    committed = min(batch_records, len(TEXTS))
+    assert events[0].sequence == 0 and events[0].newly_committed_batches == 1
+    assert events[0].counts.successful == sample.encoder.encoded_rows == committed
+    assert not any(key.endswith("/manifest.json") for key in sample.store.list_keys())
+
+    resumed = sample.run(options=options, on_batch=observe)
+    assert resumed.complete and sample.encoder.encoded_rows == len(TEXTS)
+    assert resumed.report.encoded_rows == len(TEXTS) - committed
+    assert [event.sequence for event in events] == list(range(resumed.batches))
+    assert events[0].counts.successful == committed  # Immutable progress snapshot.
+    assert all(event.newly_committed_batches == 1 for event in events)
+    assert sample.verify().counts == resumed.counts
+
+    # A completed run can finalize/reuse its manifest without replaying progress
+    # or invoking a guard for work that has already been accepted.
+    def unexpected_callback(*args) -> None:
+        pytest.fail("accepted history was replayed to an operational callback")
+
+    assert sample.run(
+        options=options, on_batch=unexpected_callback, before_batch=unexpected_callback
+    ).reused
+
+
+@pytest.mark.parametrize("pending_prepared", [False, True])
+def test_before_batch_guard_stops_fresh_or_prepared_work_before_encoding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pending_prepared: bool
+) -> None:
+    from wikivector.dump_pipeline import parse_source as real_parse
+
+    sample = fixture(tmp_path)
+    options = DumpPipelineOptions(batch_records=8, partition_rows=1, encode_batch_rows=1)
+    if pending_prepared:
+
+        def leave_prepared(event: str, sequence: int) -> None:
+            if event == "after_prepared_receipt":
+                raise RuntimeError("prepared work retained")
+
+        with pytest.raises(RuntimeError, match="prepared work"):
+            sample.run(options=options, fault_hook=leave_prepared)
+
+    parsed: list[int] = []
+
+    def record_parse(item, specification):
+        parsed.append(item.revision.page_id)
+        return real_parse(item, specification)
+
+    monkeypatch.setattr("wikivector.dump_pipeline.parse_source", record_parse)
+
+    def reserve_guard() -> None:
+        raise RuntimeError("insufficient space for another batch")
+
+    with pytest.raises(RuntimeError, match="insufficient space"):
+        sample.run(options=options, before_batch=reserve_guard)
+    assert not parsed and sample.encoder.encoded_rows == 0
+    assert not any("/encoded/" in key or "/receipts/" in key for key in sample.store.list_keys())
+    assert any("/prepared/" in key for key in sample.store.list_keys()) == pending_prepared
+    result = sample.run(options=options)
+    assert result.complete and sample.encoder.encoded_rows == len(TEXTS)
+    assert parsed == ([] if pending_prepared else [1, 2, 3])
+
+
+def test_before_batch_guard_runs_again_after_committed_work(tmp_path: Path) -> None:
+    sample = fixture(tmp_path)
+    events: list[DumpBatchProgress] = []
+    checks = 0
+
+    def guard() -> None:
+        nonlocal checks
+        checks += 1
+        if checks == 2:
+            raise RuntimeError("reserve reached between batches")
+
+    with pytest.raises(RuntimeError, match="between batches"):
+        sample.run(on_batch=events.append, before_batch=guard)
+    assert len(events) == 1 and events[0].counts.successful == 2
+    assert sample.encoder.encoded_rows == 2
+    assert not any("/prepared/000000000001.json" in key for key in sample.store.list_keys())
+    resumed = sample.run(on_batch=events.append)
+    assert resumed.complete and sample.encoder.encoded_rows == 3
+    assert [event.sequence for event in events] == [0, 1]
     assert sample.verify().counts == resumed.counts
 
 

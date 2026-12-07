@@ -97,6 +97,23 @@ class DumpEncoder(Protocol):
     def encode_prepared(self, inputs: Sequence[RenderedInput], /) -> VectorBatch: ...
 
 
+@dataclass(frozen=True, slots=True)
+class DumpBatchProgress:
+    """A bounded notification for newly accepted, checkpointed work.
+
+    References and counters are immutable snapshots; no passage bodies or
+    vectors are retained. Recovery does not replay notifications for receipts
+    already accepted by an earlier invocation.
+    """
+
+    sequence: int
+    receipt: ArtifactRef
+    release: ArtifactRef | None
+    cursor: DumpCursor
+    counts: DumpCounts
+    newly_committed_batches: int
+
+
 @dataclass
 class _Progress:
     cursor: DumpCursor = field(default_factory=DumpCursor)
@@ -811,6 +828,8 @@ def _finish_batch(
             # exact immutable bytes and safely accepts an identical destination.
             store.restore(encoded.vectors, vectors_path)
             store.restore(encoded.vector_ids, ids_path)
+            # Keep full publication validation, then the independent acceptance
+            # reconciliation below; avoid only the immediate duplicate read.
             publication = publish_passage_run(
                 store,
                 run_root=run_root,
@@ -820,6 +839,7 @@ def _finish_batch(
                 namespace=configuration.options.namespace,
                 partition_rows=configuration.options.partition_rows,
                 scratch_root=root,
+                repeat_verification=False,
             )
             release = publication.release
         _event(fault_hook, "after_release", prepared.sequence)
@@ -1281,6 +1301,8 @@ def run_dump_pipeline(
     parser_spec: ParserSpec | None = None,
     chunking_policy: ChunkingPolicy | None = None,
     max_batches: int | None = None,
+    on_batch: Callable[[DumpBatchProgress], None] | None = None,
+    before_batch: Callable[[], None] | None = None,
     fault_hook: FaultHook | None = None,
 ) -> DumpPipelineResult:
     """Create/resume one pinned sequential run, without models or services here.
@@ -1288,6 +1310,14 @@ def run_dump_pipeline(
     ``max_batches`` is a controlled invocation limit, not part of source admission
     or run identity. The encoder is supplied already loaded. Reusing ``run_name``
     with changed inputs/configuration fails before any source outcome is accepted.
+
+    Operational callbacks do not change run identity. Before each new or pending
+    batch, before_batch may raise to stop before staging/encoding more work;
+    bounded lookahead parsing and inventory/recovery checks may already have run.
+    on_batch runs synchronously only after acceptance verification, the ledger
+    commit and durable checkpoint. Callback exceptions propagate without undoing
+    committed work, so the same run can resume. Notifications are not an external
+    exactly-once queue: a coordinator must reconcile accepted receipts on restart.
     """
     started = time.monotonic()
     timing = _Timing()
@@ -1295,6 +1325,9 @@ def run_dump_pipeline(
     prefix = _prefix(run_name, actual_options.namespace)
     if max_batches is not None and (type(max_batches) is not int or max_batches < 1):
         raise ValueError("max_batches must be a positive integer when supplied")
+    for name, callback in (("on_batch", on_batch), ("before_batch", before_batch)):
+        if callback is not None and not callable(callback):
+            raise ValueError(f"{name} must be callable when supplied")
     inventory = DumpInventory.model_validate(inventory)
     specification = EmbeddingSpec.model_validate(encoder.specification)
     if (
@@ -1379,6 +1412,17 @@ def run_dump_pipeline(
             timing.new_batches += 1
             _checkpoint(store, configuration, prefix, progress, publish=True)
             _event(fault_hook, "after_checkpoint", prepared.sequence)
+            if on_batch is not None:
+                on_batch(
+                    DumpBatchProgress(
+                        sequence=prepared.sequence,
+                        receipt=reference,
+                        release=receipt.release,
+                        cursor=progress.cursor,
+                        counts=progress.counts,
+                        newly_committed_batches=timing.new_batches,
+                    )
+                )
 
         # A crash can leave prepared or encoded work beyond the accepted head.
         # Finish it before reopening XML; accepted IDs are replayed into SQLite.
@@ -1388,6 +1432,8 @@ def run_dump_pipeline(
             )
             if pending is None:
                 break
+            if before_batch is not None:
+                before_batch()
             prepared_ref, prepared = pending
             _check_prepared(
                 store,
@@ -1427,6 +1473,8 @@ def run_dump_pipeline(
                 while progress.cursor.file_index == file_index and (
                     max_batches is None or timing.new_batches < max_batches
                 ):
+                    if before_batch is not None:
+                        before_batch()
                     with tempfile.TemporaryDirectory(prefix="dump-stage-", dir=state) as temporary:
                         stage = _Staging(Path(temporary), configuration)
                         file_done: Literal["complete", "incomplete"] | None = None

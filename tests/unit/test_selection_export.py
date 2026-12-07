@@ -133,6 +133,21 @@ def test_export_retry_is_idempotent(tmp_path: Path) -> None:
     assert len(store.list_keys("manifests")) == 1
 
 
+def test_read_result_returns_complete_binding_only_after_full_verification(tmp_path: Path) -> None:
+    result = _result(repeated=True)
+    store = FilesystemArtifactStore(tmp_path / "exports")
+    publication = export_selection(result, store, part_rows=1)
+    reader = SelectionExportReader(store, max_rows=len(result.members))
+    assert reader.read_result(publication.artifact) == result
+    with pytest.raises(IntegrityError, match="row limit"):
+        SelectionExportReader(store, max_rows=1).read_result(publication.artifact)
+    final_part = store.root / publication.manifest.parts[-1].artifact.path
+    final_part.chmod(0o644)
+    final_part.write_bytes(final_part.read_bytes()[:-1])
+    with pytest.raises(IntegrityError, match="size mismatch"):
+        reader.read_result(publication.artifact)
+
+
 def test_cursors_follow_global_member_order_and_survive_repartitioning(tmp_path: Path) -> None:
     result = _result(repeated=True)
     store = FilesystemArtifactStore(tmp_path / "exports")

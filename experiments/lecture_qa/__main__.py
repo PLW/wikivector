@@ -138,15 +138,37 @@ def bind_data(
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     commands = result.add_subparsers(dest="command", required=True)
-    for name in ("prepare", "generate", "freeze", "bind", "index", "matrix", "evaluate"):
+    for name in (
+        "prepare",
+        "prepare-screened",
+        "generate",
+        "generation-review",
+        "generation-assess",
+        "freeze",
+        "bind",
+        "index",
+        "matrix",
+        "evaluate",
+    ):
         command = commands.add_parser(name)
         command.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
         if name == "prepare":
             command.add_argument("--input", type=Path, action="append", default=[])
             command.add_argument("--stream-root", type=Path)
             command.add_argument("--run-manifest", type=Path)
+        elif name == "prepare-screened":
+            command.add_argument("--screened-root", type=Path, required=True)
         elif name == "generate":
             command.add_argument("--max-requests", type=int)
+        elif name == "generation-review":
+            command.add_argument("--generation-dir", type=Path, required=True)
+            command.add_argument("--output", type=Path)
+            command.add_argument("--rubric", type=Path)
+        elif name == "generation-assess":
+            command.add_argument("--packet-dir", type=Path, required=True)
+            command.add_argument("--source-csv", type=Path, required=True)
+            command.add_argument("--qa-csv", type=Path, required=True)
+            command.add_argument("--output", type=Path, required=True)
         elif name == "freeze":
             command.add_argument("--generation-dir", type=Path, required=True)
             command.add_argument("--allow-partial", action="store_true")
@@ -191,8 +213,27 @@ def main(argv: list[str] | None = None) -> int:
             max_per_document=source.get("max_per_document", 8),
             expected_sha256=source.get("expected_sha256"),
         )
+    elif args.command == "prepare-screened":
+        from .screened_source import prepare_screened
+
+        report = prepare_screened(config, args.screened_root)
     elif args.command == "generate":
         report = generate_bank(config, max_requests=args.max_requests)
+    elif args.command == "generation-review":
+        from .generation_review import build_review
+
+        report = build_review(
+            config, args.generation_dir, output=args.output, rubric_path=args.rubric
+        )
+    elif args.command == "generation-assess":
+        from .generation_review import summarize_review
+
+        report = summarize_review(
+            args.packet_dir,
+            source_csv=args.source_csv,
+            qa_csv=args.qa_csv,
+            output=args.output,
+        )
     elif args.command == "freeze":
         report = freeze_qa(config, args.generation_dir, allow_partial=args.allow_partial)
     elif args.command == "bind":

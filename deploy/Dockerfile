@@ -52,7 +52,7 @@ COPY configs /app/configs
 COPY Makefile /app/Makefile
 COPY docs/PHASE7.md docs/PHASE8.md docs/phase5_cpu_workflow_manifest.json /app/docs/
 COPY docs/MODERN_AI_QUERY_SPEC.md docs/MODERN_AI_RUNBOOK.md docs/modern-ai-query-bank-v1.csv /app/docs/
-COPY docs/LECTURE_QA_RUNBOOK.md /app/docs/
+COPY docs/LECTURE_QA_RUNBOOK.md docs/QA_GENERATION_SMOKE.md /app/docs/
 COPY deploy/Dockerfile deploy/compose.yaml deploy/images.lock.json deploy/a10.env.example deploy/h100.env.example /app/deploy/
 COPY .github/workflows/ci.yml /app/.github/workflows/ci.yml
 COPY tests /app/tests

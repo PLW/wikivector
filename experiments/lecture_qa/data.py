@@ -243,6 +243,8 @@ def prepare_corpus(
     max_passages: int = 20_000,
     max_per_document: int = 8,
     expected_sha256: Mapping[str, str] | None = None,
+    source_scope: str | None = None,
+    source_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Freeze a deterministic, deduplicated, article-grouped passage sample.
 
@@ -257,6 +259,12 @@ def prepare_corpus(
     ):
         raise ValueError("inputs, a nonempty seed, and positive sample limits are required")
     fractions = _fractions(partition_fractions)
+    if source_scope is not None:
+        _text(source_scope, "source_scope")
+    if source_metadata is not None:
+        if not isinstance(source_metadata, dict):
+            raise ValueError("source_metadata must be an object")
+        canonical_json(source_metadata)
     input_paths = sorted({Path(path).resolve() for path in inputs})
     output_dir = output_dir.resolve()
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -368,7 +376,8 @@ def prepare_corpus(
             "operation": "prepare-lecture-qa-corpus",
             "configuration": configuration,
             "source_files": source_files,
-            "source_scope": "explicit frozen selected exports; may represent a partial campaign",
+            "source_scope": source_scope
+            or "explicit frozen selected exports; may represent a partial campaign",
             "input_rows": input_rows,
             "duplicate_passage_ids": duplicate_ids,
             "exact_text_duplicates_removed": unique_ids - unique_texts,
@@ -381,6 +390,8 @@ def prepare_corpus(
             "partition_passages": {name: counts[name] for name in PARTITIONS},
             "partition_documents": {name: len(documents[name]) for name in PARTITIONS},
         }
+        if source_metadata is not None:
+            manifest["source_metadata"] = source_metadata
         manifest["corpus_id"] = hashlib.sha256(canonical_json(manifest)).hexdigest()
         manifest_path = scratch / "manifest.json"
         manifest_path.write_bytes(canonical_json(manifest) + b"\n")

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "rubric_version": "lecture-qa-generation-review.v1",
+  "purpose": "Human review of a bounded generation smoke test; not an estimate of corpus precision, recall, or model accuracy.",
+  "score_anchors": {
+    "correctness_0_2": {
+      "0": "A substantive factual, mathematical, or logical error.",
+      "1": "An important claim is uncertain, incomplete, or needs expert checking.",
+      "2": "No substantive error found after reviewing the answer and source."
+    },
+    "support_0_2": {
+      "0": "A material answer claim is unsupported by or contradicts the supplied passage.",
+      "1": "Some claims need omitted context, an unstated assumption, or stronger evidence.",
+      "2": "All substantive claims follow from the supplied passage, with necessary qualifications."
+    },
+    "clarity_0_2": {
+      "0": "The question or answer is ambiguous, incoherent, or depends on unavailable context.",
+      "1": "The intent is understandable but wording needs an edit to stand alone.",
+      "2": "The question and answer are clear and usable without seeing the source passage."
+    },
+    "usefulness_0_2": {
+      "0": "Irrelevant, tautological, misleading, or unhelpful for a technical lecture copilot.",
+      "1": "A useful basic question, but limited in depth or distinct learning value.",
+      "2": "A worthwhile learning question with an appropriately informative answer."
+    }
+  },
+  "acceptance_minimums": {
+    "correctness_0_2": 2,
+    "support_0_2": 2,
+    "clarity_0_2": 2,
+    "usefulness_0_2": 1
+  },
+  "max_answer_words": 150,
+  "source_suitability": ["suitable", "needs_context", "unusable"],
+  "zero_output_judgments": ["appropriate", "missed_opportunity", "uncertain", "not_applicable"],
+  "hard_flags": ["source_issue", "question_leakage", "semantic_duplicate"],
+  "dispositions": ["accept", "edit", "reject"],
+  "review_instructions": [
+    "Review the full supplied passage first; title relevance alone does not establish source suitability.",
+    "Assess source support against the passage actually sent to the teacher, not material found elsewhere in the article.",
+    "Quote membership is an automatic check; it does not establish factual correctness or entailment.",
+    "A zero-example response may be appropriate for weak evidence. Record that judgment separately from an API or parsing failure.",
+    "Flag an answer disclosed in the question and semantically duplicate examples; legitimate necessary assumptions are not answer leakage.",
+    "Review every proposal, including automatic rejections. An edit disposition is not an accepted training example.",
+    "Leave uncertainty visible. Blank scores and dispositions remain pending, never zero or silently accepted.",
+    "These five source passages are a debugging sample. Report counts and denominators, not population accuracy or retrieval recall."
+  ]
+}

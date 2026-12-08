@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "description": "Five-source generation smoke test only: one passage per article, up to three grounded QA proposals each, no training or automated judge calls. Inspect every source and proposal before expanding.",
+  "output_dir": "../data/lecture-qa-smoke-v1",
+  "source": {
+    "inputs": [],
+    "stream_root": null,
+    "run_manifest": null,
+    "seed": "lecture-qa-smoke-v1",
+    "partition_fractions": {"train": 0.8, "dev": 0.1, "test": 0.1},
+    "max_passages": 5,
+    "max_per_document": 1
+  },
+  "screened_source": {
+    "max_candidate_articles": 50,
+    "min_passage_words": 60,
+    "max_passage_words": 320
+  },
+  "teacher": {
+    "api_style": "responses",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "gpt-6-astra",
+    "reasoning": {"mode": "pro", "effort": "high"},
+    "background": true,
+    "structured_output": true,
+    "examples_per_passage": 3,
+    "max_passages": 5,
+    "max_output_tokens": 32768,
+    "max_requests_per_run": 5,
+    "concurrency": 2,
+    "timeout_seconds": 120,
+    "max_wait_seconds": 1800,
+    "poll_interval_seconds": 5,
+    "max_retries": 0
+  },
+  "qa": {
+    "seed": "lecture-qa-smoke-v1",
+    "known_source_holdout_fraction": 0.2,
+    "known_source_dev_fraction": 0.1,
+    "system_prompt": "You are a university lecture copilot for modern AI systems. Answer the question accurately and concisely. Explain key ideas clearly. If you do not know, say so. Do not invent facts or citations."
+  },
+  "smoke_test": {
+    "expected_passages": 5,
+    "distinct_documents": true,
+    "max_examples_per_passage": 3,
+    "single_submission_per_passage": true
+  }
+}

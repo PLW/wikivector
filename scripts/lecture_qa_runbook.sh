@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional experiment; CPU stages need only Python, training uses its own venv.
+# Optional experiment; screened preparation uses project parser dependencies.
 set -Eeuo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd -- "$repo_root"
@@ -11,11 +11,15 @@ case "$operation" in
   help|-h|--help)
     cat <<'USAGE'
 Lecture QA experiment runbook (details in docs/LECTURE_QA_RUNBOOK.md)
+Five-source generation and review: docs/QA_GENERATION_SMOKE.md
 
 CPU/data steps, in order:
   prepare --input SELECTED.jsonl [--config EXPERIMENT.json]
   prepare --stream-root STREAM --run-manifest RUN.json [--config EXPERIMENT.json]
+  prepare-screened --screened-root SCREENED_ARCHIVE --config configs/lecture-qa-smoke-v1.json
   generate --max-requests 5 [--config EXPERIMENT.json]
+  generation-review --generation-dir GENERATION_DIR [--output HTML_DIR] [--config EXPERIMENT.json]
+  generation-assess --packet-dir HTML_DIR --source-csv SOURCES.csv --qa-csv QA.csv --output SUMMARY.json
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
   index --config BOUND_EXPERIMENT.json
@@ -36,10 +40,19 @@ WV_QA_PYTHON selects Python for all commands; activate the training venv or set 
 to that venv's Python before inspect/smoke/train/reload/evaluate.
 setup-training uses WV_TRAIN_PYTHON (default python3.12) to create its venv.
 Generation calls the configured paid teacher; its default cap is five requests.
+For the fixed five-passage smoke test, pass --config configs/lecture-qa-smoke-v1.json
+to prepare, generate, and generation-review. This config pins five distinct
+articles and at most one API submission per passage. Saved response IDs resume
+by polling; an unacknowledged submission is reported rather than submitted again.
+generation-review and generation-assess are local, CPU-only human-review tools.
+They make no API calls and do not create or approve a training bank.
+prepare-screened uses the existing WikiVector parser to extract five bounded
+passages from the regex-screened articles. It needs the project CPU dependencies,
+but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|generate|freeze|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|generation-review|generation-assess|freeze|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

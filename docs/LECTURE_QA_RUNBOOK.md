@@ -154,6 +154,14 @@ policy requires a different experiment output directory.
 
 ## 4. Generate a small GPT-6 Pro pilot, inspect it, then expand
 
+For the **fixed five-source generation smoke test**, follow
+[QA_GENERATION_SMOKE.md](QA_GENERATION_SMOKE.md). That workflow accepts the
+regex-screened article archive, extracts one canonical passage per article,
+pins exactly five sources across restarts, and builds an HTML/CSV review packet
+before any training-bank filtering. Use its separate
+`configs/lecture-qa-smoke-v1.json`; the larger experiment configuration below
+intentionally advances to additional sources when rerun.
+
 The configured API request is `model=gpt-6-astra` with
 `reasoning={"mode":"pro","effort":"high"}` through the Responses API. Model,
 effort, concurrency, token budget, and request caps remain configurable. Pro

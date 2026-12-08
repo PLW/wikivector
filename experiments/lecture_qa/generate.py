@@ -21,7 +21,15 @@ from threading import Event, Lock
 from typing import Any
 from urllib.parse import urlparse
 
-from .common import file_sha256, fingerprint, read_json, read_jsonl, write_json, write_jsonl
+from .common import (
+    canonical,
+    file_sha256,
+    fingerprint,
+    read_json,
+    read_jsonl,
+    write_json,
+    write_jsonl,
+)
 from .data import validate_qa
 
 GENERATOR_VERSION = "lecture-qa-grounded-generator.v1"
@@ -355,6 +363,101 @@ def _prepared_corpus(root: Path) -> Path:
     return corpus
 
 
+def _smoke_contract(
+    config: dict[str, Any],
+    settings: dict[str, Any],
+    passages: list[dict[str, Any]],
+    limit: int,
+) -> dict[str, Any] | None:
+    """Enforce the separately authorized five-source pilot before publication or HTTP."""
+    if "smoke_test" not in config:
+        return None
+    contract = config["smoke_test"]
+    expected = {
+        "expected_passages": 5,
+        "distinct_documents": True,
+        "max_examples_per_passage": 3,
+        "single_submission_per_passage": True,
+    }
+    if (
+        not isinstance(contract, dict)
+        or set(contract) != set(expected)
+        or any(
+            type(contract[key]) is not type(value) or contract[key] != value
+            for key, value in expected.items()
+        )
+    ):
+        raise ValueError("smoke_test must declare five distinct sources and single submissions")
+    if (
+        settings["max_passages"] != 5
+        or settings["max_requests_per_run"] > 5
+        or limit > 5
+        or settings["examples_per_passage"] > 3
+        or settings["max_retries"] != 0
+    ):
+        raise ValueError(
+            "Smoke generation requires max_passages=5, at most five requests, "
+            "at most three examples per passage, and max_retries=0"
+        )
+    if (
+        len(passages) != 5
+        or len({row["passage_id"] for row in passages}) != 5
+        or len({row["document_id"] for row in passages}) != 5
+    ):
+        raise ValueError("Smoke generation requires exactly five passages from distinct articles")
+    return dict(contract)
+
+
+def _reserve_smoke_submission(
+    path: Path, passage_id: str, request_sha256: str, settings: dict[str, Any]
+) -> dict[str, Any]:
+    """Durably claim a single POST; an uncertain acknowledgement must never repost."""
+    key_env = settings.get("api_key_env")
+    if key_env and not os.environ.get(key_env):
+        raise ValueError(f"Required API credential environment variable is unset: {key_env}")
+    reservation = {
+        "passage_id": passage_id,
+        "request_sha256": request_sha256,
+        "submission_reserved": True,
+        "status": "submission_reserved",
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        raise RuntimeError(
+            "Smoke submission is already reserved; resume its saved response ID, not another POST"
+        ) from None
+    # Keep even an interrupted reservation: removing it could permit a second
+    # submission after an ambiguous failure. Claim publication precedes HTTP.
+    with os.fdopen(descriptor, "wb") as handle:
+        handle.write(canonical(reservation))
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory_descriptor = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory_descriptor)
+    finally:
+        os.close(directory_descriptor)
+    return reservation
+
+
+def _saved_job(path: Path, passage_id: str, request_sha256: str) -> dict[str, Any]:
+    job = read_json(path) if path.exists() else {}
+    if not isinstance(job, dict):
+        raise ValueError("Saved background request must be an object")
+    if job and (job["passage_id"] != passage_id or job["request_sha256"] != request_sha256):
+        raise ValueError("Saved background request identity differs")
+    saved_response = job.get("provider_response")
+    if saved_response is not None and (
+        not isinstance(saved_response, dict)
+        or job.get("provider_response_sha256") != fingerprint(saved_response)
+        or saved_response.get("id") != job.get("response_id")
+    ):
+        raise ValueError("Saved provider response checksum or identity differs")
+    return job
+
+
 def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) -> dict[str, Any]:
     started = time.monotonic()
     stop_event = Event()
@@ -384,6 +487,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     ]
     if not passages:
         raise ValueError("Prepared corpus is empty")
+    smoke_contract = _smoke_contract(config, settings, passages, limit)
     specification = {
         "version": GENERATOR_VERSION,
         "corpus_sha256": file_sha256(corpus),
@@ -392,6 +496,8 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         "selected_passage_ids": [row["passage_id"] for row in passages],
         "qa": config["qa"],
     }
+    if smoke_contract is not None:
+        specification["smoke_test"] = smoke_contract
     identity = fingerprint(specification)
     output = root / "qa-generation" / identity
     write_json(output / "configuration.json", {"identity": identity, **specification})
@@ -399,13 +505,48 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     def destination(row: dict[str, Any]) -> Path:
         return output / "responses" / f"{fingerprint(row['passage_id'])}.json"
 
+    def job_destination(row: dict[str, Any]) -> Path:
+        return output / "jobs" / f"{fingerprint(row['passage_id'])}.json"
+
     pending: list[dict[str, Any]] = []
+    local_outcomes: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    errors: list[str] = []
     cached_count = 0
     for row in passages:
         if destination(row).exists():
             _check_cached(destination(row), row, settings)
             cached_count += 1
-        elif len(pending) < limit:
+            continue
+        if smoke_contract is not None and job_destination(row).exists():
+            try:
+                job = _saved_job(
+                    job_destination(row),
+                    row["passage_id"],
+                    fingerprint(request_payload(row, settings)),
+                )
+                if not job:
+                    raise ValueError("Saved smoke reservation is empty; no resubmission permitted")
+                response_id = job.get("response_id")
+                saved_response = job.get("provider_response")
+                needs_http = (
+                    settings["api_style"] == "responses"
+                    and isinstance(response_id, str)
+                    and bool(re.fullmatch(r"[A-Za-z0-9_-]+", response_id))
+                    and (
+                        saved_response is None
+                        or saved_response.get("status") in {"queued", "in_progress"}
+                    )
+                )
+            except (ValueError, RuntimeError, KeyError, TypeError, OSError) as error:
+                errors.append(f"{row['passage_id']}: {type(error).__name__}: {error}")
+                continue
+            if not needs_http:
+                # Terminal and unacknowledged slots must not starve untouched
+                # sources under a small cap. Reuse this checked snapshot so
+                # concurrent job updates cannot turn local work into HTTP.
+                local_outcomes.append((row, job))
+                continue
+        if len(pending) < limit:
             pending.append(row)
 
     _progress(
@@ -417,21 +558,35 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         output=str(output),
     )
 
-    def process(row: dict[str, Any]) -> None:
+    def process(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
         _check_stop(stop_event)
         body = request_payload(row, settings)
         request_sha = fingerprint(body)
-        job_path = output / "jobs" / f"{fingerprint(row['passage_id'])}.json"
-        job = read_json(job_path) if job_path.exists() else {}
-        if job and (job["passage_id"] != row["passage_id"] or job["request_sha256"] != request_sha):
-            raise ValueError("Saved background request identity differs")
+        job_path = job_destination(row)
+        job = (
+            existing_job
+            if existing_job is not None
+            else _saved_job(job_path, row["passage_id"], request_sha)
+        )
         saved_response = job.get("provider_response")
-        if saved_response is not None and (
-            not isinstance(saved_response, dict)
-            or job.get("provider_response_sha256") != fingerprint(saved_response)
-            or saved_response.get("id") != job.get("response_id")
-        ):
-            raise ValueError("Saved provider response checksum or identity differs")
+        if smoke_contract is not None:
+            response_id = job.get("response_id")
+            resumable_id = (
+                settings["api_style"] == "responses"
+                and isinstance(response_id, str)
+                and bool(re.fullmatch(r"[A-Za-z0-9_-]+", response_id))
+            )
+            reusable_payload = saved_response is not None and (
+                settings["api_style"] != "responses"
+                or saved_response.get("status") not in {"queued", "in_progress"}
+            )
+            if job and not resumable_id and not reusable_payload:
+                raise RuntimeError(
+                    "Smoke submission has no acknowledged response ID or reusable payload; "
+                    "its outcome is unknown and no resubmission is permitted"
+                )
+            if not job:
+                job = _reserve_smoke_submission(job_path, row["passage_id"], request_sha, settings)
         previous_status: str | None = None
 
         def save_response(result: dict[str, Any]) -> None:
@@ -446,6 +601,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                     "usage": result.get("usage", {}),
                     "provider_response": result,
                     "provider_response_sha256": fingerprint(result),
+                    **({"submission_reserved": True} if smoke_contract is not None else {}),
                 },
                 replace=True,
             )
@@ -495,12 +651,17 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             {"passage_id": row["passage_id"], "request_sha256": request_sha, **response},
         )
 
-    errors: list[str] = []
     completed_this_run = 0
     pool = ThreadPoolExecutor(max_workers=settings["concurrency"])
     futures = {}
     try:
         futures = {pool.submit(process, row): row["passage_id"] for row in pending}
+        futures.update(
+            {
+                pool.submit(process, row, existing_job=job): row["passage_id"]
+                for row, job in local_outcomes
+            }
+        )
         for future in as_completed(futures):
             try:
                 future.result()

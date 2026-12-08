@@ -155,6 +155,8 @@ reference to inspect body content when auditing missed passages. The sample
 count per shard and total rejected counts support a stratified audit. Completion
 of the read pass does not erase `failed_outcomes` or `incomplete_files`; check
 the manifests' `source_complete` field before claiming complete source coverage.
+For a linked, offline article browser, use [Inspect screened articles as HTML](#inspect-screened-articles-as-html)
+below before starting the GPU stage.
 
 Prepare or reuse the unchanged 40-query bank, then run a bounded GPU extraction
 from the reduced corpus:
@@ -199,6 +201,144 @@ Run `performance` from another host
 shell while the CPU or GPU stage is active and compare full elapsed times before
 claiming a speedup. Changing the regex policy requires a new versioned screen
 and downstream run; changing worker counts is an execution control.
+
+## Inspect screened articles as HTML
+
+[`scripts/export_screened_html.py`](../scripts/export_screened_html.py) reads a
+screened corpus and writes an index plus one HTML file per admitted article.
+Its default destination is **`$HOME/web/<screening-directory-ID>/index.html`**.
+It runs on the host with Python 3.10+ and the standard library; no image rebuild,
+GPU, model weights, database, or extraction rerun is needed.
+
+### Distinguish the two screening directories
+
+The directory name is the SHA-256 of the campaign plan digest, complete screening
+policy, screening options and implementation ID. It is a configuration identity:
+resuming the same configuration reuses it. A changed plan, policy or screening
+option produces a different directory. Timestamps do not identify the policy.
+
+The reported `3b5d60e3...` directory is the earlier permissive pilot: 522 of its
+524 admissions were unknown leads. The later `a530d11c...` directory is consistent
+with the stricter v2 rerun, but inspect its saved policy to establish that. V2's
+recommended settings are `unknown_lead_action: reject`, at least 150 article
+words, rejection of empty leads and stub templates; byte and sentence minima
+are initially zero. Historical v1 JSON omits `unknown_lead_action` and `quality`;
+its behavior was to keep unknown leads without those quality gates.
+
+On this A10 deployment, `/data/artifacts` in Docker maps to
+`/home/ubuntu/wikivector-data/a10/artifacts` on the host. Use the host path for the
+host Python command:
+
+```bash
+cd ~/dev/wikivector
+git fetch origin
+git switch main
+git pull --ff-only origin main
+
+WV_SCREENED_BASE="$HOME/wikivector-data/a10/artifacts/modern-ai/modern-ai-20261101-v1/screened"
+WV_SCREEN_OLD=3b5d60e3842f8bb2e1cdca69f023801c84a6806c8622f13bf854e8fc60bfbea1
+WV_SCREEN_ID=a530d11c710f6eb95ccf9530dfe8fe330b84ca4b8474bc1b5ee9bd74ccdf8017
+
+python3 scripts/export_screened_html.py \
+  --screened-root "$WV_SCREENED_BASE/$WV_SCREEN_ID" --describe
+
+diff -u "$WV_SCREENED_BASE/$WV_SCREEN_OLD/screening-policy.json" \
+        "$WV_SCREENED_BASE/$WV_SCREEN_ID/screening-policy.json"
+diff -u "$WV_SCREENED_BASE/$WV_SCREEN_OLD/screening-options.json" \
+        "$WV_SCREENED_BASE/$WV_SCREEN_ID/screening-options.json"
+```
+
+`--describe` writes no files. It reports the saved policy/options, plan digest,
+computed directory identity, counts from final manifests, discovered directories
+without final manifests, and source failures. It also works on a partial pilot.
+The normal `diff` exit status of 1 means differences were found.
+
+### Export the articles on the host
+
+```bash
+python3 scripts/export_screened_html.py \
+  --screened-root "$WV_SCREENED_BASE/$WV_SCREEN_ID"
+```
+
+This creates `$HOME/web/$WV_SCREEN_ID/index.html`, `articles/<digest>.html`, and
+`archive.json`. Index pages contain 500 articles by default, with previous/next
+links. Article pages include the title, cleaned lead used for screening, full
+article text, admission reason, matched rules, source revision link, quality
+evidence and saved attribution. The index includes the archive's saved policy.
+
+`--render auto` uses the installed WikiVector CPU parser when available. Without
+that optional installation, it displays the full **original wikitext**, escaped
+and with whitespace preserved, alongside the saved cleaned lead. The output
+labels which renderer was used. `--render wikitext` forces this dependency-free
+view. Neither renderer expands Wikipedia templates or fetches images. The local
+parser gives paragraphs, headings, lists and tables and retains the complete
+original wikitext in an expandable section.
+
+For a small prefix preview, choose a different output directory so it remains
+distinct from the full export:
+
+```bash
+python3 scripts/export_screened_html.py \
+  --screened-root "$WV_SCREENED_BASE/$WV_SCREEN_ID" \
+  --shard first --limit 100 --output "$HOME/web/${WV_SCREEN_ID}-preview"
+```
+
+`--shard shard01 --shard shard02` selects named shards; omission selects all
+discovered final manifests. `--limit` selects the first N records in shard/part
+order, **not a representative sample**. `--page-size` changes index pagination.
+The destination must be absent or empty; existing sites are not overwritten.
+
+The exporter follows only `shards/<id>/manifest.json` → `candidate_parts[]`.
+Each part path is relative to the screening root, and points to an extensionless
+JSONL object. It verifies referenced object sizes/checksums and article text
+hashes, and reads article bodies one at a time. It does not scan all objects or
+include rejected audit records. Final-manifest counts are reconciled for fully
+exported shards. A bounded preview verifies the parts it visits, not the unread
+tail. Directories without final manifests are disclosed and skipped; if none
+have a final manifest, use `--describe` or `screen-diagnostics` until screening
+finishes. Final manifests reporting source failures are also disclosed. Missing
+campaign shard directories are not inferred from this archive alone.
+
+### Use the existing image for a cleaned local rendering
+
+If WikiVector is installed only in Docker, run the same new script in the
+existing CPU `tool` service. Bind-mounting the script avoids an image rebuild.
+This alternative creates a separate `-parsed` site to allow comparison with the
+host's original-wikitext view:
+
+```bash
+mkdir -p "$HOME/web"
+bash scripts/compose.sh a10 run --rm --no-deps -T \
+  --volume "$PWD/scripts/export_screened_html.py:/tmp/export_screened_html.py:ro" \
+  --volume "$WV_SCREENED_BASE:/screened:ro" \
+  --volume "$HOME/web:/web" \
+  tool python /tmp/export_screened_html.py \
+    --screened-root "/screened/$WV_SCREEN_ID" \
+    --output "/web/${WV_SCREEN_ID}-parsed" --render parsed
+```
+
+The resulting host file is
+`$HOME/web/${WV_SCREEN_ID}-parsed/index.html`. Parser/import errors fail the
+explicit `parsed` mode; they do not silently replace it with a different view.
+
+### Open the site from your laptop
+
+Serve the generated directory on the A10 loopback interface:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$HOME/web"
+```
+
+In a separate terminal **on the laptop**, use your existing A10 SSH destination:
+
+```bash
+ssh -N -L 8000:127.0.0.1:8000 ubuntu@YOUR_A10_HOST
+```
+
+Open <http://localhost:8000/> and select the directory to inspect. All links are
+relative, so copying a complete generated directory to the laptop and opening
+its `index.html` also works without a server. These are article-screen outputs;
+the embedding-selected passage corpus remains a separate inspection target.
 
 ## Salvage already encoded work or resume the original unscreened tail
 

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "rubric_version": "lecture-qa-relevance-review.v1",
+  "title": "Topical relevance review",
+  "purpose": "Assess each actual source excerpt and Q&A for a university lecture copilot on modern AI systems. Include neural architectures, training, generative models, language models, reinforcement learning, efficient inference, retrieval, and useful mathematical or statistical foundations. A title or shared keyword alone is insufficient. Mark off-topic Q&A usefulness 0 and Reject with a reason; mark an off-topic source Unusable. Keep useful mathematical explanations and judge formula-heavy recall separately from topical relevance. Automated audit labels are triage evidence, not human approval.",
+  "score_anchors": {
+    "correctness_0_2": {
+      "0": "A substantive factual, mathematical, or logical error.",
+      "1": "An important claim is uncertain, incomplete, or needs expert checking.",
+      "2": "No substantive error found after reviewing the answer and source."
+    },
+    "support_0_2": {
+      "0": "A material answer claim is unsupported by or contradicts the supplied passage.",
+      "1": "Some claims need omitted context, an unstated assumption, or stronger evidence.",
+      "2": "All substantive claims follow from the supplied passage, with necessary qualifications."
+    },
+    "clarity_0_2": {
+      "0": "The question or answer is ambiguous, incoherent, or depends on unavailable context.",
+      "1": "The intent is understandable but wording needs an edit to stand alone.",
+      "2": "The question and answer are clear and usable without seeing the source passage."
+    },
+    "usefulness_0_2": {
+      "0": "Off-topic for modern AI or useful mathematical foundations, tautological, or dominated by formula recall without an explanatory learning purpose.",
+      "1": "A relevant basic definition, explanation, comparison, or application with some learning value for modern AI or its foundations.",
+      "2": "A relevant and worthwhile learning question with a clear explanation, useful intuition, or informative technical detail."
+    }
+  },
+  "acceptance_minimums": {
+    "correctness_0_2": 2,
+    "support_0_2": 2,
+    "clarity_0_2": 2,
+    "usefulness_0_2": 1
+  },
+  "max_answer_words": 150,
+  "source_suitability": ["suitable", "needs_context", "unusable"],
+  "zero_output_judgments": ["appropriate", "missed_opportunity", "uncertain", "not_applicable"],
+  "hard_flags": ["source_issue", "question_leakage", "semantic_duplicate"],
+  "dispositions": ["accept", "edit", "reject"],
+  "review_instructions": [
+    "Read the actual excerpt before the Q&A. Judge the question and answer independently of the article title and any broader article relevance.",
+    "Accept useful prerequisites in probability, statistics, information theory, optimization, linear algebra, calculus, algorithms, and formal models even when the excerpt does not literally mention AI.",
+    "Shared names or words do not establish relevance: distinguish model names from people, biological pattern recognition from machine learning, and thermodynamic entropy from information theory.",
+    "An article about an AI researcher or an AI application can still contain an off-topic excerpt. Mark the supplied source rather than judging the unseen article as a whole.",
+    "Usefulness 0 is appropriate for off-topic Q&A even if correctness and source support are both 2. Record an explicit Reject decision with a concise reason.",
+    "Distinguish mathematical explanation from pure formula reproduction. Equations can be valuable when their quantities, assumptions, or meaning are explained; formula-heavy appearance alone is not a topical rejection rule.",
+    "Assess grounding from the supplied passage. Exact quote membership does not establish correctness or entailment, and outside knowledge cannot repair missing support.",
+    "Flag answer leakage and semantic duplicates. Keep uncertainty visible; blank fields remain pending. An Edit decision requires correction before acceptance.",
+    "This train/dev sample is stratified for finding problems. Report counts by sampling stratum and inspect additional examples before drawing population conclusions. Final test questions are excluded."
+  ]
+}

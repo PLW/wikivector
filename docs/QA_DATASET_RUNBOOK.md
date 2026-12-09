@@ -1,5 +1,8 @@
 # First full lecture-QA training bank
 
+After manual review, see [Publish and audit topical relevance](QA_RELEVANCE_RUNBOOK.md)
+for the saved-data workflow before full training.
+
 The five-source generation smoke has passed visual review. This run uses the
 same GPT-6 Astra Pro/high teacher instructions to construct a first reproducible
 training bank from the screened Wikipedia archive.

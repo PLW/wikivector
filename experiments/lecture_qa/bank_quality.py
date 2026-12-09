@@ -6,13 +6,22 @@ not labeled as human-reviewed or semantically verified.
 
 from __future__ import annotations
 
+import json
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 from typing import Any
 
 from . import generation_review as review
-from .common import file_sha256, fingerprint, read_json, read_jsonl, write_bytes, write_json
+from .common import (
+    canonical,
+    file_sha256,
+    fingerprint,
+    read_json,
+    read_jsonl,
+    write_bytes,
+    write_json,
+)
 from .data import validate_qa
 
 QUALITY_VERSION = "lecture-qa-bank-quality.v1"
@@ -187,8 +196,16 @@ def build_bank_review(
     max_examples: int | None = None,
     max_per_document: int | None = None,
     seed: str | None = None,
+    selected_qa_ids: list[str] | None = None,
+    sampling_metadata: dict | None = None,
+    rubric_path: Path | None = None,
 ) -> dict:
-    """Review only frozen train/dev examples; never copy test QA into the packet."""
+    """Review frozen train/dev QA, optionally using a verified explicit audit sample.
+
+    Explicit IDs are checked against the same frozen inputs and review limits as
+    the default sample. Audit provenance is nested in the sampling record; it
+    cannot replace bank counts, source text, or human judgments.
+    """
     from .generate import _prepared_corpus
 
     settings = config.get("data_review", {})
@@ -201,6 +218,27 @@ def build_bank_review(
         raise ValueError("Data review limits must be positive integers")
     if not isinstance(sample_seed, str) or not sample_seed:
         raise ValueError("Data review seed must be nonempty text")
+    metadata = None
+    if selected_qa_ids is None:
+        if sampling_metadata is not None:
+            raise ValueError("Sampling metadata requires an explicit QA selection")
+    else:
+        if (
+            not isinstance(selected_qa_ids, list)
+            or not selected_qa_ids
+            or any(not isinstance(value, str) or not value.strip() for value in selected_qa_ids)
+            or len(set(selected_qa_ids)) != len(selected_qa_ids)
+        ):
+            raise ValueError("Explicit QA selection must be a nonempty list of unique IDs")
+        if len(selected_qa_ids) > maximum:
+            raise ValueError("Explicit QA selection exceeds the review example limit")
+        if sampling_metadata is not None:
+            if not isinstance(sampling_metadata, dict):
+                raise ValueError("Sampling metadata must be a JSON object")
+            try:
+                metadata = json.loads(canonical(sampling_metadata))
+            except (TypeError, ValueError) as error:
+                raise ValueError("Sampling metadata must contain finite JSON values") from error
     bank = Path(bank_dir).expanduser().resolve()
     manifest_path = bank / "manifest.json"
     manifest = read_json(manifest_path)
@@ -249,10 +287,28 @@ def build_bank_review(
                 raise ValueError("Duplicate QA identity in development review inputs")
             seen_ids.add(row["qa_id"])
             rows.append(row)
-    chosen = _sample(rows, maximum, per_document, sample_seed)
+    if selected_qa_ids is None:
+        chosen = _sample(rows, maximum, per_document, sample_seed)
+    else:
+        by_id = {row["qa_id"]: row for row in rows}
+        if not set(selected_qa_ids) <= by_id.keys():
+            raise ValueError("Explicit QA selection must contain only frozen train/dev IDs")
+        chosen = [by_id[identifier] for identifier in selected_qa_ids]
+        if max(Counter(row["document_id"] for row in chosen).values()) > per_document:
+            raise ValueError("Explicit QA selection exceeds the per-article review cap")
     if not chosen:
         raise ValueError("No train/dev QA examples are available for data review")
-    rubric = review._load_rubric(review.RUBRIC)
+    rubric = review._load_rubric(Path(rubric_path or review.RUBRIC))
+    custom_purpose = ""
+    title = "Training QA review sample"
+    if rubric_path is not None:
+        custom_purpose = rubric.get("purpose")
+        title = rubric.get("title", title)
+        if any(
+            not isinstance(value, str) or not value.strip() for value in (custom_purpose, title)
+        ):
+            raise ValueError("Custom review rubric needs a nonempty purpose and title")
+        inputs["review_rubric_canonical_sha256"] = fingerprint(rubric)
     grouped: dict[str, list[dict]] = defaultdict(list)
     for row in chosen:
         grouped[row["source_ids"][0]].append(row)
@@ -291,7 +347,7 @@ def build_bank_review(
                     "automatic_errors": errors,
                 }
             )
-    rubric["purpose"] = (
+    rubric["purpose"] = (custom_purpose + " " if custom_purpose else "") + (
         "Bounded train/dev QA review for dataset development; test questions are excluded. "
         "Known-source test questions may concern facts in these training passages; "
         "held-out test articles are excluded entirely. "
@@ -299,7 +355,7 @@ def build_bank_review(
     )
     packet = {
         "version": REVIEW_VERSION,
-        "title": "Training QA review sample",
+        "title": title,
         "generation_identity": manifest["generation_identity"],
         "generation_complete": manifest.get("generation_complete", False),
         "bank_identity": manifest["identity"],
@@ -328,6 +384,13 @@ def build_bank_review(
         "usage": review._usage(sources),
         "latency": review._latency(sources),
     }
+    if selected_qa_ids is not None:
+        packet["sampling"].update(
+            method="explicit audit sample; verified train/dev IDs and per-article cap",
+            selected_qa_ids=list(selected_qa_ids),
+        )
+        if metadata is not None:
+            packet["sampling"]["audit"] = metadata
     identity = fingerprint(packet)
     packet["identity"] = identity
     destination = Path(output or bank / "reviews" / identity).expanduser().resolve()

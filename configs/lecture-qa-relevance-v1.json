@@ -1,0 +1,564 @@
+{
+  "schema_version": 1,
+  "version": "lecture-qa-relevance-policy.v1",
+  "description": "Offline lexical triage for a broader audit of saved Wikipedia passages and grounded QA. No automatic acceptance, exclusion, or semantic relevance probability.",
+  "scope": "Modern AI architectures, learning, generative models, NLP, reinforcement learning and efficient inference, plus explicitly useful probability, statistics, information theory, optimization, linear algebra and algorithmic foundations. Audit the actual teaching content of each QA; an article title or incidental AI mention is insufficient. Mathematical notation is permitted; formula dominance is a separate review flag.",
+  "settings": {
+    "context_window_chars": 180,
+    "evidence_context_chars": 65,
+    "max_matches_per_rule": 2,
+    "max_input_chars": 100000
+  },
+  "rules": [
+    {
+      "rule_id": "arch-neural-network",
+      "band": "core",
+      "pattern": "\\b(?:neural[\\s\\u2010-\\u2015_-]+networks?|multilayer[\\s\\u2010-\\u2015_-]+perceptrons?|perceptrons?|activation[\\s\\u2010-\\u2015_-]+functions?|hidden[\\s\\u2010-\\u2015_-]+layers?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-neural-network"
+      ],
+      "description": "Named neural-network architecture concepts."
+    },
+    {
+      "rule_id": "arch-deep-learning",
+      "band": "core",
+      "pattern": "\\b(?:deep[\\s\\u2010-\\u2015_-]+learning|representation[\\s\\u2010-\\u2015_-]+learning)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-deep-learning"
+      ],
+      "description": "Learned neural representations and deep learning."
+    },
+    {
+      "rule_id": "arch-convolutional-network",
+      "band": "core",
+      "pattern": "\\b(?:convolutional[\\s\\u2010-\\u2015_-]+neural[\\s\\u2010-\\u2015_-]+networks?|convolution[\\s\\u2010-\\u2015_-]+kernels?|image[\\s\\u2010-\\u2015_-]+classification|computer[\\s\\u2010-\\u2015_-]+vision)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-convolutional-network"
+      ],
+      "description": "Convolutional learning and image-classification concepts."
+    },
+    {
+      "rule_id": "arch-recurrent-network",
+      "band": "core",
+      "pattern": "\\b(?:recurrent[\\s\\u2010-\\u2015_-]+neural[\\s\\u2010-\\u2015_-]+networks?|long[\\s\\u2010-\\u2015_-]+short.term[\\s\\u2010-\\u2015_-]+memory|gated[\\s\\u2010-\\u2015_-]+recurrent[\\s\\u2010-\\u2015_-]+units?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-recurrent-network"
+      ],
+      "description": "Named recurrent neural architectures."
+    },
+    {
+      "rule_id": "arch-transformer",
+      "band": "core",
+      "pattern": "\\btransformers?\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-transformer"
+      ],
+      "description": "Transformer mentions require neural or sequence-model context.",
+      "context_pattern": "\\b(?:self.attention|multi.head|neural|language|tokens?|encoders?|decoders?|deep[\\s\\u2010-\\u2015_-]+learning|sequence[\\s\\u2010-\\u2015_-]+models?)\\b"
+    },
+    {
+      "rule_id": "arch-attention",
+      "band": "core",
+      "pattern": "\\b(?:multi.head[\\s\\u2010-\\u2015_-]+attention|scaled[\\s\\u2010-\\u2015_-]+dot.product|self.attention)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-attention"
+      ],
+      "description": "Specific neural attention mechanisms."
+    },
+    {
+      "rule_id": "arch-positional-encoding",
+      "band": "core",
+      "pattern": "\\b(?:positional[\\s\\u2010-\\u2015_-]+encodings?|rotary[\\s\\u2010-\\u2015_-]+positional|token[\\s\\u2010-\\u2015_-]+embeddings?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-positional-encoding"
+      ],
+      "description": "Position and token representations in sequence models."
+    },
+    {
+      "rule_id": "arch-residual-normalization",
+      "band": "core",
+      "pattern": "\\b(?:residual[\\s\\u2010-\\u2015_-]+connections?|layer[\\s\\u2010-\\u2015_-]+normali[sz]ation|batch[\\s\\u2010-\\u2015_-]+normali[sz]ation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-residual-normalization"
+      ],
+      "description": "Residual and normalization mechanisms."
+    },
+    {
+      "rule_id": "train-backpropagation",
+      "band": "core",
+      "pattern": "\\b(?:backpropagation|back.propagation|automatic[\\s\\u2010-\\u2015_-]+differentiation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-backpropagation"
+      ],
+      "description": "Gradient propagation and automatic differentiation."
+    },
+    {
+      "rule_id": "train-stochastic-gradient-descent",
+      "band": "core",
+      "pattern": "\\b(?:stochastic[\\s\\u2010-\\u2015_-]+gradient[\\s\\u2010-\\u2015_-]+descent|mini.batch[\\s\\u2010-\\u2015_-]+gradient|learning[\\s\\u2010-\\u2015_-]+rate[\\s\\u2010-\\u2015_-]+schedules?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-stochastic-gradient-descent"
+      ],
+      "description": "Stochastic training and learning-rate schedules."
+    },
+    {
+      "rule_id": "train-adam",
+      "band": "core",
+      "pattern": "\\b(?:Adam[\\s\\u2010-\\u2015_-]+optimi[sz](?:er|ation)|adaptive[\\s\\u2010-\\u2015_-]+moment[\\s\\u2010-\\u2015_-]+estimation|RMSProp)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-adam"
+      ],
+      "description": "Named adaptive optimizers; a person named Adam is insufficient."
+    },
+    {
+      "rule_id": "train-loss-generalization",
+      "band": "core",
+      "pattern": "\\b(?:loss[\\s\\u2010-\\u2015_-]+functions?|empirical[\\s\\u2010-\\u2015_-]+risk[\\s\\u2010-\\u2015_-]+minimi[sz]ation|overfitting|generalization[\\s\\u2010-\\u2015_-]+error)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-loss-generalization"
+      ],
+      "description": "Learning objectives and generalization."
+    },
+    {
+      "rule_id": "train-gradient-stability",
+      "band": "core",
+      "pattern": "\\b(?:vanishing[\\s\\u2010-\\u2015_-]+gradients?|exploding[\\s\\u2010-\\u2015_-]+gradients?|weight[\\s\\u2010-\\u2015_-]+initiali[sz]ation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-gradient-stability"
+      ],
+      "description": "Gradient stability and initialization."
+    },
+    {
+      "rule_id": "math-entropy",
+      "band": "foundation",
+      "pattern": "\\b(?:Shannon[\\s\\u2010-\\u2015_-]+entropy|information[\\s\\u2010-\\u2015_-]+theory|information[\\s\\u2010-\\u2015_-]+entropy|differential[\\s\\u2010-\\u2015_-]+entropy|mutual[\\s\\u2010-\\u2015_-]+information)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-entropy"
+      ],
+      "description": "Information-theoretic entropy and related foundations; bare entropy is ambiguous."
+    },
+    {
+      "rule_id": "math-cross-entropy",
+      "band": "foundation",
+      "pattern": "\\b(?:cross.entropy|Kullback.Leibler[\\s\\u2010-\\u2015_-]+divergence|maximum[\\s\\u2010-\\u2015_-]+likelihood[\\s\\u2010-\\u2015_-]+(?:estimation|estimator|estimate))\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-cross-entropy"
+      ],
+      "description": "Likelihood and information-divergence foundations."
+    },
+    {
+      "rule_id": "math-softmax",
+      "band": "foundation",
+      "pattern": "\\b(?:softmax|logits?|categorical[\\s\\u2010-\\u2015_-]+distributions?|logistic[\\s\\u2010-\\u2015_-]+regression)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-softmax"
+      ],
+      "description": "Probabilistic output functions and categorical models."
+    },
+    {
+      "rule_id": "math-bayesian-inference",
+      "band": "foundation",
+      "pattern": "\\b(?:Bayesian[\\s\\u2010-\\u2015_-]+(?:inference|networks?|models?|probability|statistics)|Bayes.{0,2}[\\s\\u2010-\\u2015_-]+(?:theorem|rule)|posterior[\\s\\u2010-\\u2015_-]+distributions?|prior[\\s\\u2010-\\u2015_-]+distributions?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-bayesian-inference"
+      ],
+      "description": "Bayesian reasoning and probability distributions."
+    },
+    {
+      "rule_id": "math-bias-variance",
+      "band": "foundation",
+      "pattern": "\\b(?:bias.variance[\\s\\u2010-\\u2015_-]+tradeoff|bias.variance[\\s\\u2010-\\u2015_-]+trade.off|statistical[\\s\\u2010-\\u2015_-]+learning[\\s\\u2010-\\u2015_-]+theory|VC[\\s\\u2010-\\u2015_-]+dimension|Vapnik.Chervonenkis)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-bias-variance"
+      ],
+      "description": "Statistical learning and model-complexity foundations."
+    },
+    {
+      "rule_id": "math-stochastic-approximation",
+      "band": "foundation",
+      "pattern": "\\b(?:stochastic[\\s\\u2010-\\u2015_-]+approximation|Robbins.Monro)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-stochastic-approximation"
+      ],
+      "description": "Stochastic approximation and iterative-estimation theory."
+    },
+    {
+      "rule_id": "math-matrix-calculus",
+      "band": "foundation",
+      "pattern": "\\b(?:matrix[\\s\\u2010-\\u2015_-]+calculus|Jacobians?|linear[\\s\\u2010-\\u2015_-]+algebra|singular[\\s\\u2010-\\u2015_-]+value[\\s\\u2010-\\u2015_-]+decomposition|tensor[\\s\\u2010-\\u2015_-]+(?:algebra|calculus|decomposition))\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-matrix-calculus"
+      ],
+      "description": "Matrix and tensor foundations remain in scope without an explicit AI mention."
+    },
+    {
+      "rule_id": "math-universal-approximation",
+      "band": "foundation",
+      "pattern": "\\b(?:universal[\\s\\u2010-\\u2015_-]+approximation[\\s\\u2010-\\u2015_-]+theorem|expressive[\\s\\u2010-\\u2015_-]+power[\\s\\u2010-\\u2015_-]+of[\\s\\u2010-\\u2015_-]+neural[\\s\\u2010-\\u2015_-]+networks?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-universal-approximation"
+      ],
+      "description": "Approximation and neural expressivity."
+    },
+    {
+      "rule_id": "gen-variational-autoencoder",
+      "band": "core",
+      "pattern": "\\b(?:variational[\\s\\u2010-\\u2015_-]+autoencoders?|latent[\\s\\u2010-\\u2015_-]+variable[\\s\\u2010-\\u2015_-]+models?|evidence[\\s\\u2010-\\u2015_-]+lower[\\s\\u2010-\\u2015_-]+bound)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-variational-autoencoder"
+      ],
+      "description": "Latent-variable generative modeling."
+    },
+    {
+      "rule_id": "gen-adversarial-network",
+      "band": "core",
+      "pattern": "\\b(?:generative[\\s\\u2010-\\u2015_-]+adversarial[\\s\\u2010-\\u2015_-]+networks?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-adversarial-network"
+      ],
+      "description": "Adversarial generative learning."
+    },
+    {
+      "rule_id": "gen-diffusion",
+      "band": "core",
+      "pattern": "\\b(?:diffusion[\\s\\u2010-\\u2015_-]+models?|denoising|score[\\s\\u2010-\\u2015_-]+matching|text.to.image[\\s\\u2010-\\u2015_-]+generation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-diffusion"
+      ],
+      "description": "Diffusion requires generative or denoising context.",
+      "context_pattern": "\\b(?:generative|neural|denoising|score[\\s\\u2010-\\u2015_-]+matching|text.to.image|image[\\s\\u2010-\\u2015_-]+generation)\\b"
+    },
+    {
+      "rule_id": "gen-autoregressive-language-model",
+      "band": "core",
+      "pattern": "\\b(?:autoregressive[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+models?|next.token[\\s\\u2010-\\u2015_-]+prediction|language[\\s\\u2010-\\u2015_-]+models?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "gen-autoregressive-language-model"
+      ],
+      "description": "Language-model generation and next-token prediction."
+    },
+    {
+      "rule_id": "nlp-large-language-model",
+      "band": "core",
+      "pattern": "\\b(?:large[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+models?|generative[\\s\\u2010-\\u2015_-]+pre.trained[\\s\\u2010-\\u2015_-]+transformers?|GPT)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-large-language-model"
+      ],
+      "description": "Large language models and GPT; abbreviations require model context.",
+      "context_pattern": "\\b(?:language|models?|transformers?|neural|pretraining|pre.training|tokens?)\\b"
+    },
+    {
+      "rule_id": "nlp-bert",
+      "band": "core",
+      "pattern": "\\b(?:masked[\\s\\u2010-\\u2015_-]+language[\\s\\u2010-\\u2015_-]+models?|bidirectional[\\s\\u2010-\\u2015_-]+encoder[\\s\\u2010-\\u2015_-]+representations?|BERT|RoBERTa|DistilBERT|DeBERTa)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-bert"
+      ],
+      "description": "BERT-family names require language-model context, including RoBERTa.",
+      "context_pattern": "\\b(?:language|transformers?|encoders?|neural|pretraining|pre.training|tokens?|masked)\\b"
+    },
+    {
+      "rule_id": "nlp-tokenization",
+      "band": "core",
+      "pattern": "\\b(?:byte[\\s\\u2010-\\u2015_-]+pair[\\s\\u2010-\\u2015_-]+encoding|subword[\\s\\u2010-\\u2015_-]+vocabular(?:y|ies)|subword[\\s\\u2010-\\u2015_-]+tokeni[sz]ation|tokeni[sz]ation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-tokenization"
+      ],
+      "description": "Tokenization requires linguistic or model context.",
+      "context_pattern": "\\b(?:byte|subword|vocabular(?:y|ies)|language|text|tokens?|neural|models?)\\b"
+    },
+    {
+      "rule_id": "nlp-word-embedding",
+      "band": "core",
+      "pattern": "\\b(?:word[\\s\\u2010-\\u2015_-]+embeddings?|word2vec|distributional[\\s\\u2010-\\u2015_-]+semantics)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-word-embedding"
+      ],
+      "description": "Learned word representations."
+    },
+    {
+      "rule_id": "nlp-prompting-rag",
+      "band": "core",
+      "pattern": "\\b(?:prompt[\\s\\u2010-\\u2015_-]+engineering|in.context[\\s\\u2010-\\u2015_-]+learning|retrieval.augmented[\\s\\u2010-\\u2015_-]+generation)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-prompting-rag"
+      ],
+      "description": "Prompting, contextual learning, and retrieval-augmented generation."
+    },
+    {
+      "rule_id": "nlp-self-supervised-foundation-model",
+      "band": "core",
+      "pattern": "\\b(?:self.supervised[\\s\\u2010-\\u2015_-]+learning|contrastive[\\s\\u2010-\\u2015_-]+learning|foundation[\\s\\u2010-\\u2015_-]+models?|multimodal[\\s\\u2010-\\u2015_-]+(?:models?|learning))\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-self-supervised-foundation-model"
+      ],
+      "description": "Self-supervised and multimodal model learning."
+    },
+    {
+      "rule_id": "nlp-alignment-safety",
+      "band": "core",
+      "pattern": "\\b(?:AI[\\s\\u2010-\\u2015_-]+alignment|AI[\\s\\u2010-\\u2015_-]+safety|alignment[\\s\\u2010-\\u2015_-]+of[\\s\\u2010-\\u2015_-]+(?:AI|language|neural)[\\s\\u2010-\\u2015_-]+models?|reinforcement[\\s\\u2010-\\u2015_-]+learning[\\s\\u2010-\\u2015_-]+from[\\s\\u2010-\\u2015_-]+human[\\s\\u2010-\\u2015_-]+feedback)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "nlp-alignment-safety"
+      ],
+      "description": "AI alignment and human-feedback learning."
+    },
+    {
+      "rule_id": "rl-markov-decision-process",
+      "band": "core",
+      "pattern": "\\b(?:reinforcement[\\s\\u2010-\\u2015_-]+learning|Markov[\\s\\u2010-\\u2015_-]+decision[\\s\\u2010-\\u2015_-]+processes?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-markov-decision-process"
+      ],
+      "description": "Reinforcement learning and sequential decisions."
+    },
+    {
+      "rule_id": "rl-q-learning",
+      "band": "core",
+      "pattern": "\\b(?:Q.learning|temporal[\\s\\u2010-\\u2015_-]+difference[\\s\\u2010-\\u2015_-]+learning|Bellman[\\s\\u2010-\\u2015_-]+equations?|value[\\s\\u2010-\\u2015_-]+functions?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-q-learning"
+      ],
+      "description": "Value-based reinforcement learning and decision theory."
+    },
+    {
+      "rule_id": "rl-policy-gradient",
+      "band": "core",
+      "pattern": "\\b(?:policy[\\s\\u2010-\\u2015_-]+gradients?|actor.critic|deep[\\s\\u2010-\\u2015_-]+reinforcement[\\s\\u2010-\\u2015_-]+learning|AlphaGo)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "rl-policy-gradient"
+      ],
+      "description": "Policy optimization and deep reinforcement learning."
+    },
+    {
+      "rule_id": "eff-quantization",
+      "band": "core",
+      "pattern": "\\b(?:quanti[sz]ation|low.precision[\\s\\u2010-\\u2015_-]+weights?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-quantization"
+      ],
+      "description": "Quantization requires neural/model-weight context.",
+      "context_pattern": "\\b(?:neural|weights?|inference|models?|low.precision|integer[\\s\\u2010-\\u2015_-]+arithmetic|bitsandbytes)\\b"
+    },
+    {
+      "rule_id": "eff-model-compression",
+      "band": "core",
+      "pattern": "\\b(?:knowledge[\\s\\u2010-\\u2015_-]+distillation|model[\\s\\u2010-\\u2015_-]+compression|neural[\\s\\u2010-\\u2015_-]+network[\\s\\u2010-\\u2015_-]+pruning|sparse[\\s\\u2010-\\u2015_-]+neural[\\s\\u2010-\\u2015_-]+networks?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-model-compression"
+      ],
+      "description": "Compression and sparsity of learned models."
+    },
+    {
+      "rule_id": "eff-low-rank-adaptation",
+      "band": "core",
+      "pattern": "\\b(?:low.rank[\\s\\u2010-\\u2015_-]+adaptation|parameter.efficient[\\s\\u2010-\\u2015_-]+fine.tuning|LoRA|QLoRA)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-low-rank-adaptation"
+      ],
+      "description": "Low-rank adaptation names require model/adaptation context.",
+      "context_pattern": "\\b(?:adaptation|fine.tuning|neural|models?|low.rank|parameters?|weights?|adapters?)\\b"
+    },
+    {
+      "rule_id": "eff-accelerator",
+      "band": "core",
+      "pattern": "\\b(?:graphics[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?|tensor[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?|AI[\\s\\u2010-\\u2015_-]+accelerators?|neural[\\s\\u2010-\\u2015_-]+processing[\\s\\u2010-\\u2015_-]+units?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-accelerator"
+      ],
+      "description": "Hardware relevant to AI computation."
+    },
+    {
+      "rule_id": "eff-vector-search",
+      "band": "core",
+      "pattern": "\\b(?:vector[\\s\\u2010-\\u2015_-]+databases?|approximate[\\s\\u2010-\\u2015_-]+nearest[\\s\\u2010-\\u2015_-]+neighbou?r|embedding[\\s\\u2010-\\u2015_-]+similarity)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "eff-vector-search"
+      ],
+      "description": "Vector retrieval and approximate neighbor search."
+    },
+    {
+      "rule_id": "scope-ai-machine-learning",
+      "band": "core",
+      "pattern": "\\b(?:artificial[\\s\\u2010-\\u2015_-]+intelligence|machine[\\s\\u2010-\\u2015_-]+learning|computational[\\s\\u2010-\\u2015_-]+intelligence)\\b",
+      "ignore_case": true,
+      "query_ids": [],
+      "description": "Explicit AI or machine-learning scope."
+    },
+    {
+      "rule_id": "pattern-recognition-computational",
+      "band": "core",
+      "pattern": "\\b(?:pattern[\\s\\u2010-\\u2015_-]+recognition)\\b",
+      "ignore_case": true,
+      "query_ids": [],
+      "description": "Pattern recognition requires computational learning context.",
+      "context_pattern": "\\b(?:machine[\\s\\u2010-\\u2015_-]+learning|computer[\\s\\u2010-\\u2015_-]+vision|neural|classifiers?|statistical|algorithms?|data[\\s\\u2010-\\u2015_-]+mining)\\b"
+    },
+    {
+      "rule_id": "neural-abbreviations",
+      "band": "core",
+      "pattern": "\\b(?:CNNs?|RNNs?|LSTMs?|GRUs?|GANs?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "arch-convolutional-network",
+        "arch-recurrent-network",
+        "gen-adversarial-network"
+      ],
+      "description": "Short neural-model acronyms require contextual evidence.",
+      "context_pattern": "\\b(?:neural|convolutional|recurrent|generative|discriminators?|generators?|learning|sequence|gated)\\b"
+    },
+    {
+      "rule_id": "mathematical-optimization",
+      "band": "foundation",
+      "pattern": "\\b(?:convex[\\s\\u2010-\\u2015_-]+optimi[sz]ation|gradient[\\s\\u2010-\\u2015_-]+descent|chain[\\s\\u2010-\\u2015_-]+rule|Hessians?|Lagrange[\\s\\u2010-\\u2015_-]+multipliers?|regulari[sz]ation|partial[\\s\\u2010-\\u2015_-]+derivatives?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "train-backpropagation",
+        "train-stochastic-gradient-descent",
+        "train-loss-generalization",
+        "math-matrix-calculus"
+      ],
+      "description": "Mathematical prerequisites for training and optimization."
+    },
+    {
+      "rule_id": "probability-foundations",
+      "band": "foundation",
+      "pattern": "\\b(?:probability[\\s\\u2010-\\u2015_-]+distributions?|probability[\\s\\u2010-\\u2015_-]+densit(?:y|ies)|random[\\s\\u2010-\\u2015_-]+vectors?|random[\\s\\u2010-\\u2015_-]+variables?|conditional[\\s\\u2010-\\u2015_-]+probability|central[\\s\\u2010-\\u2015_-]+limit[\\s\\u2010-\\u2015_-]+theorem|Bayesian|covariance[\\s\\u2010-\\u2015_-]+matrices|stochastic[\\s\\u2010-\\u2015_-]+processes?|multivariate[\\s\\u2010-\\u2015_-]+.{0,50}distributions?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-entropy",
+        "math-bayesian-inference",
+        "math-bias-variance"
+      ],
+      "description": "Probability and statistical prerequisites may be useful without explicit AI terminology."
+    },
+    {
+      "rule_id": "linear-algebra-prerequisites",
+      "band": "foundation",
+      "pattern": "\\b(?:vector[\\s\\u2010-\\u2015_-]+spaces?|eigenvalues?|eigenvectors?|matrix[\\s\\u2010-\\u2015_-]+factori[sz]ation|matrix[\\s\\u2010-\\u2015_-]+multiplication|orthogonal[\\s\\u2010-\\u2015_-]+projections?)\\b",
+      "ignore_case": true,
+      "query_ids": [
+        "math-matrix-calculus",
+        "eff-low-rank-adaptation"
+      ],
+      "description": "Linear-algebra prerequisite concepts."
+    },
+    {
+      "rule_id": "probabilistic-parsing",
+      "band": "foundation",
+      "pattern": "\\b(?:dynamic[\\s\\u2010-\\u2015_-]+programming|Viterbi|CYK|PCFGs?|probabilistic[\\s\\u2010-\\u2015_-]+context.free[\\s\\u2010-\\u2015_-]+grammars?|Inside.Outside)\\b",
+      "ignore_case": true,
+      "query_ids": [],
+      "description": "Algorithmic and probabilistic parsing foundations, including non-NLP applications."
+    }
+  ],
+  "ambiguities": [
+    {
+      "rule_id": "ambiguous-bert-family",
+      "pattern": "\\b(?:BERT|RoBERTa)\\b",
+      "context_pattern": "\\b(?:language|transformers?|encoders?|neural|pretraining|pre.training|tokens?|masked)\\b",
+      "ignore_case": true,
+      "description": "A BERT-family spelling can also be a personal name."
+    },
+    {
+      "rule_id": "ambiguous-entropy",
+      "pattern": "\\bentropy\\b",
+      "context_pattern": "\\b(?:Shannon|information|probability|probabilities|distributions?|bits?|coding|cross.entropy|Kullback.Leibler)\\b",
+      "ignore_case": true,
+      "description": "Entropy alone does not establish information-theory relevance."
+    },
+    {
+      "rule_id": "ambiguous-pattern-recognition",
+      "pattern": "\\b(?:pattern[\\s\\u2010-\\u2015_-]+recognition)\\b",
+      "context_pattern": "\\b(?:machine[\\s\\u2010-\\u2015_-]+learning|computer[\\s\\u2010-\\u2015_-]+vision|neural|classifiers?|statistical|algorithms?|data[\\s\\u2010-\\u2015_-]+mining)\\b",
+      "ignore_case": true,
+      "description": "Pattern recognition also describes biological receptor processes."
+    },
+    {
+      "rule_id": "ambiguous-transformer",
+      "pattern": "\\btransformers?\\b",
+      "context_pattern": "\\b(?:self.attention|multi.head|neural|language|tokens?|encoders?|decoders?|deep[\\s\\u2010-\\u2015_-]+learning|sequence[\\s\\u2010-\\u2015_-]+models?)\\b",
+      "ignore_case": true,
+      "description": "Transformer also names electrical equipment and entertainment subjects."
+    },
+    {
+      "rule_id": "ambiguous-model-acronym",
+      "pattern": "\\b(?:CNNs?|RNNs?|LSTMs?|GRUs?|GANs?|LoRA|QLoRA)\\b",
+      "context_pattern": "\\b(?:neural|convolutional|recurrent|generative|discriminators?|learning|sequence|gated|adaptation|fine.tuning|models?|low.rank|parameters?|weights?|adapters?)\\b",
+      "ignore_case": true,
+      "description": "Short model acronyms require nearby technical context."
+    }
+  ],
+  "competing_domains": [
+    {
+      "rule_id": "domain-physical-entropy",
+      "pattern": "\\b(?:astrophysical|astrophysics|cosmic|thermodynamic|monatomic[\\s\\u2010-\\u2015_-]+gas|interstellar)\\b",
+      "context_pattern": "\\b(?:entropy|temperature|gas[\\s\\u2010-\\u2015_-]+density)\\b",
+      "ignore_case": true,
+      "description": "Physical entropy context needs a human check for the intended AI learning objective."
+    },
+    {
+      "rule_id": "domain-biological-receptor",
+      "pattern": "\\b(?:pattern[\\s\\u2010-\\u2015_-]+recognition[\\s\\u2010-\\u2015_-]+receptors?|plant[\\s\\u2010-\\u2015_-]+PRRs?)\\b",
+      "ignore_case": true,
+      "description": "Biological recognition receptors are a competing sense, not automatic AI relevance."
+    },
+    {
+      "rule_id": "domain-communications-network",
+      "pattern": "\\b(?:wireless[\\s\\u2010-\\u2015_-]+networks?|optical[\\s\\u2010-\\u2015_-]+networks?|optical[\\s\\u2010-\\u2015_-]+switching|mobility[\\s\\u2010-\\u2015_-]+management)\\b",
+      "ignore_case": true,
+      "description": "Communications-network subject matter needs a check for an AI-related learning objective."
+    },
+    {
+      "rule_id": "domain-entertainment-biography",
+      "pattern": "\\b(?:recording[\\s\\u2010-\\u2015_-]+contracts?|record[\\s\\u2010-\\u2015_-]+labels?|album[\\s\\u2010-\\u2015_-]+schedules?|morning[\\s\\u2010-\\u2015_-]+television|television[\\s\\u2010-\\u2015_-]+presenter|co.hosted[\\s\\u2010-\\u2015_-]+.{0,40}programs?)\\b",
+      "ignore_case": true,
+      "description": "Entertainment and biography facts may be incidental to an otherwise relevant article."
+    }
+  ],
+  "formula": {
+    "minimum_math_chars": 80,
+    "minimum_math_fraction": 0.45,
+    "minimum_latex_commands": 4
+  }
+}

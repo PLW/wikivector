@@ -68,3 +68,25 @@ jobs:
             ${{ runner.temp }}/wikivector-phase8/artifacts/phase7/demo/
             ${{ runner.temp }}/wikivector-phase8/artifacts/phase8/demo/
           if-no-files-found: ignore
+
+  browser-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the isolated browser-test dependency
+        run: python -m pip install -r experiments/lecture_qa/requirements-review-browser.txt
+      - name: Install Chromium for local UI checks
+        run: python -m playwright install --with-deps chromium --only-shell
+      - name: Exercise review scoring, persistence and CSV import in Chromium
+        run: PYTHONPATH=src python scripts/check_qa_review_browser.py
+      - name: Preserve browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-review-browser-reports
+          path: reports/qa-review-browser/
+          if-no-files-found: warn

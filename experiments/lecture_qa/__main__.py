@@ -181,6 +181,8 @@ def parser() -> argparse.ArgumentParser:
         "retry-failed",
         "generation-review",
         "generation-assess",
+        "review-ui",
+        "review-import",
         "freeze",
         "data-review",
         "bind",
@@ -189,7 +191,8 @@ def parser() -> argparse.ArgumentParser:
         "evaluate",
     ):
         command = commands.add_parser(name)
-        command.add_argument("--config", type=nonempty_path, default=DEFAULT_CONFIG)
+        if name not in {"review-ui", "review-import"}:
+            command.add_argument("--config", type=nonempty_path, default=DEFAULT_CONFIG)
         if name == "prepare":
             command.add_argument("--input", type=Path, action="append", default=[])
             command.add_argument("--stream-root", type=Path)
@@ -216,6 +219,11 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--source-csv", type=Path, required=True)
             command.add_argument("--qa-csv", type=Path, required=True)
             command.add_argument("--output", type=Path, required=True)
+        elif name in {"review-ui", "review-import"}:
+            command.add_argument("--packet-dir", type=nonempty_path, required=True)
+            command.add_argument("--output", type=nonempty_path)
+            if name == "review-import":
+                command.add_argument("--judgments", type=nonempty_path, required=True)
         elif name in {"bind", "data-review"}:
             group = command.add_mutually_exclusive_group(required=True)
             group.add_argument("--qa-bank", type=nonempty_path)
@@ -239,6 +247,15 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
+    if args.command in {"review-ui", "review-import"}:
+        from .review_import import import_browser_review, render_review_ui
+
+        if args.command == "review-ui":
+            report = render_review_ui(args.packet_dir, output=args.output)
+        else:
+            report = import_browser_review(args.packet_dir, args.judgments, output=args.output)
+        print(json.dumps(report, indent=2))
+        return 0
     config = experiment_config(args.config)
     root = Path(config["output_dir"])
     if args.command in {"generation-review", "generation-status", "retry-failed", "freeze"}:

@@ -257,11 +257,14 @@ class Tags(HTMLParser):
         super().__init__()
         self.tags = []
         self.attributes = []
+        self.scripts = []
         self.feed(value)
 
     def handle_starttag(self, tag, attrs):
         self.tags.append(tag)
         self.attributes.extend(attrs)
+        if tag == "script":
+            self.scripts.append(dict(attrs))
 
 
 def test_html_escapes_generated_source_markup(tmp_path, monkeypatch):
@@ -278,7 +281,17 @@ def test_html_escapes_generated_source_markup(tmp_path, monkeypatch):
     result, _ = packet(config, generated)
     contents = Path(result["index"]).read_text()
     parsed = Tags(contents)
-    assert "img" not in parsed.tags and "script" not in parsed.tags
+    assert "img" not in parsed.tags
+    assert {script.get("id") for script in parsed.scripts} == {
+        "review-packet",
+        "review-app-script",
+    }
+    assert len(parsed.scripts) == 2
+    assert all("src" not in script for script in parsed.scripts)
+    assert (
+        next(script for script in parsed.scripts if script["id"] == "review-packet")["type"]
+        == "application/json"
+    )
     assert all(not name.casefold().startswith("on") for name, _ in parsed.attributes)
     assert "&lt;script&gt;" in contents
 

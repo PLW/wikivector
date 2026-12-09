@@ -356,8 +356,23 @@ rubric as the smoke test. It does not copy test questions/answers or test-articl
 text. Known-source test facts can overlap with training passages by design;
 that distinction is stated in the packet.
 
-Edit `sources.csv` and `qa.csv`, preserving identifiers and original content,
-then summarize:
+The page now includes 0–2 score selectors, source suitability, issue flags,
+accept/edit/reject decisions, notes, browser draft saving, and JSON export.
+For an existing packet generated before this interface was added, run:
+
+```bash
+bash scripts/lecture_qa_runbook.sh review-ui \
+  --packet-dir "$HOME/web/qa-full-v1"
+```
+
+Open `http://localhost:8001/qa-full-v1/review.html`. The original packet and CSV
+templates remain intact. Export the scored JSON on the browser's computer,
+copy it to the A10, and use `review-import` to produce reviewed CSVs and an
+assessment. See [the browser review runbook](QA_REVIEW_UI.md) for the complete
+save, transfer, import, and resume commands.
+
+Manual CSV editing also remains supported. Edit `sources.csv` and `qa.csv`,
+preserving identifiers and original content, then summarize:
 
 ```bash
 bash scripts/lecture_qa_runbook.sh generation-assess \

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "description": "First full lecture-QA bank: at most 3000 screened-source passages, up to 3 grounded QA per passage, resumable generation, article-disjoint evaluation, and measured token-cost reporting. No training is launched by dataset commands.",
+  "output_dir": "../data/lecture-qa-full-v1",
+  "source": {
+    "inputs": [],
+    "stream_root": null,
+    "run_manifest": null,
+    "seed": "lecture-qa-full-v1",
+    "partition_fractions": {
+      "train": 0.8,
+      "dev": 0.1,
+      "test": 0.1
+    },
+    "max_passages": 3000,
+    "max_per_document": 2,
+    "min_documents": 1000,
+    "exclude_corpora": [
+      "../data/lecture-qa-smoke-v1/corpus/corpus.jsonl"
+    ]
+  },
+  "teacher": {
+    "api_style": "responses",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "gpt-6-astra",
+    "reasoning": {
+      "mode": "pro",
+      "effort": "high"
+    },
+    "background": true,
+    "structured_output": true,
+    "examples_per_passage": 3,
+    "max_passages": 3000,
+    "max_output_tokens": 32768,
+    "max_requests_per_run": 50,
+    "concurrency": 2,
+    "timeout_seconds": 120,
+    "max_wait_seconds": 1800,
+    "poll_interval_seconds": 5,
+    "max_retries": 0
+  },
+  "qa": {
+    "seed": "lecture-qa-full-v1",
+    "known_source_holdout_fraction": 0.2,
+    "known_source_dev_fraction": 0.1,
+    "system_prompt": "You are a university lecture copilot for modern AI systems. Answer the question accurately and concisely. Explain key ideas clearly. If you do not know, say so. Do not invent facts or citations."
+  },
+  "bm25": {
+    "corpus_scope": "training_qa_sources",
+    "partitions": [
+      "train"
+    ],
+    "k1": 1.2,
+    "b": 0.75,
+    "stopwords": [],
+    "include_title": true,
+    "top_k": 3,
+    "max_context_tokens": 1400,
+    "max_context_chars": 12000,
+    "max_passages_per_document": 2
+  },
+  "evaluation": {
+    "training_config": null,
+    "qa_bank": null,
+    "index_path": null,
+    "adapter_path": null,
+    "arms": [
+      "base",
+      "bm25",
+      "qlora"
+    ],
+    "qa_split": "test",
+    "tracks": [
+      "known_source",
+      "heldout_article"
+    ],
+    "max_questions_per_track": 100,
+    "review_questions_per_track": 20,
+    "max_new_tokens": 384,
+    "few_shot_count": 0,
+    "seed": 3407
+  },
+  "screened_source": {
+    "max_candidate_articles": 6000,
+    "min_passage_words": 60,
+    "max_passage_words": 320
+  },
+  "generation_policy": {
+    "single_submission_per_passage": true,
+    "stop_on_error": true
+  },
+  "build": {
+    "batch_requests": 50,
+    "max_batches_per_run": 60
+  },
+  "bank_quality": {
+    "max_answer_words": 150,
+    "require_category": true
+  },
+  "data_review": {
+    "max_examples": 50,
+    "max_per_document": 2,
+    "seed": "lecture-qa-full-v1-review"
+  },
+  "pricing": {
+    "model": "gpt-6-astra",
+    "currency": "USD",
+    "input_per_million": 10.0,
+    "cached_input_per_million": 1.0,
+    "output_per_million": 50.0,
+    "source_url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
+    "basis": "Standard short-context text-token rates; estimated from measured API usage, not a billing invoice."
+  }
+}

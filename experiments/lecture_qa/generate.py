@@ -36,6 +36,15 @@ GENERATOR_VERSION = "lecture-qa-grounded-generator.v1"
 _PROGRESS_LOCK = Lock()
 
 
+class PendingResponseTimeout(RuntimeError):
+    """The polling deadline elapsed while an acknowledged response stayed pending."""
+
+    def __init__(
+        self, message: str = "Background response is still pending; resume to poll its saved ID"
+    ) -> None:
+        super().__init__(message)
+
+
 def _progress(event: str, **fields: Any) -> None:
     with _PROGRESS_LOCK:
         print("[lecture-qa] " + json.dumps({"event": event, **fields}), file=sys.stderr, flush=True)
@@ -104,6 +113,7 @@ def teacher_settings(config: dict[str, Any]) -> dict[str, Any]:
         "timeout_seconds": 120,
         "max_wait_seconds": 1800,
         "poll_interval_seconds": 5,
+        "progress_interval_seconds": 30,
         "background": True,
         "structured_output": True,
         **config["teacher"],
@@ -138,7 +148,12 @@ def teacher_settings(config: dict[str, Any]) -> dict[str, Any]:
         value = settings[name]
         if type(value) is not int or not minimum <= value <= maximum:
             raise ValueError(f"teacher.{name} must be an integer from {minimum} to {maximum}")
-    for name in ("timeout_seconds", "max_wait_seconds", "poll_interval_seconds"):
+    for name in (
+        "timeout_seconds",
+        "max_wait_seconds",
+        "poll_interval_seconds",
+        "progress_interval_seconds",
+    ):
         if not 0 < float(settings[name]) <= 86400:
             raise ValueError(f"teacher.{name} must be positive and at most 86400")
     return settings
@@ -209,9 +224,7 @@ def _http_json(
         if deadline is not None:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise RuntimeError(
-                    "Background response is still pending; resume to poll its saved ID"
-                )
+                raise PendingResponseTimeout()
             timeout = min(timeout, remaining)
         request = urllib.request.Request(
             address,
@@ -341,13 +354,13 @@ def call_teacher(
         if not isinstance(response_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", response_id):
             raise ValueError("Provider did not return a valid background response ID")
         if time.monotonic() >= deadline:
-            raise RuntimeError("Background response is still pending; resume to poll its saved ID")
+            raise PendingResponseTimeout()
         _pause(
             min(float(settings["poll_interval_seconds"]), max(0, deadline - time.monotonic())),
             stop_event,
         )
         if time.monotonic() >= deadline:
-            raise RuntimeError("Background response is still pending; resume to poll its saved ID")
+            raise PendingResponseTimeout()
         result = _http_json(
             "GET",
             f"{base}/responses/{response_id}",
@@ -518,6 +531,21 @@ def _saved_job(path: Path, passage_id: str, request_sha256: str) -> dict[str, An
     return job
 
 
+def _acknowledged_pending(job: dict[str, Any]) -> dict[str, str] | None:
+    """Recognize a pending payload after _saved_job has checked its identity and hash."""
+    response = job.get("provider_response")
+    response_id = job.get("response_id")
+    if (
+        isinstance(response, dict)
+        and response.get("status") in {"queued", "in_progress"}
+        and isinstance(response_id, str)
+        and re.fullmatch(r"[A-Za-z0-9_-]+", response_id)
+        and response.get("id") == response_id
+    ):
+        return {"response_id": response_id, "status": response["status"]}
+    return None
+
+
 def _saved_generation_usage(output: Path, passages: list[dict], settings: dict) -> dict:
     """Account for observed responses, including explicitly archived failed attempts."""
     totals: Counter[str] = Counter()
@@ -650,7 +678,12 @@ def generation_statistics(config: dict[str, Any], generation_dir: Path) -> dict[
     }
 
 
-def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) -> dict[str, Any]:
+def generate_bank(
+    config: dict[str, Any],
+    *,
+    max_requests: int | None = None,
+    deferred_passage_ids: set[str] | None = None,
+) -> dict[str, Any]:
     started = time.monotonic()
     stop_event = Event()
     admission_stop = Event()
@@ -662,6 +695,12 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     limit = max_requests if max_requests is not None else settings["max_requests_per_run"]
     if type(limit) is not int or limit < 1:
         raise ValueError("max_requests must be a positive integer")
+    if deferred_passage_ids is not None and (
+        not isinstance(deferred_passage_ids, (set, frozenset))
+        or any(not isinstance(value, str) or not value for value in deferred_passage_ids)
+    ):
+        raise ValueError("deferred_passage_ids must be a set of source IDs")
+    deferred_input = set(deferred_passage_ids or ())
     semantic_settings = {
         key: value
         for key, value in settings.items()
@@ -673,6 +712,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             "max_retries",
             "max_wait_seconds",
             "poll_interval_seconds",
+            "progress_interval_seconds",
             "api_key_env",
             "model_env",
         }
@@ -685,6 +725,10 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     smoke_contract = _smoke_contract(config, settings, passages, limit)
     generation_policy = _generation_policy(config, settings)
     guarded = smoke_contract is not None or generation_policy is not None
+    if deferred_input and generation_policy is None:
+        raise ValueError("Runtime deferral requires the guarded full-bank generation_policy")
+    if not deferred_input <= {row["passage_id"] for row in passages}:
+        raise ValueError("Runtime deferral selects an unavailable source passage")
     specification = {
         "version": GENERATOR_VERSION,
         "corpus_sha256": file_sha256(corpus),
@@ -715,6 +759,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     local_outcomes: list[tuple[dict[str, Any], dict[str, Any]]] = []
     errors: list[str] = []
     cached_count = 0
+    deferred_records: dict[str, dict[str, str]] = {}
     for row in passages:
         if destination(row).exists():
             _check_cached(destination(row), row, settings)
@@ -749,6 +794,19 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                 # concurrent job updates cannot turn local work into HTTP.
                 local_outcomes.append((row, job))
                 continue
+            if row["passage_id"] in deferred_input:
+                deferred_record = _acknowledged_pending(job)
+                if deferred_record is not None:
+                    deferred_records[row["passage_id"]] = {
+                        "passage_id": row["passage_id"],
+                        **deferred_record,
+                    }
+                    continue
+        elif row["passage_id"] in deferred_input:
+            errors.append(
+                f"{row['passage_id']}: RuntimeError: Deferred source lost its saved reservation"
+            )
+            continue
         if len(pending) < limit:
             pending.append(row)
 
@@ -759,6 +817,15 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         cached_passages=cached_count,
         requested_passages=len(passages),
         output=str(output),
+        **(
+            {
+                "concurrency": settings["concurrency"],
+                "progress_interval_seconds": settings["progress_interval_seconds"],
+                "deferred_passages": len(deferred_records),
+            }
+            if generation_policy is not None
+            else {}
+        ),
     )
 
     def process_inner(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
@@ -865,27 +932,53 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             {"passage_id": row["passage_id"], "request_sha256": request_sha, **response},
         )
 
-    def process(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
+    def process(
+        row: dict[str, Any], *, existing_job: dict[str, Any] | None = None
+    ) -> dict[str, str] | None:
         try:
-            process_inner(row, existing_job=existing_job)
+            try:
+                process_inner(row, existing_job=existing_job)
+            except PendingResponseTimeout:
+                if generation_policy is not None:
+                    job = _saved_job(
+                        job_destination(row),
+                        row["passage_id"],
+                        fingerprint(request_payload(row, settings)),
+                    )
+                    deferred_record = _acknowledged_pending(job)
+                    if deferred_record is not None:
+                        return {"passage_id": row["passage_id"], **deferred_record}
+                raise
         except BaseException:
             if generation_policy is not None:
                 # Set this in the worker, before it can accept another source.
                 admission_stop.set()
             raise
+        return None
 
     completed_this_run = 0
+    deferred_this_run = 0
     pool = ThreadPoolExecutor(max_workers=settings["concurrency"])
     futures = {}
     scheduled = 0
 
     def record_outcome(future, passage_id: str) -> None:
-        nonlocal completed_this_run
+        nonlocal completed_this_run, deferred_this_run
         try:
-            future.result()
-            completed_this_run += 1
-            event = "passage_completed"
-            details: dict[str, Any] = {}
+            deferred_record = future.result()
+            if deferred_record is None:
+                completed_this_run += 1
+                event = "passage_completed"
+                details: dict[str, Any] = {}
+            else:
+                deferred_records[passage_id] = deferred_record
+                deferred_this_run += 1
+                event = "passage_deferred"
+                details = {
+                    "response_id": deferred_record["response_id"],
+                    "status": deferred_record["status"],
+                    "reason": "polling_deadline",
+                }
         except (ValueError, RuntimeError, KeyError, TypeError, OSError) as error:
             errors.append(f"{passage_id}: {type(error).__name__}: {error}")
             event = "passage_failed"
@@ -899,6 +992,11 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             requested_passages=len(passages),
             elapsed_seconds=round(time.monotonic() - started, 1),
             **details,
+            **(
+                {"deferred_this_run": deferred_this_run, "deferred_passages": len(deferred_records)}
+                if generation_policy is not None
+                else {}
+            ),
         )
 
     try:
@@ -930,12 +1028,34 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                         scheduled += 1
 
                 fill_slots()
+                heartbeat_interval = float(settings["progress_interval_seconds"])
+                next_heartbeat = time.monotonic() + heartbeat_interval
                 while futures:
-                    ready, _ = wait(futures, return_when=FIRST_COMPLETED)
+                    ready, _ = wait(
+                        futures,
+                        timeout=max(0, next_heartbeat - time.monotonic()),
+                        return_when=FIRST_COMPLETED,
+                    )
                     for future in ready:
                         record_outcome(future, futures.pop(future))
                     if not errors:
                         fill_slots()
+                    now = time.monotonic()
+                    if futures and now >= next_heartbeat:
+                        _progress(
+                            "generation_heartbeat",
+                            active_requests=sum(future.running() for future in futures),
+                            remaining_requests=len(pending) - scheduled,
+                            concurrency=settings["concurrency"],
+                            completed_this_run=completed_this_run,
+                            failed_this_run=len(errors),
+                            deferred_this_run=deferred_this_run,
+                            deferred_passages=len(deferred_records),
+                            completed_passages=cached_count + completed_this_run,
+                            requested_passages=len(passages),
+                            elapsed_seconds=round(now - started, 1),
+                        )
+                        next_heartbeat = now + heartbeat_interval
     except KeyboardInterrupt:
         stop_event.set()
         cancelled = sum(future.cancel() for future in futures)
@@ -971,19 +1091,45 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         "note": (
             "Smoke mode: saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
             if smoke_contract is not None
-            else "Guarded generation: one initial submission per active attempt; errors stop new work. Saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
+            else "Guarded generation: one initial submission per active attempt; errors stop new work. Verified pending responses defer when their polling deadline expires while other sources continue. Saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
             if generation_policy is not None
             else "Background IDs resume by retrieval. A lost POST acknowledgement can still duplicate a paid request; automatic POST retries default to zero. "
         )
         + "Usage here excludes failed/incomplete jobs; their available usage is retained in jobs/.",
     }
     if generation_policy is not None:
+        # Recheck deferred artifacts before reporting them or excluding them in a
+        # later batch. A completed cache wins; a changed terminal job is not skipped.
+        for row in passages:
+            passage_id = row["passage_id"]
+            if passage_id not in deferred_records:
+                continue
+            if destination(row).exists():
+                del deferred_records[passage_id]
+                continue
+            job = _saved_job(
+                job_destination(row), passage_id, fingerprint(request_payload(row, settings))
+            )
+            if not job:
+                raise ValueError("Deferred source lost its saved reservation; no resubmission")
+            deferred_record = _acknowledged_pending(job)
+            if deferred_record is None:
+                del deferred_records[passage_id]
+            else:
+                deferred_records[passage_id] = {"passage_id": passage_id, **deferred_record}
         report.update(
             planned_requests_this_run=len(pending),
             new_submission_reservations_this_run=runtime_counts["new_submission_reservations"],
             elapsed_seconds=round(time.monotonic() - started, 3),
             observed_usage=_saved_generation_usage(output, passages, settings),
             stopped_on_error=bool(errors),
+            deferred_passage_ids=sorted(deferred_records),
+            pending_responses=[deferred_records[key] for key in sorted(deferred_records)],
+            deferred_passages=len(deferred_records),
+            deferred_passages_this_run=deferred_this_run,
+            remaining_actionable_passages=len(passages) - completed - len(deferred_records),
+            runtime_concurrency=settings["concurrency"],
+            progress_interval_seconds=settings["progress_interval_seconds"],
         )
     write_json(output / "progress.json", report, replace=True)
     return report

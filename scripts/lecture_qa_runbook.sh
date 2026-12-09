@@ -55,7 +55,13 @@ prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
 but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
 The full config prepares up to 3,000 passages, then build processes bounded
-batches until complete, capped, or stopped by an error. generation-status and
+batches until complete, capped, only deferred responses remain, or an error stops
+admission. An acknowledged queued/in-progress response that exceeds the local
+polling deadline is deferred for this build invocation; a later build retrieves
+the saved ID. Check complete and stop_reason even when the command exits zero.
+teacher.progress_interval_seconds controls waiting messages (default 30 seconds).
+See QA_DATASET_RUNBOOK.md for an eight-worker, 3,000-source work-group profile.
+generation-status and
 retry-failed are offline; retry-failed requires explicit terminal error codes
 and preserves failed attempts before allowing a later explicit build to retry.
 Review/freeze/status/retry also accept --generation-report instead of a directory.

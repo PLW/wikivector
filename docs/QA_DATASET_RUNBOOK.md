@@ -106,7 +106,8 @@ cat "$HOME/lecture-qa-full-build.json"
 ```
 
 `build` processes batches until the selected source corpus completes, the
-configured batch limit is reached, or an error stops the build. Progress goes to
+configured batch limit is reached, only deferred background responses remain,
+or an error stops the build. Progress goes to
 stderr; completed batches also update `build-progress.json` in the generation
 directory. Responses and background IDs are saved individually, so an interrupt
 does not require paying again for successful requests. Repeat the same command
@@ -123,6 +124,102 @@ changes throughput and the rate at which credits are consumed, not the total
 number of source passages. Measure this account's response latency and rate
 limits before raising it. The initial teacher/model/prompt remain the successful
 smoke settings; no cheaper replacement or additional judge is silently selected.
+
+### Resume with a larger work group and eight workers
+
+The 50-passage batch is a local work/checkpoint group. Each passage still uses its
+own Responses API request; this is not the provider's Batch API. A batch waits
+for its active workers before the next group starts, so one slow response near
+the end of a group can leave other workers idle.
+
+For the measured eight-worker run, use a work group that can admit the whole
+remaining corpus. This changes scheduling and local polling time, while
+preserving the source cap, teacher requests, completed response caches, and
+generation identity. Existing acknowledged responses resume by retrieval.
+
+First stop an active build with **one Ctrl-C** and wait for the shell prompt.
+If it has already exited, proceed directly. Update the checkout before resuming:
+
+```bash
+cd "$HOME/dev/wikivector"
+git fetch origin
+git switch main
+git pull --ff-only origin main
+
+python3 - <<'PY'
+import json
+from pathlib import Path
+from experiments.lecture_qa.__main__ import experiment_config
+from experiments.lecture_qa.generate import teacher_settings
+
+path = Path(".local/lecture-qa-full-v1-fast.json")
+source = path if path.is_file() else Path("configs/lecture-qa-full-v1.json")
+config = experiment_config(source)
+config["teacher"].update(
+    concurrency=8,
+    max_wait_seconds=600,
+    progress_interval_seconds=30,
+)
+config["build"]["batch_requests"] = 3000
+teacher_settings(config)
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+print("Configuration:", path.resolve())
+print("Output:", config["output_dir"])
+print("Passage cap:", config["teacher"]["max_passages"])
+PY
+
+bash scripts/lecture_qa_runbook.sh build \
+  --config .local/lecture-qa-full-v1-fast.json \
+  > "$HOME/lecture-qa-full-build.json"
+
+cat "$HOME/lecture-qa-full-build.json"
+```
+
+`requests` in the startup event is the work-list length, while `concurrency` is
+the number of client workers. With 2,294 completed passages, up to 706 sources
+remain eligible; previously acknowledged pending IDs are retrieved, not posted
+again. A group size of 3,000 does not add sources beyond the frozen corpus.
+
+The example uses a **10-minute local polling deadline** for each response.
+If an acknowledged response is still `queued` or `in_progress` when that
+deadline expires, full-build mode defers it for the rest of the invocation and
+lets other work proceed. The response remains active at the provider; deferral
+does not cancel it or create a replacement request. As a result, deferred
+provider jobs can remain outstanding alongside the eight actively polled jobs.
+This mode still admits at most the selected 3,000 source passages.
+
+Waiting messages appear approximately every 30 seconds while the scheduler
+waits. `teacher.progress_interval_seconds` controls that interval and is excluded
+from generation identity. Individual jobs and response caches save immediately;
+the larger batch postpones its batch-level summary until it finishes or stops.
+
+### When a background response outlives the local polling wait
+
+Earlier versions stopped the build with:
+
+```text
+RuntimeError: Background response is still pending; resume to poll its saved ID
+```
+
+That message describes a local polling deadline, not a provider-declared
+failure. Preserve the saved job and response ID, update the checkout, and resume
+with the configuration above. `retry-failed` is for acknowledged provider
+failures bearing explicit error codes; it does not apply to this timeout.
+
+The updated full build attempts other eligible sources and does not poll a
+deferred ID again in subsequent batches of the same invocation. If only deferred
+responses remain, the report has `complete: false` and
+`stop_reason: pending_responses`, with the outstanding source/response IDs.
+It does not automatically start another polling cycle or freeze partial data.
+A later explicit `build` retrieves those saved IDs again, without a new POST.
+
+As with an intentional `batch_limit`, an incomplete `pending_responses` report
+can have exit status zero because the bounded operation finished without a
+fatal error. Check `complete` and `stop_reason` before freezing. HTTP failures,
+provider-declared failures, invalid saved jobs, and ambiguous submissions still
+stop new admissions. Smoke and legacy generation keep their existing timeout
+failure behavior. Missing usage for pending jobs remains unknown in cost reports.
 
 ## 3. Read measured usage and cost before any larger campaign
 

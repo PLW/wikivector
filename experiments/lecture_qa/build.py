@@ -34,11 +34,16 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
     started = time.monotonic()
     batches = []
     previous_completed = None
+    deferred_passage_ids: set[str] = set()
     last = None
     report: dict[str, Any] = {}
     for index in range(1, budget + 1):
         try:
-            current = generate_bank(config, max_requests=batch_requests)
+            current = generate_bank(
+                config,
+                max_requests=batch_requests,
+                **({"deferred_passage_ids": deferred_passage_ids} if deferred_passage_ids else {}),
+            )
         except (ValueError, RuntimeError, KeyError, TypeError, OSError) as error:
             if last is None:
                 # Preflight errors have no trusted generation identity to publish.
@@ -54,6 +59,8 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
         if last is not None and current["identity"] != last["identity"]:
             raise ValueError("Generation identity changed between build batches")
         last = current
+        deferred_passage_ids = set(current.get("deferred_passage_ids", []))
+        deferred_this_batch = current.get("deferred_passages_this_run", 0)
         batches.append(
             {
                 "batch": index,
@@ -62,16 +69,20 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
                 "completed_passages": current["completed_passages"],
                 "elapsed_seconds": current["elapsed_seconds"],
                 "error_count": len(current["errors"]),
+                "deferred_passages": len(deferred_passage_ids),
+                "deferred_passages_this_batch": deferred_this_batch,
             }
         )
         if current["errors"]:
             reason = "generation_error"
         elif current["complete"]:
             reason = "completed"
+        elif deferred_passage_ids and current.get("remaining_actionable_passages") == 0:
+            reason = "pending_responses"
         elif (
             current["completed_passages"] == previous_completed
             or current["requests_processed_this_run"] == 0
-        ):
+        ) and not deferred_this_batch:
             reason = "no_progress"
         elif index == budget:
             reason = "batch_limit"
@@ -92,6 +103,15 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
             "new_submission_reservations_this_run": sum(
                 row["new_submission_reservations"] for row in batches
             ),
+            "deferred_passage_ids": sorted(deferred_passage_ids),
+            "pending_responses": current.get("pending_responses", []),
+            "deferred_passages": len(deferred_passage_ids),
+            "deferred_passages_this_run": sum(
+                row["deferred_passages_this_batch"] for row in batches
+            ),
+            "remaining_actionable_passages": current.get("remaining_actionable_passages"),
+            "runtime_concurrency": settings["concurrency"],
+            "progress_interval_seconds": settings["progress_interval_seconds"],
             "elapsed_seconds": round(time.monotonic() - started, 3),
             "observed_usage": current["observed_usage"],
             "cost_estimate": estimate_cost(config, current["observed_usage"]),
@@ -102,7 +122,7 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
                 if reason == "no_progress"
                 else []
             ),
-            "note": "Build reuses saved successes and resumes acknowledged background IDs. It stops after an error, completion, or the configured batch limit. A new run never advances beyond this frozen selected corpus. Review and freeze are separate steps; no training was launched.",
+            "note": "Build reuses saved successes and resumes acknowledged background IDs. A verified pending response that reaches its polling deadline is deferred for this build invocation while other sources continue. Deferred provider jobs can remain outstanding beyond the active-worker concurrency limit. The build stops after an error, completion, the configured batch limit, or when only deferred responses remain. A later explicit build retrieves their saved IDs again. A new run never advances beyond this frozen selected corpus. Review and freeze are separate steps; no training was launched.",
         }
         write_json(Path(current["output"]) / "build-progress.json", report, replace=True)
         _progress(
@@ -111,6 +131,8 @@ def build_qa(config: dict[str, Any], *, max_batches: int | None = None) -> dict[
             completed_passages=current["completed_passages"],
             requested_passages=current["requested_passages"],
             stop_reason=reason,
+            deferred_passages=len(deferred_passage_ids),
+            concurrency=settings["concurrency"],
             elapsed_seconds=report["elapsed_seconds"],
             output=current["output"],
         )

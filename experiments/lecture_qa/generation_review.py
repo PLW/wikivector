@@ -18,7 +18,13 @@ from urllib.parse import urlsplit
 
 from .common import file_sha256, fingerprint, read_json, read_jsonl, write_bytes, write_json
 from .data import validate_qa
-from .generate import _check_cached, _prepared_corpus, request_payload, teacher_settings
+from .generate import (
+    _check_cached,
+    _prepared_corpus,
+    provider_diagnostic,
+    request_payload,
+    teacher_settings,
+)
 
 VERSION = "lecture-qa-generation-review.v1"
 RUBRIC = Path(__file__).resolve().parents[2] / "configs/lecture-qa-generation-review-v1.json"
@@ -76,13 +82,17 @@ def _snapshot(path: Path, references: list[dict]) -> Any:
 
 def _provider_text(provider: dict, api_style: str) -> str:
     if api_style == "chat_completions":
-        choices = provider.get("choices", [])
-        content = choices[0].get("message", {}).get("content") if choices else None
+        choices = provider.get("choices")
+        choice = choices[0] if isinstance(choices, list) and choices else None
+        message = choice.get("message") if isinstance(choice, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
         return content if isinstance(content, str) else ""
     pieces = []
-    for item in provider.get("output", []):
+    output = provider.get("output")
+    for item in output if isinstance(output, list) else []:
         if isinstance(item, dict) and item.get("type") == "message":
-            for part in item.get("content", []):
+            content = item.get("content")
+            for part in content if isinstance(content, list) else []:
                 if isinstance(part, dict) and part.get("type") == "output_text":
                     pieces.append(part.get("text", ""))
     return "".join(piece for piece in pieces if isinstance(piece, str))
@@ -123,6 +133,9 @@ def _observed_source(
     source["latency_seconds"] = job.get("latency_seconds", job.get("elapsed_seconds"))
     source["provider_response_id"] = job.get("response_id")
     source["usage"] = (provider or {}).get("usage", job.get("usage", {}))
+    diagnostic = provider_diagnostic(provider or {}, settings)
+    if diagnostic:
+        source["provider_diagnostic"] = diagnostic
     if cache is not None:
         try:
             checked = _check_cached(cache_path, passage, settings)
@@ -270,6 +283,12 @@ def _html(packet: dict) -> str:
             f'<div class="source">{escape(source["text"])}</div>'
             f"<pre>{escape(source['automatic_errors'])}</pre>"
         )
+        if source.get("provider_diagnostic"):
+            chunks.append(
+                "<h3>Provider diagnostic</h3><pre>"
+                + escape(source["provider_diagnostic"])
+                + "</pre>"
+            )
         for proposal in packet["proposals"]:
             if proposal["source_id"] != source["source_id"]:
                 continue
@@ -320,6 +339,9 @@ def build_review(
     if len(selected) != len(set(selected)) or not set(selected) <= passages.keys():
         raise ValueError("Generation selects duplicate or unavailable source passages")
     settings = teacher_settings({"teacher": saved["teacher"]})
+    # Credential names are deliberately absent from the saved semantic settings.
+    # Use the active configuration only to redact displayed diagnostics.
+    settings["api_key_env"] = config.get("teacher", {}).get("api_key_env", "OPENAI_API_KEY")
     rubric = _load_rubric(Path(rubric_path or RUBRIC))
     sources, proposals = [], []
     seen_questions = set()

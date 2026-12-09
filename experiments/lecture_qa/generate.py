@@ -242,7 +242,45 @@ def _http_json(
     raise AssertionError("unreachable")
 
 
-def _response_text(result: dict[str, Any], api_style: str) -> str:
+def provider_diagnostic(
+    result: dict[str, Any], settings: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Return bounded display fields; the original response remains saved unchanged."""
+    key_names = {"OPENAI_API_KEY", (settings or {}).get("api_key_env")}
+
+    def clean(value: Any, limit: int) -> str | None:
+        if not isinstance(value, str) or not value.strip():
+            return None
+        for name in key_names:
+            secret = os.environ.get(name) if isinstance(name, str) else None
+            if secret:
+                value = value.replace(secret, "[REDACTED]")
+        value = re.sub(r"\bsk-[A-Za-z0-9_-]{8,}", "[REDACTED]", value)
+        value = re.sub(r"\bBearer\s+\S+", "Bearer [REDACTED]", value, flags=re.IGNORECASE)
+        value = " ".join(value.split())
+        return value if len(value) <= limit else value[: limit - 3] + "..."
+
+    diagnostic: dict[str, Any] = {}
+    error = result.get("error")
+    if isinstance(error, dict):
+        fields = {
+            name: text
+            for name in ("code", "type", "param", "message")
+            if (text := clean(error.get(name), 512 if name == "message" else 128)) is not None
+        }
+        if fields:
+            diagnostic["error"] = fields
+    incomplete = result.get("incomplete_details")
+    if isinstance(incomplete, dict):
+        reason = clean(incomplete.get("reason"), 128)
+        if reason is not None:
+            diagnostic["incomplete_reason"] = reason
+    return diagnostic
+
+
+def _response_text(
+    result: dict[str, Any], api_style: str, *, settings: dict[str, Any] | None = None
+) -> str:
     if api_style == "chat_completions":
         choice = result["choices"][0]
         if choice.get("finish_reason") != "stop":
@@ -250,7 +288,9 @@ def _response_text(result: dict[str, Any], api_style: str) -> str:
         text = choice["message"]["content"]
     else:
         if result.get("status") != "completed":
-            raise ValueError(f"Teacher response was not completed: {result.get('status')}")
+            diagnostic = provider_diagnostic(result, settings)
+            detail = "; provider_diagnostic=" + json.dumps(diagnostic) if diagnostic else ""
+            raise ValueError(f"Teacher response was not completed: {result.get('status')}{detail}")
         parts = [
             part
             for item in result.get("output", [])
@@ -317,7 +357,7 @@ def call_teacher(
         )
         if save_response:
             save_response(result)
-    payload = json.loads(_response_text(result, api_style))
+    payload = json.loads(_response_text(result, api_style, settings=settings))
     if not isinstance(payload, dict) or not isinstance(payload.get("examples"), list):
         raise ValueError("Teacher must return a JSON object with an examples array")
     if len(payload["examples"]) > settings["examples_per_passage"]:
@@ -623,8 +663,12 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             }:
                 status = "unknown"
             if status != previous_status:
+                diagnostic = provider_diagnostic(result, settings)
                 _progress(
-                    "response_saved", passage=fingerprint(row["passage_id"])[:12], status=status
+                    "response_saved",
+                    passage=fingerprint(row["passage_id"])[:12],
+                    status=status,
+                    **({"provider_diagnostic": diagnostic} if diagnostic else {}),
                 )
                 previous_status = status
 
@@ -714,7 +758,12 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         "complete": completed == len(passages),
         "completed_response_usage": dict(usage),
         "errors": sorted(errors),
-        "note": "Background IDs resume by retrieval. A lost POST acknowledgement can still duplicate a paid request; automatic POST retries default to zero. Usage here excludes failed/incomplete jobs; their available usage is retained in jobs/.",
+        "note": (
+            "Smoke mode: saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
+            if smoke_contract is not None
+            else "Background IDs resume by retrieval. A lost POST acknowledgement can still duplicate a paid request; automatic POST retries default to zero. "
+        )
+        + "Usage here excludes failed/incomplete jobs; their available usage is retained in jobs/.",
     }
     write_json(output / "progress.json", report, replace=True)
     return report

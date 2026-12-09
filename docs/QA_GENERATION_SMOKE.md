@@ -123,6 +123,74 @@ Do not run `freeze`, `bind`, or training yet. The smoke configuration is separat
 from `lecture-qa-experiment-v1.json`, whose larger bank advances through more
 sources on repeated bounded runs.
 
+### Recover a smoke attempt rejected for exhausted API credits
+
+An API response can move from `queued` to `failed` with
+`error.code=credit_balance_exhausted` and `error.type=insufficient_quota`.
+Add credits through the API billing page identified in the provider message.
+The generator reports that saved diagnostic in its error list and progress log;
+the offline review page displays it too. The complete original response remains
+in the job file.
+
+Rerunning the same smoke directory replays terminal failures locally. Once the
+billing issue is resolved, archive the fully credit-rejected attempt before
+making a new attempt. The following command reads the generation report,
+requires exactly the five expected sources to have that explicit terminal error,
+checks saved response hashes, and refuses to move any attempt with cached QA.
+Run it from the checkout, with no generator process running. It makes no API
+requests and leaves the prepared corpus available for reuse.
+
+```bash
+python3 - <<'PY'
+import json
+import shutil
+from pathlib import Path
+from experiments.lecture_qa.common import fingerprint
+
+report_path = Path.home() / 'lecture-qa-smoke-generation.json'
+report = json.loads(report_path.read_text())
+run = Path(report['output']).resolve()
+config = json.loads((run / 'configuration.json').read_text())
+expected = set(config['selected_passage_ids'])
+jobs = [json.loads(p.read_text()) for p in (run / 'jobs').glob('*.json')]
+if (len(expected) != 5 or len(jobs) != 5
+        or {j['passage_id'] for j in jobs} != expected
+        or list((run / 'responses').glob('*.json'))):
+    raise SystemExit('Stop: this is not an entirely failed five-source attempt.')
+for job in jobs:
+    response = job.get('provider_response') or {}
+    error = response.get('error') or {}
+    if (response.get('status') != 'failed'
+            or error.get('code') != 'credit_balance_exhausted'
+            or job.get('provider_response_sha256') != fingerprint(response)):
+        raise SystemExit('Stop: a saved job is not a verified credit-balance rejection.')
+archive = run.with_name(run.name + '.credit-exhausted')
+if archive.exists():
+    raise SystemExit(f'Stop: archive already exists: {archive}')
+if (run / 'credit-failure-report.json').exists():
+    raise SystemExit('Stop: failure report already exists; inspect this attempt first.')
+shutil.copy2(report_path, run / 'credit-failure-report.json')
+run.rename(archive)
+print(f'Archived failed attempt: {archive}')
+PY
+```
+
+Test one new request first:
+
+```bash
+bash scripts/lecture_qa_runbook.sh generate \
+  --config "$WV_QA_CONFIG" --max-requests 1 \
+  > "$HOME/lecture-qa-smoke-generation.json"
+cat "$HOME/lecture-qa-smoke-generation.json"
+```
+
+Here `completed_passages: 1` and an empty `errors` list establish that the first
+request succeeded; `complete: false` is expected with four sources still to do.
+Then rerun with `--max-requests 5` as above to process the remaining four. The
+first success is reused. This recovery applies only to the fully credit-rejected
+attempt; retain pending, ambiguous, partially successful, or differently failed
+attempts for diagnosis instead of resetting them.
+
 ## 3. Build the browser review packet
 
 ```bash

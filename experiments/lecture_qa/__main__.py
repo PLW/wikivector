@@ -169,6 +169,30 @@ def artifact_directory(path: Path | None, report_path: Path | None, *, kind: str
     return path
 
 
+def review_import_directory(path: Path | None, report_path: Path | None) -> Path:
+    """Resolve an imported review while rejecting a report for another operation."""
+    from .review_import import IMPORT_VERSION
+
+    report = None
+    if report_path is not None:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(report, dict)
+            or report.get("operation") != "import-qa-browser-review"
+            or report.get("version") != IMPORT_VERSION
+        ):
+            raise ValueError("Expected a review-import report, not a bank or generation report")
+    directory = artifact_directory(path, report_path, kind="review import")
+    if report is not None:
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or any(
+            not isinstance(report.get(key), str) or report[key] != manifest.get(key)
+            for key in ("identity", "packet_identity")
+        ):
+            raise ValueError("Review-import report identity differs from its import manifest")
+    return directory
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     commands = result.add_subparsers(dest="command", required=True)
@@ -183,6 +207,8 @@ def parser() -> argparse.ArgumentParser:
         "generation-assess",
         "review-ui",
         "review-import",
+        "review-findings",
+        "revise-bank",
         "freeze",
         "data-review",
         "bind",
@@ -191,7 +217,7 @@ def parser() -> argparse.ArgumentParser:
         "evaluate",
     ):
         command = commands.add_parser(name)
-        if name not in {"review-ui", "review-import"}:
+        if name not in {"review-ui", "review-import", "review-findings"}:
             command.add_argument("--config", type=nonempty_path, default=DEFAULT_CONFIG)
         if name == "prepare":
             command.add_argument("--input", type=Path, action="append", default=[])
@@ -224,6 +250,27 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--output", type=nonempty_path)
             if name == "review-import":
                 command.add_argument("--judgments", type=nonempty_path, required=True)
+        elif name in {"review-findings", "revise-bank"}:
+            command.add_argument("--packet-dir", type=nonempty_path, required=True)
+            imports = command.add_mutually_exclusive_group(required=True)
+            imports.add_argument("--review-import", type=nonempty_path)
+            imports.add_argument("--review-import-report", type=nonempty_path)
+            if name == "revise-bank":
+                banks = command.add_mutually_exclusive_group(required=True)
+                banks.add_argument("--qa-bank", type=nonempty_path)
+                banks.add_argument("--bank-report", type=nonempty_path)
+                command.add_argument("--output", type=nonempty_path)
+                command.add_argument(
+                    "--dry-run",
+                    action="store_true",
+                    help="Validate and report the revision without publishing a bank",
+                )
+                command.add_argument(
+                    "--orphan-policy",
+                    choices=("error", "exclude"),
+                    default="error",
+                    help="Handle known-source dev/test rows lacking retained training sources (default: error)",
+                )
         elif name in {"bind", "data-review"}:
             group = command.add_mutually_exclusive_group(required=True)
             group.add_argument("--qa-bank", type=nonempty_path)
@@ -233,6 +280,7 @@ def parser() -> argparse.ArgumentParser:
             else:
                 command.add_argument("--output", type=nonempty_path)
                 command.add_argument("--max-examples", type=int)
+                command.add_argument("--seed", help="Override the deterministic review sample seed")
         elif name == "matrix":
             command.add_argument("--matrix-config", type=Path, default=DEFAULT_MATRIX)
             command.add_argument("--output", type=Path)
@@ -247,6 +295,14 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
+    if args.command == "review-findings":
+        from .review_findings import summarize_findings
+
+        report = summarize_findings(
+            args.packet_dir, review_import_directory(args.review_import, args.review_import_report)
+        )
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
     if args.command in {"review-ui", "review-import"}:
         from .review_import import import_browser_review, render_review_ui
 
@@ -262,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
         args.generation_dir = artifact_directory(
             args.generation_dir, args.generation_report, kind="generation"
         )
-    if args.command in {"bind", "data-review"}:
+    if args.command in {"bind", "data-review", "revise-bank"}:
         args.qa_bank = artifact_directory(args.qa_bank, args.bank_report, kind="QA bank")
     if args.command == "prepare":
         source = config["source"]
@@ -332,7 +388,23 @@ def main(argv: list[str] | None = None) -> int:
         from .bank_quality import build_bank_review
 
         report = build_bank_review(
-            config, args.qa_bank, output=args.output, max_examples=args.max_examples
+            config,
+            args.qa_bank,
+            output=args.output,
+            max_examples=args.max_examples,
+            seed=args.seed,
+        )
+    elif args.command == "revise-bank":
+        from .bank_revision import revise_bank
+
+        report = revise_bank(
+            config,
+            args.qa_bank,
+            args.packet_dir,
+            review_import_directory(args.review_import, args.review_import_report),
+            output=args.output,
+            dry_run=args.dry_run,
+            orphan_policy=args.orphan_policy,
         )
     elif args.command == "bind":
         report = bind_data(config, args.training_template, args.qa_bank)
@@ -369,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
             config["evaluation"]["arms"] = args.arms
         report = run_evaluation(config, adapter_path=str(args.adapter) if args.adapter else None)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    if args.command == "revise-bank" and report.get("ready") is False:
+        return 1
     return 1 if report.get("errors") else 0
 
 

@@ -24,6 +24,8 @@ CPU/data steps, in order:
   retry-failed --generation-report BUILD.json --error-code CODE --config configs/lecture-qa-full-v1.json
   generation-review --generation-dir GENERATION_DIR [--output HTML_DIR] [--config EXPERIMENT.json]
   generation-assess --packet-dir HTML_DIR --source-csv SOURCES.csv --qa-csv QA.csv --output SUMMARY.json
+  review-ui --packet-dir HTML_DIR [--output REVIEW.html]
+  review-import --packet-dir HTML_DIR --judgments REVIEW.json [--output IMPORT_DIR]
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
   data-review --bank-report BANK.json [--output HTML_DIR] --config configs/lecture-qa-full-v1.json
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
@@ -51,6 +53,11 @@ articles and at most one API submission per passage. Saved response IDs resume
 by polling; an unacknowledged submission is reported rather than submitted again.
 generation-review and generation-assess are local, CPU-only human-review tools.
 They make no API calls and do not create or approve a training bank.
+review-ui adds an interactive review.html to an existing packet. Browser drafts
+save locally; Download review JSON saves a file on the browser's computer.
+Copy that JSON to the A10 and use review-import to create reviewed CSVs and an
+assessment in a separate directory. Original templates and frozen QA stay intact.
+review-ui and review-import need only the packet and do not take --config.
 prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
 but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
@@ -70,7 +77,7 @@ only train/dev examples; use it for full-bank inspection without exposing test Q
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|freeze|data-review|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

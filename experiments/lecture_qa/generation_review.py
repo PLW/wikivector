@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import html
 import io
 import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from .common import file_sha256, fingerprint, read_json, read_jsonl, write_bytes, write_json
 from .data import validate_qa
@@ -245,72 +243,9 @@ def _latency(sources: list[dict]) -> dict:
 
 
 def _html(packet: dict) -> str:
-    def escape(value: Any) -> str:
-        return html.escape(_text(value), quote=True)
+    from .review_ui import render_review_html
 
-    chunks = [
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width,initial-scale=1">',
-        f"<title>{escape(packet.get('title', 'Generation smoke review'))}</title><style>",
-        "body{max-width:75rem;margin:2rem auto;padding:0 1rem;font:17px/1.55 system-ui;color:#223;}"
-        "pre,.source{white-space:pre-wrap;overflow-wrap:anywhere;}article{border-top:2px solid #bbc;"
-        "margin-top:2rem;padding-top:1rem;}section{background:#f4f7fa;padding:1rem;margin:1rem 0;}"
-        "a{color:#075f92}table{border-collapse:collapse}td,th{padding:.5rem;border:1px solid #ccd;}",
-        f"</style></head><body><h1>{escape(packet.get('title', 'Generation smoke review'))}</h1>",
-        "<p>Review every source and proposal, including automatic rejections. "
-        "Fill sources.csv and qa.csv; this static page does not save form input.</p>",
-        '<p><a href="sources.csv">Source review CSV</a> · <a href="qa.csv">QA review CSV</a> · '
-        '<a href="packet.json">Immutable packet</a> · <a href="rubric.json">Rubric</a></p>',
-        f"<p><strong>Source scope:</strong> {escape(packet['source_scope'])}</p>",
-        f"<pre>{escape(packet['counts'])}</pre><h2>Review rubric</h2>",
-        f"<pre>{escape(packet['rubric'])}</pre>",
-    ]
-    for number, source in enumerate(packet["sources"], 1):
-        chunks.append(
-            f'<article id="source-{number}"><h2>{number}. {escape(source["title"])}</h2>'
-            f"<p>Status: <strong>{escape(source['status'])}</strong> · "
-            f"Proposals: {escape(source['proposal_count'])}</p>"
-        )
-        url = source.get("source_url", "")
-        try:
-            parsed = urlsplit(url)
-            if parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username:
-                chunks.append(f'<p><a href="{escape(url)}">Wikipedia source</a></p>')
-        except ValueError:
-            pass
-        chunks.append(
-            f"<p>Source ID: <code>{escape(source['source_id'])}</code></p>"
-            f'<div class="source">{escape(source["text"])}</div>'
-            f"<pre>{escape(source['automatic_errors'])}</pre>"
-        )
-        if source.get("provider_diagnostic"):
-            chunks.append(
-                "<h3>Provider diagnostic</h3><pre>"
-                + escape(source["provider_diagnostic"])
-                + "</pre>"
-            )
-        for proposal in packet["proposals"]:
-            if proposal["source_id"] != source["source_id"]:
-                continue
-            chunks.append(
-                f"<section><h3>Proposal {proposal['ordinal']}</h3>"
-                f"<p><code>{escape(proposal['proposal_id'])}</code></p>"
-                f"<p><strong>Question:</strong> {escape(proposal['question'])}</p>"
-                f"<p><strong>Answer:</strong> {escape(proposal['answer'])}</p>"
-                f"<p><strong>Category:</strong> {escape(proposal['category'])}</p>"
-                f"<h4>Supplied evidence quotes</h4><pre>{escape(proposal['evidence_quotes'])}</pre>"
-                f"<h4>Automatic checks</h4><pre>{escape(proposal['automatic_errors'])}</pre>"
-                f"<details><summary>Original proposal</summary><pre>{escape(proposal['raw'])}</pre>"
-                "</details></section>"
-            )
-        if source["raw_output_text"]:
-            chunks.append(
-                "<details><summary>Saved provider text</summary><pre>"
-                + escape(source["raw_output_text"])
-                + "</pre></details>"
-            )
-        chunks.append("</article>")
-    return "".join(chunks) + "</body></html>\n"
+    return render_review_html(packet)
 
 
 def build_review(

@@ -220,17 +220,24 @@ The packet contains:
 
 | File | Purpose |
 |---|---|
-| `index.html` | Read the passages and proposals together |
+| `index.html` | Read and score the passages and proposals together |
 | `packet.json` | Immutable snapshot of the five sources, outputs, statuses, and provenance |
 | `rubric.json` | The rubric applied to this review |
 | `sources.csv` | Human judgments for all five sources |
 | `qa.csv` | Human judgments for every observed proposal |
 | `manifest.json` | Checksums for immutable packet files |
 
-The page is static: it does not save reviewer input. Edit the two CSV files in
-a text editor or spreadsheet, preserving all rows, column headers, IDs, and
-original questions/answers. If editing a downloaded copy, copy it back or pass
-its path explicitly in the assessment command.
+The page runs locally in the browser and now includes score selectors, source
+judgments, flags, dispositions, and notes. Browser drafts save automatically;
+**Download review JSON** creates a portable review file on the browser's
+computer. Copy that file to the A10 and use `review-import` to produce reviewed
+CSVs and an assessment. For an existing older packet, add the interface with
+`review-ui --packet-dir "$HOME/web/qa-smoke-v1"` and open its `review.html`.
+See [the browser review runbook](QA_REVIEW_UI.md) for the complete workflow.
+
+Manual editing of the two CSV files remains supported. Preserve all rows,
+column headers, IDs, and original questions/answers. If editing a downloaded
+copy, copy it back or pass its path explicitly in the assessment command.
 
 Rebuilding an unchanged snapshot preserves CSV edits. If more background
 responses finish, create a new packet directory such as `$HOME/web/qa-smoke-v2`.

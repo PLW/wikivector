@@ -13,6 +13,7 @@ case "$operation" in
 Lecture QA experiment runbook (details in docs/LECTURE_QA_RUNBOOK.md)
 Five-source generation and review: docs/QA_GENERATION_SMOKE.md
 Full training-bank construction: docs/QA_DATASET_RUNBOOK.md
+Reviewed revision and relevance audit: docs/QA_RELEVANCE_RUNBOOK.md
 
 CPU/data steps, in order:
   prepare --input SELECTED.jsonl [--config EXPERIMENT.json]
@@ -28,6 +29,7 @@ CPU/data steps, in order:
   review-import --packet-dir HTML_DIR --judgments REVIEW.json [--output IMPORT_DIR]
   review-findings --packet-dir HTML_DIR --review-import-report IMPORT.json
   revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude]
+  relevance-audit --config configs/lecture-qa-full-v1.json --bank-report REVISED_BANK.json --screened-root HOST_ARCHIVE [--output HTML_DIR] [--max-examples 150] [--policy POLICY.json]
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
   data-review --bank-report BANK.json [--output HTML_DIR] [--seed SAMPLE_SEED] --config configs/lecture-qa-full-v1.json
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
@@ -92,7 +94,7 @@ Different seeds can still select overlapping examples; report that overlap.
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|freeze|data-review|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|relevance-audit|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

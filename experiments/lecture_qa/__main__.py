@@ -209,6 +209,7 @@ def parser() -> argparse.ArgumentParser:
         "review-import",
         "review-findings",
         "revise-bank",
+        "relevance-audit",
         "freeze",
         "data-review",
         "bind",
@@ -271,7 +272,7 @@ def parser() -> argparse.ArgumentParser:
                     default="error",
                     help="Handle known-source dev/test rows lacking retained training sources (default: error)",
                 )
-        elif name in {"bind", "data-review"}:
+        elif name in {"bind", "data-review", "relevance-audit"}:
             group = command.add_mutually_exclusive_group(required=True)
             group.add_argument("--qa-bank", type=nonempty_path)
             group.add_argument("--bank-report", type=nonempty_path)
@@ -281,6 +282,17 @@ def parser() -> argparse.ArgumentParser:
                 command.add_argument("--output", type=nonempty_path)
                 command.add_argument("--max-examples", type=int)
                 command.add_argument("--seed", help="Override the deterministic review sample seed")
+                if name == "relevance-audit":
+                    command.add_argument(
+                        "--policy",
+                        type=nonempty_path,
+                        default=REPOSITORY / "configs/lecture-qa-relevance-v1.json",
+                    )
+                    command.add_argument(
+                        "--screened-root",
+                        type=nonempty_path,
+                        help="Host archive path for verified original match evidence",
+                    )
         elif name == "matrix":
             command.add_argument("--matrix-config", type=Path, default=DEFAULT_MATRIX)
             command.add_argument("--output", type=Path)
@@ -318,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         args.generation_dir = artifact_directory(
             args.generation_dir, args.generation_report, kind="generation"
         )
-    if args.command in {"bind", "data-review", "revise-bank"}:
+    if args.command in {"bind", "data-review", "revise-bank", "relevance-audit"}:
         args.qa_bank = artifact_directory(args.qa_bank, args.bank_report, kind="QA bank")
     if args.command == "prepare":
         source = config["source"]
@@ -391,6 +403,18 @@ def main(argv: list[str] | None = None) -> int:
             config,
             args.qa_bank,
             output=args.output,
+            max_examples=args.max_examples,
+            seed=args.seed,
+        )
+    elif args.command == "relevance-audit":
+        from .relevance_audit import audit_relevance
+
+        report = audit_relevance(
+            config,
+            args.qa_bank,
+            policy_path=args.policy,
+            output=args.output,
+            screened_root=args.screened_root,
             max_examples=args.max_examples,
             seed=args.seed,
         )

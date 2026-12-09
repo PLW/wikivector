@@ -36,6 +36,14 @@ def experiment_config(path: str | Path) -> dict[str, Any]:
     config["output_dir"] = absolute(config["output_dir"], config_path.parent)
     source = config.setdefault("source", {})
     source["inputs"] = [absolute(item, config_path.parent) for item in source.get("inputs", [])]
+    if "exclude_corpora" in source:
+        if not isinstance(source["exclude_corpora"], list) or any(
+            not isinstance(item, str) or not item.strip() for item in source["exclude_corpora"]
+        ):
+            raise ValueError("source.exclude_corpora must be an array of nonempty paths")
+        source["exclude_corpora"] = [
+            absolute(item, config_path.parent) for item in source["exclude_corpora"]
+        ]
     if source.get("stream_root"):
         source["stream_root"] = absolute(source["stream_root"], config_path.parent)
     for section, keys in (
@@ -135,6 +143,32 @@ def bind_data(
     return report
 
 
+def nonempty_path(value: str) -> Path:
+    if not value.strip():
+        raise argparse.ArgumentTypeError(
+            "Path is empty; set the shell variable or use a report file"
+        )
+    return Path(value).expanduser()
+
+
+def artifact_directory(path: Path | None, report_path: Path | None, *, kind: str) -> Path:
+    if report_path is not None:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        value = report.get("output") if isinstance(report, dict) else None
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Report has no nonempty output directory: {report_path}")
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            path = report_path.resolve().parent / path
+    if path is None:
+        raise ValueError(f"Supply the {kind} directory or its saved report")
+    path = path.resolve()
+    filename = "configuration.json" if kind == "generation" else "manifest.json"
+    if not (path / filename).is_file():
+        raise ValueError(f"Missing {filename} in {kind} directory: {path}")
+    return path
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     commands = result.add_subparsers(dest="command", required=True)
@@ -142,16 +176,20 @@ def parser() -> argparse.ArgumentParser:
         "prepare",
         "prepare-screened",
         "generate",
+        "build",
+        "generation-status",
+        "retry-failed",
         "generation-review",
         "generation-assess",
         "freeze",
+        "data-review",
         "bind",
         "index",
         "matrix",
         "evaluate",
     ):
         command = commands.add_parser(name)
-        command.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+        command.add_argument("--config", type=nonempty_path, default=DEFAULT_CONFIG)
         if name == "prepare":
             command.add_argument("--input", type=Path, action="append", default=[])
             command.add_argument("--stream-root", type=Path)
@@ -160,21 +198,33 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--screened-root", type=Path, required=True)
         elif name == "generate":
             command.add_argument("--max-requests", type=int)
-        elif name == "generation-review":
-            command.add_argument("--generation-dir", type=Path, required=True)
-            command.add_argument("--output", type=Path)
-            command.add_argument("--rubric", type=Path)
+        elif name == "build":
+            command.add_argument("--max-batches", type=int)
+        elif name in {"generation-review", "generation-status", "retry-failed", "freeze"}:
+            group = command.add_mutually_exclusive_group(required=True)
+            group.add_argument("--generation-dir", type=nonempty_path)
+            group.add_argument("--generation-report", type=nonempty_path)
+            if name == "generation-review":
+                command.add_argument("--output", type=nonempty_path)
+                command.add_argument("--rubric", type=nonempty_path)
+            elif name == "freeze":
+                command.add_argument("--allow-partial", action="store_true")
+            elif name == "retry-failed":
+                command.add_argument("--error-code", action="append", required=True)
         elif name == "generation-assess":
             command.add_argument("--packet-dir", type=Path, required=True)
             command.add_argument("--source-csv", type=Path, required=True)
             command.add_argument("--qa-csv", type=Path, required=True)
             command.add_argument("--output", type=Path, required=True)
-        elif name == "freeze":
-            command.add_argument("--generation-dir", type=Path, required=True)
-            command.add_argument("--allow-partial", action="store_true")
-        elif name == "bind":
-            command.add_argument("--qa-bank", type=Path, required=True)
-            command.add_argument("--training-template", type=Path, default=DEFAULT_TRAINING)
+        elif name in {"bind", "data-review"}:
+            group = command.add_mutually_exclusive_group(required=True)
+            group.add_argument("--qa-bank", type=nonempty_path)
+            group.add_argument("--bank-report", type=nonempty_path)
+            if name == "bind":
+                command.add_argument("--training-template", type=Path, default=DEFAULT_TRAINING)
+            else:
+                command.add_argument("--output", type=nonempty_path)
+                command.add_argument("--max-examples", type=int)
         elif name == "matrix":
             command.add_argument("--matrix-config", type=Path, default=DEFAULT_MATRIX)
             command.add_argument("--output", type=Path)
@@ -191,6 +241,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     config = experiment_config(args.config)
     root = Path(config["output_dir"])
+    if args.command in {"generation-review", "generation-status", "retry-failed", "freeze"}:
+        args.generation_dir = artifact_directory(
+            args.generation_dir, args.generation_report, kind="generation"
+        )
+    if args.command in {"bind", "data-review"}:
+        args.qa_bank = artifact_directory(args.qa_bank, args.bank_report, kind="QA bank")
     if args.command == "prepare":
         source = config["source"]
         inputs = args.input or [Path(item) for item in source.get("inputs", [])]
@@ -219,6 +275,25 @@ def main(argv: list[str] | None = None) -> int:
         report = prepare_screened(config, args.screened_root)
     elif args.command == "generate":
         report = generate_bank(config, max_requests=args.max_requests)
+    elif args.command == "build":
+        from .build import build_qa
+
+        report = build_qa(config, max_batches=args.max_batches)
+    elif args.command == "generation-status":
+        from .cost import estimate_cost
+        from .generate import generation_statistics
+
+        statistics = generation_statistics(config, args.generation_dir)
+        report = {
+            "operation": "qa-generation-status",
+            "output": str(args.generation_dir),
+            "observed_usage": statistics,
+            "cost_estimate": estimate_cost(config, statistics),
+        }
+    elif args.command == "retry-failed":
+        from .recovery import archive_failed_jobs
+
+        report = archive_failed_jobs(config, args.generation_dir, error_codes=args.error_code)
     elif args.command == "generation-review":
         from .generation_review import build_review
 
@@ -236,6 +311,12 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif args.command == "freeze":
         report = freeze_qa(config, args.generation_dir, allow_partial=args.allow_partial)
+    elif args.command == "data-review":
+        from .bank_quality import build_bank_review
+
+        report = build_bank_review(
+            config, args.qa_bank, output=args.output, max_examples=args.max_examples
+        )
     elif args.command == "bind":
         report = bind_data(config, args.training_template, args.qa_bank)
     elif args.command == "index":

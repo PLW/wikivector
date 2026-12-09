@@ -14,6 +14,12 @@ Entry point:
 bash scripts/lecture_qa_runbook.sh help
 ```
 
+After the five-source generation smoke has passed review, use
+[QA_DATASET_RUNBOOK.md](QA_DATASET_RUNBOOK.md) to build the first full training
+bank from the screened archive. It provides the 3,000-passage configuration,
+resumable batches, measured usage and cost reporting, and a train/dev review
+sample that leaves final test answers out of routine inspection.
+
 ## 1. Freeze the experimental design
 
 The three main arms use the same pinned base checkpoint, tokenizer, final-answer

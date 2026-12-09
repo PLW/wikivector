@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from collections import Counter
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from pathlib import Path
 from threading import Event, Lock
 from typing import Any
@@ -482,6 +482,26 @@ def _reserve_smoke_submission(
     return reservation
 
 
+def _generation_policy(config: dict[str, Any], settings: dict[str, Any]) -> dict | None:
+    """Opt the full bank into durable reservations without changing older runs."""
+    if "generation_policy" not in config:
+        return None
+    policy = config["generation_policy"]
+    if (
+        "smoke_test" in config
+        or not isinstance(policy, dict)
+        or set(policy) - {"single_submission_per_passage", "stop_on_error"}
+        or policy.get("single_submission_per_passage") is not True
+        or policy.get("stop_on_error", True) is not True
+        or settings["max_retries"] != 0
+    ):
+        raise ValueError(
+            "Full generation_policy requires single_submission_per_passage=true, "
+            "stop_on_error=true, max_retries=0, and no smoke_test contract"
+        )
+    return {"single_submission_per_passage": True, "stop_on_error": True}
+
+
 def _saved_job(path: Path, passage_id: str, request_sha256: str) -> dict[str, Any]:
     job = read_json(path) if path.exists() else {}
     if not isinstance(job, dict):
@@ -498,9 +518,144 @@ def _saved_job(path: Path, passage_id: str, request_sha256: str) -> dict[str, An
     return job
 
 
+def _saved_generation_usage(output: Path, passages: list[dict], settings: dict) -> dict:
+    """Account for observed responses, including explicitly archived failed attempts."""
+    totals: Counter[str] = Counter()
+    coverage: Counter[str] = Counter()
+    states: Counter[str] = Counter()
+    models: Counter[str] = Counter()
+    tiers: Counter[str] = Counter()
+    seen: set[str] = set()
+    with_usage = without_usage = archived = 0
+
+    def add_fields(value: dict, prefix: str = "") -> None:
+        for key, item in value.items():
+            if type(item) is int and item >= 0:
+                totals[prefix + key] += item
+                coverage[prefix + key] += 1
+            elif isinstance(item, dict):
+                add_fields(item, prefix + key + ".")
+
+    def observe(
+        identity: Any, usage: Any, fallback: str, model: Any = None, tier: Any = None
+    ) -> None:
+        nonlocal with_usage, without_usage
+        identity = identity if isinstance(identity, str) and identity else fallback
+        if identity in seen:
+            return
+        seen.add(identity)
+        models[model if isinstance(model, str) and model else "unknown"] += 1
+        tiers[tier if isinstance(tier, str) and tier else "unknown"] += 1
+        if isinstance(usage, dict) and usage:
+            with_usage += 1
+            add_fields(usage)
+        else:
+            without_usage += 1
+
+    for passage in passages:
+        passage_id = passage["passage_id"]
+        stem = fingerprint(passage_id)
+        request_sha = fingerprint(request_payload(passage, settings))
+        job_path = output / "jobs" / f"{stem}.json"
+        cache_path = output / "responses" / f"{stem}.json"
+        job = {}
+        invalid_job = False
+        if job_path.exists():
+            try:
+                job = _saved_job(job_path, passage_id, request_sha)
+            except (ValueError, KeyError, TypeError, OSError):
+                states["invalid_saved_job"] += 1
+                invalid_job = True
+        provider = job.get("provider_response") or {}
+        if invalid_job:
+            observe(None, None, str(job_path))
+        elif cache_path.exists():
+            cache = _check_cached(cache_path, passage, settings)
+            states["zero_output" if not cache["examples"] else "completed"] += 1
+            observe(
+                cache.get("provider_response_id"),
+                cache.get("usage"),
+                str(cache_path),
+                cache.get("provider_model"),
+                provider.get("service_tier"),
+            )
+        elif provider:
+            status = provider.get("status")
+            if status in {"queued", "in_progress", "failed", "incomplete", "cancelled"}:
+                state = status
+            elif status == "completed":
+                state = "completed_without_cache"
+            else:
+                state = "unknown_provider_status"
+            states[state] += 1
+            observe(
+                provider.get("id"),
+                provider.get("usage"),
+                str(job_path),
+                provider.get("model"),
+                provider.get("service_tier"),
+            )
+        elif job:
+            states[
+                "acknowledged_without_payload" if job.get("response_id") else "unacknowledged"
+            ] += 1
+            observe(job.get("response_id"), job.get("usage"), str(job_path))
+        else:
+            states["not_started"] += 1
+        for path in sorted((output / "attempts" / stem).glob("*.json")):
+            prior = _saved_job(path, passage_id, request_sha)
+            response = prior.get("provider_response") or {}
+            if response.get("status") != "failed" or path.stem != fingerprint(response):
+                raise ValueError(f"Archived attempt is not a verified terminal failure: {path}")
+            archived += 1
+            observe(
+                response.get("id"),
+                response.get("usage"),
+                str(path),
+                response.get("model"),
+                response.get("service_tier"),
+            )
+    return {
+        "fieldwise_totals": dict(totals),
+        "usage_field_coverage": dict(coverage),
+        "unique_attempts_with_usage": with_usage,
+        "unique_attempts_without_usage": without_usage,
+        "archived_attempts": archived,
+        "source_status_counts": dict(states),
+        "response_models": dict(models),
+        "response_service_tiers": dict(tiers),
+        "note": "Latest saved usage per provider response ID, including failed/incomplete and archived attempts. Nested fields are components, not additional tokens. Missing usage is unknown; no dollar estimate.",
+    }
+
+
+def generation_statistics(config: dict[str, Any], generation_dir: Path) -> dict[str, Any]:
+    """Read saved attempt usage without contacting the teacher or changing artifacts."""
+    output = Path(generation_dir).expanduser().resolve()
+    saved = read_json(output / "configuration.json")
+    identity = saved.get("identity")
+    if identity != fingerprint({key: value for key, value in saved.items() if key != "identity"}):
+        raise ValueError("Generation configuration identity differs")
+    corpus = _prepared_corpus(Path(config["output_dir"]))
+    if file_sha256(corpus) != saved.get("corpus_sha256"):
+        raise ValueError("Prepared corpus differs from the saved generation corpus")
+    passages = {row["passage_id"]: row for row in read_jsonl(corpus)}
+    selected = saved["selected_passage_ids"]
+    if len(selected) != len(set(selected)) or not set(selected) <= passages.keys():
+        raise ValueError("Generation selects duplicate or unavailable source passages")
+    settings = teacher_settings({"teacher": saved["teacher"]})
+    return {
+        "generation_identity": identity,
+        "selected_passages": len(selected),
+        **_saved_generation_usage(output, [passages[key] for key in selected], settings),
+    }
+
+
 def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) -> dict[str, Any]:
     started = time.monotonic()
     stop_event = Event()
+    admission_stop = Event()
+    counts_lock = Lock()
+    runtime_counts: Counter[str] = Counter()
     root = Path(config["output_dir"])
     corpus = _prepared_corpus(root)
     settings = teacher_settings(config)
@@ -528,6 +683,8 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     if not passages:
         raise ValueError("Prepared corpus is empty")
     smoke_contract = _smoke_contract(config, settings, passages, limit)
+    generation_policy = _generation_policy(config, settings)
+    guarded = smoke_contract is not None or generation_policy is not None
     specification = {
         "version": GENERATOR_VERSION,
         "corpus_sha256": file_sha256(corpus),
@@ -538,9 +695,15 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
     }
     if smoke_contract is not None:
         specification["smoke_test"] = smoke_contract
+    if generation_policy is not None:
+        specification["generation_policy"] = generation_policy
     identity = fingerprint(specification)
     output = root / "qa-generation" / identity
     write_json(output / "configuration.json", {"identity": identity, **specification})
+    if generation_policy is not None:
+        initial_statistics = _saved_generation_usage(output, passages, settings)
+        if initial_statistics["source_status_counts"].get("invalid_saved_job"):
+            raise ValueError("Saved generation contains invalid job records; no requests started")
 
     def destination(row: dict[str, Any]) -> Path:
         return output / "responses" / f"{fingerprint(row['passage_id'])}.json"
@@ -557,7 +720,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             _check_cached(destination(row), row, settings)
             cached_count += 1
             continue
-        if smoke_contract is not None and job_destination(row).exists():
+        if guarded and job_destination(row).exists():
             try:
                 job = _saved_job(
                     job_destination(row),
@@ -565,7 +728,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                     fingerprint(request_payload(row, settings)),
                 )
                 if not job:
-                    raise ValueError("Saved smoke reservation is empty; no resubmission permitted")
+                    raise ValueError("Saved reservation is empty; no resubmission permitted")
                 response_id = job.get("response_id")
                 saved_response = job.get("provider_response")
                 needs_http = (
@@ -598,8 +761,10 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         output=str(output),
     )
 
-    def process(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
+    def process_inner(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
         _check_stop(stop_event)
+        if generation_policy is not None and existing_job is None and admission_stop.is_set():
+            raise RuntimeError("Generation stopped after an error; this source was not submitted")
         body = request_payload(row, settings)
         request_sha = fingerprint(body)
         job_path = job_destination(row)
@@ -609,7 +774,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             else _saved_job(job_path, row["passage_id"], request_sha)
         )
         saved_response = job.get("provider_response")
-        if smoke_contract is not None:
+        if guarded:
             response_id = job.get("response_id")
             resumable_id = (
                 settings["api_style"] == "responses"
@@ -622,11 +787,14 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             )
             if job and not resumable_id and not reusable_payload:
                 raise RuntimeError(
-                    "Smoke submission has no acknowledged response ID or reusable payload; "
+                    "Guarded submission has no acknowledged response ID or reusable payload; "
                     "its outcome is unknown and no resubmission is permitted"
                 )
             if not job:
                 job = _reserve_smoke_submission(job_path, row["passage_id"], request_sha, settings)
+                if generation_policy is not None:
+                    with counts_lock:
+                        runtime_counts["new_submission_reservations"] += 1
         previous_status: str | None = None
 
         def save_response(result: dict[str, Any]) -> None:
@@ -641,7 +809,7 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                     "usage": result.get("usage", {}),
                     "provider_response": result,
                     "provider_response_sha256": fingerprint(result),
-                    **({"submission_reserved": True} if smoke_contract is not None else {}),
+                    **({"submission_reserved": True} if guarded else {}),
                 },
                 replace=True,
             )
@@ -662,6 +830,8 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
                 "cancelled",
             }:
                 status = "unknown"
+            if generation_policy is not None and status in {"failed", "incomplete", "cancelled"}:
+                admission_stop.set()
             if status != previous_status:
                 diagnostic = provider_diagnostic(result, settings)
                 _progress(
@@ -695,37 +865,77 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
             {"passage_id": row["passage_id"], "request_sha256": request_sha, **response},
         )
 
+    def process(row: dict[str, Any], *, existing_job: dict[str, Any] | None = None) -> None:
+        try:
+            process_inner(row, existing_job=existing_job)
+        except BaseException:
+            if generation_policy is not None:
+                # Set this in the worker, before it can accept another source.
+                admission_stop.set()
+            raise
+
     completed_this_run = 0
     pool = ThreadPoolExecutor(max_workers=settings["concurrency"])
     futures = {}
-    try:
-        futures = {pool.submit(process, row): row["passage_id"] for row in pending}
-        futures.update(
-            {
-                pool.submit(process, row, existing_job=job): row["passage_id"]
-                for row, job in local_outcomes
-            }
+    scheduled = 0
+
+    def record_outcome(future, passage_id: str) -> None:
+        nonlocal completed_this_run
+        try:
+            future.result()
+            completed_this_run += 1
+            event = "passage_completed"
+            details: dict[str, Any] = {}
+        except (ValueError, RuntimeError, KeyError, TypeError, OSError) as error:
+            errors.append(f"{passage_id}: {type(error).__name__}: {error}")
+            event = "passage_failed"
+            details = {"error_type": type(error).__name__}
+        _progress(
+            event,
+            passage=fingerprint(passage_id)[:12],
+            completed_this_run=completed_this_run,
+            failed_this_run=len(errors),
+            completed_passages=cached_count + completed_this_run,
+            requested_passages=len(passages),
+            elapsed_seconds=round(time.monotonic() - started, 1),
+            **details,
         )
-        for future in as_completed(futures):
-            try:
-                future.result()
-                completed_this_run += 1
-                event = "passage_completed"
-                details: dict[str, Any] = {}
-            except (ValueError, RuntimeError, KeyError, TypeError, OSError) as error:
-                errors.append(f"{futures[future]}: {type(error).__name__}: {error}")
-                event = "passage_failed"
-                details = {"error_type": type(error).__name__}
-            _progress(
-                event,
-                passage=fingerprint(futures[future])[:12],
-                completed_this_run=completed_this_run,
-                failed_this_run=len(errors),
-                completed_passages=cached_count + completed_this_run,
-                requested_passages=len(passages),
-                elapsed_seconds=round(time.monotonic() - started, 1),
-                **details,
+
+    try:
+        if generation_policy is None:
+            futures = {pool.submit(process, row): row["passage_id"] for row in pending}
+            futures.update(
+                {
+                    pool.submit(process, row, existing_job=job): row["passage_id"]
+                    for row, job in local_outcomes
+                }
             )
+            for future in as_completed(futures):
+                record_outcome(future, futures[future])
+        else:
+            # Discover terminal/ambiguous failures before spending on new sources.
+            for row, job in local_outcomes:
+                future = pool.submit(process, row, existing_job=job)
+                record_outcome(future, row["passage_id"])
+            if not errors:
+                remaining = iter(pending)
+
+                def fill_slots() -> None:
+                    nonlocal scheduled
+                    while len(futures) < settings["concurrency"] and not admission_stop.is_set():
+                        row = next(remaining, None)
+                        if row is None:
+                            break
+                        futures[pool.submit(process, row)] = row["passage_id"]
+                        scheduled += 1
+
+                fill_slots()
+                while futures:
+                    ready, _ = wait(futures, return_when=FIRST_COMPLETED)
+                    for future in ready:
+                        record_outcome(future, futures.pop(future))
+                    if not errors:
+                        fill_slots()
     except KeyboardInterrupt:
         stop_event.set()
         cancelled = sum(future.cancel() for future in futures)
@@ -754,17 +964,27 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
         "output": str(output),
         "requested_passages": len(passages),
         "completed_passages": completed,
-        "requests_processed_this_run": len(pending),
+        "requests_processed_this_run": scheduled if generation_policy is not None else len(pending),
         "complete": completed == len(passages),
         "completed_response_usage": dict(usage),
         "errors": sorted(errors),
         "note": (
             "Smoke mode: saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
             if smoke_contract is not None
+            else "Guarded generation: one initial submission per active attempt; errors stop new work. Saved background IDs resume by retrieval. Failed and unacknowledged submissions are not automatically resubmitted. "
+            if generation_policy is not None
             else "Background IDs resume by retrieval. A lost POST acknowledgement can still duplicate a paid request; automatic POST retries default to zero. "
         )
         + "Usage here excludes failed/incomplete jobs; their available usage is retained in jobs/.",
     }
+    if generation_policy is not None:
+        report.update(
+            planned_requests_this_run=len(pending),
+            new_submission_reservations_this_run=runtime_counts["new_submission_reservations"],
+            elapsed_seconds=round(time.monotonic() - started, 3),
+            observed_usage=_saved_generation_usage(output, passages, settings),
+            stopped_on_error=bool(errors),
+        )
     write_json(output / "progress.json", report, replace=True)
     return report
 
@@ -772,6 +992,9 @@ def generate_bank(config: dict[str, Any], *, max_requests: int | None = None) ->
 def freeze_qa(
     config: dict[str, Any], generation_dir: str | Path, *, allow_partial: bool = False
 ) -> dict[str, Any]:
+    from .bank_quality import apply_quality, quality_policy, quality_summary
+
+    policy = quality_policy(config)
     root = Path(config["output_dir"])
     corpus_path = _prepared_corpus(root)
     passages = {row["passage_id"]: row for row in read_jsonl(corpus_path)}
@@ -815,6 +1038,7 @@ def freeze_qa(
                     known_source_dev_fraction=config["qa"].get("known_source_dev_fraction", 0.1),
                     system_prompt=config["qa"]["system_prompt"],
                 )
+                record = apply_quality(raw, record, policy)
                 if record["question_sha256"] in seen_questions:
                     raise ValueError("duplicate normalized question")
                 seen_questions.add(record["question_sha256"])
@@ -842,8 +1066,23 @@ def freeze_qa(
     rows = sorted(retained, key=lambda row: row["qa_id"])
     if not rows or not any(row["qa_split"] == "train" for row in rows):
         raise ValueError("No usable training QA examples survived validation")
-    bank_id = fingerprint({"generation": identity, "responses": response_refs, "qa": config["qa"]})
+    bank_specification = {"generation": identity, "responses": response_refs, "qa": config["qa"]}
+    if policy is not None:
+        bank_specification["bank_quality"] = policy
+    bank_id = fingerprint(bank_specification)
     output = root / "qa-banks" / bank_id
+    quality = (
+        quality_summary(
+            rows,
+            rejected,
+            passages=passages,
+            selected_passage_ids=selected,
+            responded_passage_ids=[expected[path.name] for path in paths],
+            policy=policy,
+        )
+        if policy is not None
+        else None
+    )
     write_jsonl(output / "all.jsonl", rows)
     for split in ("train", "dev", "test"):
         write_jsonl(output / f"{split}.jsonl", [row for row in rows if row["qa_split"] == split])
@@ -878,5 +1117,12 @@ def freeze_qa(
         "grounding_check": "quote membership only; semantic correctness still requires review",
         "evaluation_scope": "passage-derived proxy questions, not an independent lecture QA benchmark",
     }
+    if quality is not None:
+        write_json(output / "quality.json", quality)
+        manifest["bank_quality"] = policy
+        manifest["quality_report"] = {
+            "path": "quality.json",
+            "sha256": file_sha256(output / "quality.json"),
+        }
     write_json(output / "manifest.json", manifest)
     return manifest

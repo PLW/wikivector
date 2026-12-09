@@ -12,15 +12,20 @@ case "$operation" in
     cat <<'USAGE'
 Lecture QA experiment runbook (details in docs/LECTURE_QA_RUNBOOK.md)
 Five-source generation and review: docs/QA_GENERATION_SMOKE.md
+Full training-bank construction: docs/QA_DATASET_RUNBOOK.md
 
 CPU/data steps, in order:
   prepare --input SELECTED.jsonl [--config EXPERIMENT.json]
   prepare --stream-root STREAM --run-manifest RUN.json [--config EXPERIMENT.json]
   prepare-screened --screened-root SCREENED_ARCHIVE --config configs/lecture-qa-smoke-v1.json
   generate --max-requests 5 [--config EXPERIMENT.json]
+  build --config configs/lecture-qa-full-v1.json [--max-batches N]
+  generation-status --generation-report BUILD.json --config configs/lecture-qa-full-v1.json
+  retry-failed --generation-report BUILD.json --error-code CODE --config configs/lecture-qa-full-v1.json
   generation-review --generation-dir GENERATION_DIR [--output HTML_DIR] [--config EXPERIMENT.json]
   generation-assess --packet-dir HTML_DIR --source-csv SOURCES.csv --qa-csv QA.csv --output SUMMARY.json
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
+  data-review --bank-report BANK.json [--output HTML_DIR] --config configs/lecture-qa-full-v1.json
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
   index --config BOUND_EXPERIMENT.json
   matrix --config BOUND_EXPERIMENT.json
@@ -49,10 +54,17 @@ They make no API calls and do not create or approve a training bank.
 prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
 but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
+The full config prepares up to 3,000 passages, then build processes bounded
+batches until complete, capped, or stopped by an error. generation-status and
+retry-failed are offline; retry-failed requires explicit terminal error codes
+and preserves failed attempts before allowing a later explicit build to retry.
+Review/freeze/status/retry also accept --generation-report instead of a directory.
+Bind/data-review accept --bank-report instead of --qa-bank. data-review samples
+only train/dev examples; use it for full-bank inspection without exposing test QA.
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|prepare-screened|generate|generation-review|generation-assess|freeze|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

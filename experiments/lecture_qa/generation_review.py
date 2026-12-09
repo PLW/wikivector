@@ -251,12 +251,12 @@ def _html(packet: dict) -> str:
     chunks = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
-        "<title>Generation smoke review</title><style>",
+        f"<title>{escape(packet.get('title', 'Generation smoke review'))}</title><style>",
         "body{max-width:75rem;margin:2rem auto;padding:0 1rem;font:17px/1.55 system-ui;color:#223;}"
         "pre,.source{white-space:pre-wrap;overflow-wrap:anywhere;}article{border-top:2px solid #bbc;"
         "margin-top:2rem;padding-top:1rem;}section{background:#f4f7fa;padding:1rem;margin:1rem 0;}"
         "a{color:#075f92}table{border-collapse:collapse}td,th{padding:.5rem;border:1px solid #ccd;}",
-        "</style></head><body><h1>Generation smoke review</h1>",
+        f"</style></head><body><h1>{escape(packet.get('title', 'Generation smoke review'))}</h1>",
         "<p>Review every source and proposal, including automatic rejections. "
         "Fill sources.csv and qa.csv; this static page does not save form input.</p>",
         '<p><a href="sources.csv">Source review CSV</a> · <a href="qa.csv">QA review CSV</a> · '
@@ -570,8 +570,9 @@ def summarize_review(packet_dir: Path, *, source_csv: Path, qa_csv: Path, output
             "rejected": counts["reject"],
         },
         "generation_counts": packet["counts"],
-        "generation_complete": all(
-            source["status"] in {"completed", "zero_output"} for source in packet["sources"]
+        "generation_complete": packet.get(
+            "generation_complete",
+            all(source["status"] in {"completed", "zero_output"} for source in packet["sources"]),
         ),
         "review_complete": all(source_complete.values()) and not counts["pending"],
         "sources": [

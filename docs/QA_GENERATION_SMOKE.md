@@ -195,10 +195,14 @@ attempts for diagnosis instead of resetting them.
 
 ```bash
 bash scripts/lecture_qa_runbook.sh generation-review \
-  --config "$WV_QA_CONFIG" \
-  --generation-dir "$WV_QA_GENERATION" \
+  --config configs/lecture-qa-smoke-v1.json \
+  --generation-report "$HOME/lecture-qa-smoke-generation.json" \
   --output "$HOME/web/qa-smoke-v1"
 ```
+
+The saved report supplies the exact generation directory, so this command works
+in a new shell without restoring `WV_QA_GENERATION`. Explicit
+`--generation-dir` remains supported, and an empty path is rejected clearly.
 
 Using the existing HTTP server rooted at `$HOME/web` and your SSH tunnel, open:
 

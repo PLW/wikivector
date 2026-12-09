@@ -26,8 +26,10 @@ CPU/data steps, in order:
   generation-assess --packet-dir HTML_DIR --source-csv SOURCES.csv --qa-csv QA.csv --output SUMMARY.json
   review-ui --packet-dir HTML_DIR [--output REVIEW.html]
   review-import --packet-dir HTML_DIR --judgments REVIEW.json [--output IMPORT_DIR]
+  review-findings --packet-dir HTML_DIR --review-import-report IMPORT.json
+  revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude]
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
-  data-review --bank-report BANK.json [--output HTML_DIR] --config configs/lecture-qa-full-v1.json
+  data-review --bank-report BANK.json [--output HTML_DIR] [--seed SAMPLE_SEED] --config configs/lecture-qa-full-v1.json
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
   index --config BOUND_EXPERIMENT.json
   matrix --config BOUND_EXPERIMENT.json
@@ -57,7 +59,16 @@ review-ui adds an interactive review.html to an existing packet. Browser drafts
 save locally; Download review JSON saves a file on the browser's computer.
 Copy that JSON to the A10 and use review-import to create reviewed CSVs and an
 assessment in a separate directory. Original templates and frozen QA stay intact.
-review-ui and review-import need only the packet and do not take --config.
+review-ui, review-import and review-findings do not take --config.
+review-findings verifies an imported review and reports its train/dev findings.
+revise-bank excludes reviewed edit/reject QA into a new immutable bank. It keeps
+unreviewed QA; it does not correct answers or approve the full bank. Start with
+--dry-run and inspect ready/blockers. The default orphan policy refuses a bank
+whose remaining training passages no longer support a known-source dev/test row.
+Blocked dry runs print their plan and exit 1; no bank is published.
+Explicit --orphan-policy exclude removes those rows by source-ID metadata and
+defines a revised evaluation cohort; compare all arms on that same new bank.
+These operations make no teacher calls and do not start training.
 prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
 but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
@@ -72,12 +83,16 @@ generation-status and
 retry-failed are offline; retry-failed requires explicit terminal error codes
 and preserves failed attempts before allowing a later explicit build to retry.
 Review/freeze/status/retry also accept --generation-report instead of a directory.
-Bind/data-review accept --bank-report instead of --qa-bank. data-review samples
+Bind/data-review/revise-bank accept --bank-report instead of --qa-bank.
+Review-findings/revise-bank accept --review-import DIR instead of --review-import-report.
+data-review samples
 only train/dev examples; use it for full-bank inspection without exposing test QA.
+For a fresh audit after revision, use a different --seed and a new output name.
+Different seeds can still select overlapping examples; report that overlap.
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|freeze|data-review|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

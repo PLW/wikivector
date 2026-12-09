@@ -390,6 +390,72 @@ material problems appear, revise/filter into a new bank before training. Do not
 use the all-source `generation-review` page to tune the full bank: it includes
 test answers and is intended for the development-only smoke fixture.
 
+### Inspect and apply a completed sampled review
+
+For the current review, 37 examples were accepted, 1 needs an edit, and 12 were
+rejected. Preserve those counts as the result of the original 50-example audit.
+They do not establish population accuracy, and exclusion does not turn the
+audit into a 37-of-37 success result.
+
+Inspect the verified findings and plan a revision on the A10:
+
+```bash
+bash scripts/lecture_qa_runbook.sh review-findings \
+  --packet-dir "$HOME/web/qa-full-v1" \
+  --review-import-report "$HOME/lecture-qa-full-review-import.json" \
+  > "$HOME/lecture-qa-full-review-findings.json"
+cat "$HOME/lecture-qa-full-review-findings.json"
+
+bash scripts/lecture_qa_runbook.sh revise-bank \
+  --config configs/lecture-qa-full-v1.json \
+  --bank-report "$HOME/lecture-qa-full-bank.json" \
+  --packet-dir "$HOME/web/qa-full-v1" \
+  --review-import-report "$HOME/lecture-qa-full-review-import.json" \
+  --dry-run \
+  > "$HOME/lecture-qa-full-revision-plan.json"
+cat "$HOME/lecture-qa-full-revision-plan.json"
+```
+
+The dry run prints its plan even when blocked and exits with status 1 in that
+case. Inspect the saved `ready` and `blockers` fields before publication.
+
+The revision excludes reviewed `edit` and `reject` QA, retaining accepted and
+unreviewed rows. It preserves the parent bank and records the exact review
+provenance. It does not rewrite an answer or automatically apply a source-wide
+filter. Inspect the notes for recurring defects before treating the remaining
+bank as suitable for the first experiment.
+
+The default orphan policy blocks publication if a known-source dev/test row
+would lose its last supporting training passage. An explicit
+`--orphan-policy exclude` mechanically removes these additional rows by source
+IDs and defines a revised evaluation cohort. Use it only as a declared cohort
+revision and run every comparison arm on that same bank. The plan reports
+additional exclusions without displaying test questions or answers. See
+[the complete revision workflow](QA_REVIEW_UI.md#7-exclude-reviewed-editreject-examples-into-a-new-bank).
+
+When the plan is ready, repeat the same revision command without `--dry-run`,
+retaining any explicit orphan policy, and save its report as
+`$HOME/lecture-qa-full-revised-bank.json`. Use the resulting bank identity for
+the H100 handoff below. Keep the original freeze report separately. Revised
+banks still contain unreviewed examples and are not full-bank human approval.
+
+Given the first audit's 13 edit/reject outcomes, a fresh bounded train/dev audit
+is recommended before full training. Use a different seed and a new output
+directory so the original ordering does not mostly reselect the accepted rows:
+
+```bash
+bash scripts/lecture_qa_runbook.sh data-review \
+  --config configs/lecture-qa-full-v1.json \
+  --bank-report "$HOME/lecture-qa-full-revised-bank.json" \
+  --seed lecture-qa-full-v1-review2 \
+  --output "$HOME/web/qa-full-v2-review2"
+```
+
+A new seed does not guarantee disjoint examples. Report example/article overlap
+with the first packet using [the overlap check](QA_REVIEW_UI.md#8-inspect-a-fresh-development-sample).
+Use the new findings together with the original audit when deciding whether
+further corrections or review are needed.
+
 ## 7. Handoff for the first H100 training experiment
 
 After the bank and sampled review are satisfactory, copy the full experiment
@@ -398,7 +464,7 @@ reports and provenance, to the H100. Keep the A10 generation jobs for audit.
 Use the same repository revision there, set the full configuration's output
 directory to the copied data, and bind paths on the H100. For the default
 `data/lecture-qa-full-v1` layout, run from its repository checkout and replace
-`BANK_ID` with the identity in the A10 freeze report:
+`BANK_ID` with the chosen identity in the A10 freeze or revision report:
 
 ```bash
 export WV_QA_CONFIG="$PWD/configs/lecture-qa-full-v1.json"

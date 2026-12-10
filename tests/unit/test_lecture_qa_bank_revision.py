@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -527,3 +528,276 @@ def test_rehashed_review_source_must_still_match_the_prepared_grounding_corpus(t
     review_findings.verify_import(packet_dir, import_dir)
     with pytest.raises(ValueError, match="source content differs|prepared corpus"):
         bank_revision.revise_bank(case.config, case.bank, packet_dir, import_dir)
+
+
+def _source_review(case, tmp_path, source_id, suitability="unusable"):
+    document = copy.deepcopy(case.document)
+    for source in document["sources"]:
+        if source["source_id"] == source_id:
+            source["suitability"] = suitability
+    source_qa = {
+        row["proposal_id"] for row in case.packet["proposals"] if row["source_id"] == source_id
+    }
+    for judgment in document["qa"]:
+        if judgment["proposal_id"] in source_qa:
+            judgment.update(
+                disposition="reject", usefulness_0_2="0", notes="Off-topic source excerpt."
+            )
+    packet_dir, import_dir = _rehashed_packet_import(tmp_path, copy.deepcopy(case.packet), document)
+    fields = vars(case).copy()
+    fields.update(
+        packet_dir=packet_dir,
+        import_dir=import_dir,
+        document=document,
+        excluded_ids={
+            row["proposal_id"] for row in document["qa"] if row["disposition"] in {"edit", "reject"}
+        },
+    )
+    return SimpleNamespace(**fields)
+
+
+def _review_round(case, bank, tmp_path, selected_ids):
+    report = bank_quality.build_bank_review(
+        case.config, bank, output=tmp_path / "packet", selected_qa_ids=selected_ids
+    )
+    packet_dir = Path(report["output"])
+    packet = read_json(packet_dir / "packet.json")
+    document = browser_judgments(packet, accept=True)
+    path = tmp_path / "judgments.json"
+    write_json(path, document)
+    imported = import_browser_review(packet_dir, path, output=tmp_path / "import")
+    return SimpleNamespace(
+        config=case.config,
+        rows=read_jsonl(bank / "all.jsonl"),
+        bank=bank,
+        packet_dir=packet_dir,
+        packet=packet,
+        document=document,
+        import_dir=Path(imported["output"]),
+        imported=imported,
+        proposals={row["proposal_id"]: row for row in packet["proposals"]},
+        excluded_ids=set(),
+    )
+
+
+def _unusable_case(tmp_path):
+    case = revision_case(tmp_path)
+    source_id = case.proposals[next(iter(case.rejected_ids))]["source_id"]
+    return _source_review(case, tmp_path / "unusable-review", source_id), source_id
+
+
+def test_source_cleanup_removes_all_dependent_qa_preserves_heldout_test_and_records_scope(tmp_path):
+    case, source_id = _unusable_case(tmp_path)
+    before = _snapshot(tmp_path)
+    plan = _revise(case, exclude_unusable_sources=True, dry_run=True)
+    assert _snapshot(tmp_path) == before
+    assert plan["ready"] is True and plan["source_review_history_verified"] is True
+    result = _revise(case, exclude_unusable_sources=True)
+    assert result["identity"] == plan["identity"]
+    source_ids = {row["qa_id"] for row in case.rows if source_id in row["source_ids"]}
+    siblings = source_ids - case.excluded_ids
+    assert siblings and result["source_sibling_qa_ids"] == sorted(siblings)
+    assert result["exclusions"]["source_siblings"] == len(siblings)
+    assert result["exclusions"]["source_siblings_by_split"]["test"] == 1
+    assert result["exclusions"]["orphaned_known_source"] == {"dev": 0, "test": 0}
+    assert result["test_cohort_unchanged"] is False
+    assert result["current_unusable_source_ids"] == [source_id]
+    assert result["inherited_unusable_source_ids"] == []
+    output = Path(result["output"])
+    retained = read_jsonl(output / "all.jsonl")
+    assert {row["qa_id"] for row in retained} == {
+        row["qa_id"] for row in case.rows if row["qa_id"] not in case.excluded_ids | source_ids
+    }
+    assert [row for row in retained if row["source_partition"] == "test"] == [
+        row for row in case.rows if row["source_partition"] == "test"
+    ]
+    assert "SECRET_TEST_REFERENCE" not in json.dumps(result)
+    exclusions = read_jsonl(output / "source-exclusions.jsonl")
+    assert exclusions[0]["passage_id"] == source_id
+    assert exclusions[0]["excluded_qa_ids"] == sorted(source_ids)
+    assert result["policy"]["source_scope"] == "exact_passage_id"
+
+
+def test_source_cleanup_does_not_promote_needs_context_or_source_issue_to_exclusion(tmp_path):
+    case = revision_case(tmp_path, source_issue=True)
+    source_id = case.proposals[next(iter(case.rejected_ids))]["source_id"]
+    case = _source_review(case, tmp_path / "needs-context", source_id, "needs_context")
+    result = _revise(case, exclude_unusable_sources=True, orphan_policy="exclude")
+    assert result["unusable_source_ids"] == []
+    assert result["exclusions"]["source_siblings"] == 0
+    assert any(
+        source_id in row["source_ids"] for row in read_jsonl(Path(result["output"]) / "train.jsonl")
+    )
+
+
+def test_source_cleanup_keeps_a_different_passage_in_the_same_article(tmp_path):
+    case = revision_case(tmp_path)
+    source_id = case.proposals[next(iter(case.rejected_ids))]["source_id"]
+    corpus_path = Path(case.config["output_dir"]) / "corpus/corpus.jsonl"
+    passages = read_jsonl(corpus_path)
+    other = copy.deepcopy(next(row for row in passages if row["passage_id"] == source_id))
+    other["passage_id"] = "passage:another-excerpt-of-same-article"
+    passages.append(other)
+    write_bytes(corpus_path, b"".join(canonical(row) for row in passages), replace=True)
+    corpus_manifest = read_json(corpus_path.parent / "manifest.json")
+    corpus_manifest["corpus"].update(
+        sha256=file_sha256(corpus_path), size_bytes=corpus_path.stat().st_size
+    )
+    write_json(corpus_path.parent / "manifest.json", corpus_manifest, replace=True)
+    raw = raw_qa(other, "train", label="different-source-in-same-article")
+    extra = bank_quality.apply_quality(
+        raw, validate_qa(raw, other, **case.config["qa"]), bank_quality.quality_policy(case.config)
+    )
+    manifest = read_json(case.bank / "manifest.json")
+    manifest["corpus_sha256"] = file_sha256(corpus_path)
+    _publish_rows(case.bank, [*case.rows, extra], manifest)
+    selected = next(
+        row["qa_id"]
+        for row in case.rows
+        if row["qa_split"] == "train" and source_id in row["source_ids"]
+    )
+    current = _review_round(case, case.bank, tmp_path / "different-passage", [selected])
+    current = _source_review(current, tmp_path / "different-passage-unusable", source_id)
+    result = _revise(current, exclude_unusable_sources=True)
+    retained = read_jsonl(Path(result["output"]) / "all.jsonl")
+    assert extra in retained
+    assert not any(source_id in row["source_ids"] for row in retained)
+
+
+def test_source_cleanup_inherits_earlier_unusable_sources_and_publishes_portable_history(tmp_path):
+    case, source_id = _unusable_case(tmp_path)
+    first = _revise(case)
+    first_bank = Path(first["output"])
+    selected = next(
+        row["qa_id"]
+        for row in read_jsonl(first_bank / "train.jsonl")
+        if source_id not in row["source_ids"]
+    )
+    second = _review_round(case, first_bank, tmp_path / "second", [selected])
+    result = _revise(second, exclude_unusable_sources=True)
+    assert result["inherited_unusable_source_ids"] == [source_id]
+    assert result["current_unusable_source_ids"] == []
+    assert result["inherited_review_count"] == 1
+    assert result["exclusions"]["source_siblings_from_inherited_unusable_passages"] > 0
+    bank = Path(result["output"])
+    assert not any(source_id in row["source_ids"] for row in read_jsonl(bank / "all.jsonl"))
+    assert case.excluded_ids <= {row["qa_id"] for row in read_jsonl(bank / "rejected.jsonl")}
+    third = _review_round(second, bank, tmp_path / "third", [selected])
+    portable_root = tmp_path / "copied-data"
+    copied_bank = portable_root / "qa-banks" / result["identity"]
+    shutil.copytree(bank, copied_bank)
+    shutil.copytree(Path(case.config["output_dir"]) / "corpus", portable_root / "corpus")
+    third.config = {**third.config, "output_dir": str(portable_root)}
+    third.bank = copied_bank
+    plan = _revise(third, exclude_unusable_sources=True, dry_run=True)
+    assert plan["ready"] is True
+    assert plan["inherited_review_count"] == 2
+    assert plan["inherited_unusable_source_ids"] == [source_id]
+
+
+def test_source_cleanup_blocks_cross_review_acceptance_conflict_without_publication(tmp_path):
+    case = revision_case(tmp_path)
+    first = _revise(case)
+    bank = Path(first["output"])
+    retained = read_jsonl(bank / "all.jsonl")
+    accepted_ids = {
+        row["proposal_id"] for row in case.document["qa"] if row["disposition"] == "accept"
+    }
+    accepted = next(
+        row
+        for row in retained
+        if row["qa_id"] in accepted_ids
+        and row["qa_split"] == "train"
+        and any(
+            other["source_ids"] == row["source_ids"]
+            and other["qa_split"] in {"train", "dev"}
+            and other["qa_id"] != row["qa_id"]
+            for other in retained
+        )
+    )
+    source_id = accepted["source_ids"][0]
+    sibling = next(
+        row
+        for row in retained
+        if row["source_ids"] == accepted["source_ids"]
+        and row["qa_split"] in {"train", "dev"}
+        and row["qa_id"] != accepted["qa_id"]
+    )
+    second = _review_round(case, bank, tmp_path / "conflicting", [sibling["qa_id"]])
+    second = _source_review(second, tmp_path / "conflicting-unusable", source_id)
+    before = _snapshot(tmp_path)
+    plan = _revise(second, exclude_unusable_sources=True, dry_run=True)
+    assert plan["ready"] is False
+    assert any(row["qa_id"] == accepted["qa_id"] for row in plan["source_acceptance_conflicts"])
+    with pytest.raises(ValueError, match="accepted human QA|acceptance|conflict"):
+        _revise(second, exclude_unusable_sources=True)
+    assert _snapshot(tmp_path) == before
+
+
+def test_missing_legacy_ancestor_blocks_source_cleanup_but_keeps_default_available(tmp_path):
+    case, source_id = _unusable_case(tmp_path)
+    first = _revise(case)
+    first_bank = Path(first["output"])
+    selected = next(
+        row["qa_id"]
+        for row in read_jsonl(first_bank / "train.jsonl")
+        if source_id not in row["source_ids"]
+    )
+    second = _review_round(case, first_bank, tmp_path / "legacy-second", [selected])
+    second_bank = Path(_revise(second)["output"])
+    third = _review_round(second, second_bank, tmp_path / "legacy-third", [selected])
+    first_bank.rename(tmp_path / "unavailable-ancestor")
+    before = _snapshot(tmp_path)
+    plan = _revise(third, exclude_unusable_sources=True, dry_run=True)
+    assert plan["ready"] is False and plan["source_review_history_verified"] is False
+    assert first["identity"] in " ".join(plan["blockers"])
+    assert "restore" in " ".join(plan["blockers"])
+    assert _snapshot(tmp_path) == before
+    assert _revise(third, dry_run=True)["ready"] is True
+
+
+def test_inherited_evidence_tampering_blocks_enabled_cleanup(tmp_path):
+    case, source_id = _unusable_case(tmp_path)
+    bank = Path(_revise(case)["output"])
+    selected = next(
+        row["qa_id"]
+        for row in read_jsonl(bank / "train.jsonl")
+        if source_id not in row["source_ids"]
+    )
+    second = _review_round(case, bank, tmp_path / "tampered-second", [selected])
+    path = bank / "review-assessment.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    plan = _revise(second, exclude_unusable_sources=True, dry_run=True)
+    assert plan["ready"] is False
+    assert "checksum" in " ".join(plan["blockers"])
+
+
+def test_explicit_default_source_option_preserves_old_identity_and_output_bytes(tmp_path):
+    case = revision_case(tmp_path)
+    original = _revise(case)
+    before = _snapshot(Path(original["output"]))
+    assert _revise(case, exclude_unusable_sources=False) == original
+    assert _snapshot(Path(original["output"])) == before
+    assert "exclude_unusable_sources" not in original["policy"]
+    with pytest.raises(ValueError, match="boolean"):
+        _revise(case, exclude_unusable_sources="yes")
+
+
+def test_inherited_needs_context_stays_visible_without_source_exclusion(tmp_path):
+    case = revision_case(tmp_path)
+    source_id = case.proposals[next(iter(case.rejected_ids))]["source_id"]
+    case = _source_review(case, tmp_path / "context-review", source_id, "needs_context")
+    first_bank = Path(_revise(case)["output"])
+    selected = next(
+        row["qa_id"]
+        for row in read_jsonl(first_bank / "train.jsonl")
+        if source_id not in row["source_ids"]
+    )
+    second = _review_round(case, first_bank, tmp_path / "context-second", [selected])
+    result = _revise(second, exclude_unusable_sources=True)
+    assert result["unusable_source_ids"] == []
+    assert source_id in result["inherited_flagged_source_ids"]
+    assert result["inherited_flagged_source_retained_qa_ids"]
+    assert set(result["inherited_flagged_source_retained_qa_ids"]) <= set(
+        result["flagged_source_unreviewed_siblings"]
+    )

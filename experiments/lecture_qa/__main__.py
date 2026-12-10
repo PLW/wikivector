@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -210,6 +211,7 @@ def parser() -> argparse.ArgumentParser:
         "review-findings",
         "revise-bank",
         "relevance-audit",
+        "semantic-audit",
         "freeze",
         "data-review",
         "bind",
@@ -272,6 +274,41 @@ def parser() -> argparse.ArgumentParser:
                     default="error",
                     help="Handle known-source dev/test rows lacking retained training sources (default: error)",
                 )
+                command.add_argument(
+                    "--exclude-unusable-sources",
+                    action="store_true",
+                    help="Also exclude QAs from exact passages marked unusable in verified current and prior reviews",
+                )
+        elif name == "semantic-audit":
+            banks = command.add_mutually_exclusive_group(required=True)
+            banks.add_argument("--qa-bank", type=nonempty_path)
+            banks.add_argument("--bank-report", type=nonempty_path)
+            command.add_argument("--output", type=nonempty_path)
+            command.add_argument(
+                "--cache-dir",
+                type=nonempty_path,
+                default=Path(os.environ.get("WV_MODEL_CACHE", "/data/cache/huggingface/hub")),
+                help="Existing pinned E5 cache; this command never downloads a model",
+            )
+            command.add_argument(
+                "--query-bank",
+                type=nonempty_path,
+                default=REPOSITORY / "docs/modern-ai-query-bank-v1.csv",
+            )
+            command.add_argument("--lexical-audit-dir", type=nonempty_path)
+            command.add_argument("--packet-dir", type=nonempty_path)
+            imports = command.add_mutually_exclusive_group()
+            imports.add_argument("--review-import", type=nonempty_path)
+            imports.add_argument("--review-import-report", type=nonempty_path)
+            command.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+            command.add_argument("--batch-size", type=int, default=32)
+            command.add_argument("--cpu-threads", type=int)
+            command.add_argument(
+                "--thresholds",
+                type=float,
+                nargs="+",
+                help="Candidate cosine cutoffs for diagnostics; no filtering is performed",
+            )
         elif name in {"bind", "data-review", "relevance-audit"}:
             group = command.add_mutually_exclusive_group(required=True)
             group.add_argument("--qa-bank", type=nonempty_path)
@@ -330,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
         args.generation_dir = artifact_directory(
             args.generation_dir, args.generation_report, kind="generation"
         )
-    if args.command in {"bind", "data-review", "revise-bank", "relevance-audit"}:
+    if args.command in {"bind", "data-review", "revise-bank", "relevance-audit", "semantic-audit"}:
         args.qa_bank = artifact_directory(args.qa_bank, args.bank_report, kind="QA bank")
     if args.command == "prepare":
         source = config["source"]
@@ -429,6 +466,30 @@ def main(argv: list[str] | None = None) -> int:
             output=args.output,
             dry_run=args.dry_run,
             orphan_policy=args.orphan_policy,
+            exclude_unusable_sources=args.exclude_unusable_sources,
+        )
+    elif args.command == "semantic-audit":
+        from .semantic_audit import audit_semantic_relevance
+
+        imported = (
+            review_import_directory(args.review_import, args.review_import_report)
+            if args.review_import is not None or args.review_import_report is not None
+            else None
+        )
+        settings = {"thresholds": args.thresholds} if args.thresholds is not None else {}
+        report = audit_semantic_relevance(
+            config,
+            args.qa_bank,
+            cache_dir=args.cache_dir,
+            query_bank_path=args.query_bank,
+            lexical_audit_dir=args.lexical_audit_dir,
+            review_packet_dir=args.packet_dir,
+            review_import_dir=imported,
+            output=args.output,
+            device=args.device,
+            batch_size=args.batch_size,
+            cpu_threads=args.cpu_threads,
+            **settings,
         )
     elif args.command == "bind":
         report = bind_data(config, args.training_template, args.qa_bank)

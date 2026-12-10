@@ -8,22 +8,258 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .common import canonical, fingerprint
+from . import generation_review as review
+from .common import canonical, fingerprint, write_bytes
 from .generate import _prepared_corpus
 from .review_findings import verify_import
-from .review_import import _publish_import
+from .review_import import _judged_csv, _publish_import, _unique_object
 
 VERSION = "lecture-qa-bank-revision.v1"
 BANK_FILES = ("all", "train", "dev", "test", "validation", "rejected")
 SPLITS = ("train", "dev", "test")
+SOURCE_HISTORY_VERSION = "lecture-qa-source-review-history.v1"
+SOURCE_HISTORY_FILE = "source-review-history.json"
+EMBEDDED_REVIEW_FILES = (
+    "review-packet.json",
+    "review-assessment.json",
+    "review-judgments.json",
+    "review-import-manifest.json",
+    "parent-manifest.json",
+)
 
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _object(data: bytes) -> dict:
+    value = json.loads(data, object_pairs_hook=_unique_object)
+    if not isinstance(value, dict):
+        raise ValueError("Review provenance must contain JSON objects")
+    return value
+
+
+def _verify_embedded_review(
+    manifest_data: bytes, payloads: dict[str, bytes], passages: dict[str, dict]
+) -> tuple[dict, dict, dict]:
+    """Recompute an archived review without trusting its summary or old host paths."""
+    manifest = _object(manifest_data)
+    revision = manifest.get("revision")
+    if not isinstance(revision, dict) or revision.get("version") != VERSION:
+        raise ValueError("Unsupported reviewed-bank ancestor; source decisions cannot be verified")
+    specification = {
+        key: value for key, value in revision.items() if key not in {"report", "report_sha256"}
+    }
+    if manifest.get("identity") != fingerprint(specification):
+        raise ValueError("Reviewed-bank ancestor identity differs from its revision policy")
+    if any(
+        _digest(payloads[name]) != manifest.get("provenance_files", {}).get(name)
+        for name in EMBEDDED_REVIEW_FILES
+    ):
+        raise ValueError("Inherited review provenance checksum differs")
+    packet = _object(payloads["review-packet.json"])
+    parent = _object(payloads["parent-manifest.json"])
+    imported = _object(payloads["review-import-manifest.json"])
+    judgments = _object(payloads["review-judgments.json"])
+    inputs = packet.get("input_files", {})
+    if (
+        packet.get("identity") != revision.get("review_packet_identity")
+        or packet.get("bank_identity") != revision.get("parent_bank_identity")
+        or parent.get("identity") != packet.get("bank_identity")
+        or _digest(payloads["parent-manifest.json"]) != revision.get("parent_manifest_sha256")
+        or inputs.get("bank_manifest_sha256") != revision.get("parent_manifest_sha256")
+        or imported.get("identity") != revision.get("review_import_identity")
+        or _digest(payloads["review-assessment.json"]) != revision.get("review_assessment_sha256")
+        or inputs.get("corpus_sha256") != manifest.get("corpus_sha256")
+        or parent.get("corpus_sha256") != manifest.get("corpus_sha256")
+        or any(
+            inputs.get(f"{split}_sha256") != parent.get("files", {}).get(split)
+            for split in ("train", "dev")
+        )
+        or packet.get("generation_identity") != parent.get("generation_identity")
+        or manifest.get("generation_identity") != parent.get("generation_identity")
+    ):
+        raise ValueError("Inherited review does not match its anchored parent manifest")
+
+    # Archived banks retain the original packet and judgments, but not their
+    # rendered HTML/CSV files. Rebuild those deterministic presentation files,
+    # then let the existing verifier validate the actual decisions and gates.
+    with tempfile.TemporaryDirectory(prefix="qa-inherited-review-") as temporary:
+        staging = Path(temporary)
+        packet_dir, import_dir = staging / "packet", staging / "import"
+        packet_files = {
+            "packet.json": payloads["review-packet.json"],
+            "rubric.json": canonical(packet["rubric"]),
+            "index.html": b"",
+        }
+        for name, data in packet_files.items():
+            write_bytes(packet_dir / name, data)
+        write_bytes(
+            packet_dir / "manifest.json",
+            canonical(
+                {
+                    "identity": packet["identity"],
+                    "files": {name: _digest(data) for name, data in packet_files.items()},
+                }
+            ),
+        )
+        import_files = {
+            "judgments.json": payloads["review-judgments.json"],
+            "assessment.json": payloads["review-assessment.json"],
+            "manifest.json": payloads["review-import-manifest.json"],
+            "sources.csv": _judged_csv(
+                packet["sources"], judgments["sources"], review.SOURCE_FIXED, review.SOURCE_EDITABLE
+            ),
+            "qa.csv": _judged_csv(
+                packet["proposals"], judgments["qa"], review.QA_FIXED, review.QA_EDITABLE
+            ),
+        }
+        for name, data in import_files.items():
+            write_bytes(import_dir / name, data)
+        packet, _, assessment, imported = verify_import(packet_dir, import_dir)
+    if not assessment["review_complete"]:
+        raise ValueError("Inherited bank review is incomplete")
+    for source in packet["sources"]:
+        original = passages.get(source["source_id"])
+        if original is None or any(source.get(key) != value for key, value in original.items()):
+            raise ValueError("Inherited reviewed source differs from the prepared corpus")
+    return packet, assessment, imported
+
+
+def verified_review_history(
+    bank: Path,
+    manifest_data: bytes,
+    *,
+    root: Path,
+    passages: dict[str, dict],
+    snapshot,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Verify newest-to-oldest reviews, including removed QA, without reading test files.
+
+    New source-cleanup revisions carry portable prior evidence. For older
+    revisions, only a canonical sibling bank with an exactly matching anchored
+    manifest is consulted; arbitrary recorded ``output`` paths are never used.
+    """
+    records, entries, available, seen = [], [], {}, set()
+    directory: Path | None = bank
+    current_data = manifest_data
+    while (manifest := _object(current_data)).get("revision") is not None:
+        identity = manifest.get("identity")
+        if not isinstance(identity, str) or identity in seen:
+            raise ValueError("Invalid or cyclic reviewed-bank ancestry")
+        seen.add(identity)
+        if directory is not None:
+            try:
+                payloads = {name: snapshot(directory / name) for name in EMBEDDED_REVIEW_FILES}
+                if SOURCE_HISTORY_FILE in manifest.get("provenance_files", {}):
+                    history_data = snapshot(directory / SOURCE_HISTORY_FILE)
+                    if _digest(history_data) != manifest["provenance_files"][
+                        SOURCE_HISTORY_FILE
+                    ] or _digest(history_data) != manifest["revision"].get(
+                        "source_review_history_sha256"
+                    ):
+                        raise ValueError("Inherited source-review history checksum differs")
+                    history = _object(history_data)
+                    if history.get("version") != SOURCE_HISTORY_VERSION or not isinstance(
+                        history.get("ancestors"), list
+                    ):
+                        raise ValueError("Unsupported inherited source-review history")
+                    for entry in history["ancestors"]:
+                        if (
+                            not isinstance(entry, dict)
+                            or set(entry) != {"manifest", "files"}
+                            or not isinstance(entry["manifest"], str)
+                            or not isinstance(entry["files"], dict)
+                            or set(entry["files"]) != set(EMBEDDED_REVIEW_FILES)
+                            or any(not isinstance(value, str) for value in entry["files"].values())
+                        ):
+                            raise ValueError("Malformed inherited source-review entry")
+                        ancestor_data = entry["manifest"].encode("utf-8")
+                        ancestor_id = _object(ancestor_data).get("identity")
+                        if not isinstance(ancestor_id, str) or not ancestor_id:
+                            raise ValueError("Inherited source-review entry has no bank identity")
+                        if ancestor_id in available and available[ancestor_id] != entry:
+                            raise ValueError("Conflicting inherited source-review evidence")
+                        available[ancestor_id] = entry
+            except OSError as error:
+                raise ValueError(
+                    f"Missing inherited review evidence in {directory}; restore its embedded "
+                    "review-packet, review-assessment, review-judgments, review-import-manifest, "
+                    "and parent-manifest files before source cleanup"
+                ) from error
+        else:
+            entry = available[identity]
+            if entry["manifest"].encode("utf-8") != current_data or set(entry["files"]) != set(
+                EMBEDDED_REVIEW_FILES
+            ):
+                raise ValueError("Portable inherited review differs from its anchored manifest")
+            payloads = {
+                name: entry["files"][name].encode("utf-8") for name in EMBEDDED_REVIEW_FILES
+            }
+        packet, assessment, imported = _verify_embedded_review(current_data, payloads, passages)
+        evidence = {
+            "manifest": current_data.decode("utf-8"),
+            "files": {name: payloads[name].decode("utf-8") for name in EMBEDDED_REVIEW_FILES},
+        }
+        entries.append(evidence)
+        records.append(
+            {
+                "bank_identity": identity,
+                "bank_manifest_sha256": _digest(current_data),
+                "packet": packet,
+                "assessment": assessment,
+                "imported": imported,
+                "evidence_sha256": fingerprint(evidence),
+            }
+        )
+        current_data = payloads["parent-manifest.json"]
+        ancestor = _object(current_data)
+        if ancestor.get("revision") is None:
+            break
+        ancestor_id = ancestor.get("identity")
+        if ancestor_id in available:
+            directory = None
+            continue
+        if (
+            not isinstance(ancestor_id, str)
+            or len(ancestor_id) != 64
+            or any(char not in "0123456789abcdef" for char in ancestor_id)
+        ):
+            raise ValueError("Inherited reviewed bank must have a canonical SHA-256 identity")
+        directory = root / "qa-banks" / ancestor_id
+        try:
+            recorded = snapshot(directory / "manifest.json")
+        except OSError as error:
+            raise ValueError(
+                f"Missing inherited reviewed bank {ancestor_id}; restore {directory} with its "
+                "manifest and embedded review evidence before source cleanup"
+            ) from error
+        if recorded != current_data:
+            raise ValueError(
+                f"Inherited bank {ancestor_id} manifest differs from the anchored copy"
+            )
+    for index, entry in enumerate(entries):
+        ancestor = _object(entry["manifest"].encode("utf-8"))
+        recorded_history = ancestor.get("provenance_files", {}).get(SOURCE_HISTORY_FILE)
+        if recorded_history is not None:
+            expected_history = fingerprint(
+                {
+                    "version": SOURCE_HISTORY_VERSION,
+                    "ancestors": entries[index + 1 :],
+                }
+            )
+            if expected_history != recorded_history or expected_history != ancestor["revision"].get(
+                "source_review_history_sha256"
+            ):
+                raise ValueError(
+                    "Inherited source-review history is incomplete or differs from its revision"
+                )
+    return records, {"version": SOURCE_HISTORY_VERSION, "ancestors": entries}
 
 
 def _rows(data: bytes, name: str) -> list[dict]:
@@ -123,10 +359,13 @@ def revise_bank(
     output: Path | None = None,
     dry_run: bool = False,
     orphan_policy: str = "error",
+    exclude_unusable_sources: bool = False,
 ) -> dict[str, Any]:
     """Exclude reviewed edit/reject QA; optionally exclude mechanical coverage orphans."""
     if orphan_policy not in {"error", "exclude"}:
         raise ValueError("orphan_policy must be error or exclude")
+    if type(exclude_unusable_sources) is not bool:
+        raise ValueError("exclude_unusable_sources must be boolean")
     root = Path(config["output_dir"]).expanduser().resolve()
     bank = Path(bank_dir).expanduser().resolve()
     packet_dir, review_import_dir = Path(packet_dir).resolve(), Path(review_import_dir).resolve()
@@ -188,16 +427,93 @@ def revise_bank(
     explicit_ids = {
         key for key, row in decisions.items() if row["disposition"] in {"edit", "reject"}
     }
-    retained = [row for row in rows if row["qa_id"] not in explicit_ids]
+    blockers = []
+    history_records: list[dict[str, Any]] = []
+    history = {"version": SOURCE_HISTORY_VERSION, "ancestors": []}
+    history_verified = False
+    source_reviews: dict[str, list[dict[str, str]]] = {}
+    inherited_flagged_sources: set[str] = set()
+    inherited_unusable_sources: set[str] = set()
+    current_unusable_sources: set[str] = set()
+    source_excluded_ids: set[str] = set()
+    acceptance_conflicts = []
+    if exclude_unusable_sources:
+        try:
+            history_records, history = verified_review_history(
+                bank, manifest_data, root=root, passages=passages, snapshot=snapshot
+            )
+            history_verified = True
+        except (ValueError, KeyError, TypeError, UnicodeError) as error:
+            blockers.append(f"Cannot verify inherited human source decisions: {error}")
+        reviews = [
+            *history_records,
+            {"packet": packet, "assessment": assessment, "imported": imported},
+        ]
+        for earlier in history_records:
+            inherited_flagged_sources.update(
+                row["source_id"]
+                for row in earlier["assessment"]["sources"]
+                if row["suitability"] != "suitable"
+            )
+            inherited_flagged_sources.update(
+                row["source_id"]
+                for row in earlier["assessment"]["decisions"]
+                if row["flags"]["source_issue"] == "yes"
+            )
+        accepted: dict[str, list[str]] = {}
+        for reviewed in reviews:
+            review_identity = reviewed["imported"]["identity"]
+            source_ids = {
+                row["source_id"]
+                for row in reviewed["assessment"]["sources"]
+                if row["suitability"] == "unusable"
+            }
+            target = (
+                current_unusable_sources
+                if reviewed["packet"] == packet
+                else inherited_unusable_sources
+            )
+            target.update(source_ids)
+            for source_id in source_ids:
+                source_reviews.setdefault(source_id, []).append(
+                    {
+                        "review_packet_identity": reviewed["packet"]["identity"],
+                        "review_import_identity": review_identity,
+                    }
+                )
+            for decision in reviewed["assessment"]["decisions"]:
+                if decision["disposition"] == "accept":
+                    accepted.setdefault(decision["proposal_id"], []).append(review_identity)
+        source_excluded_ids = {
+            row["qa_id"] for row in rows if set(row["source_ids"]).intersection(source_reviews)
+        }
+        acceptance_conflicts = [
+            {
+                "qa_id": identifier,
+                "passage_id": by_id[identifier]["source_ids"][0],
+                "accepted_review_import_identities": sorted(set(accepted[identifier])),
+                "unusable_source_reviews": source_reviews[by_id[identifier]["source_ids"][0]],
+            }
+            for identifier in sorted(source_excluded_ids.intersection(accepted))
+        ]
+        if acceptance_conflicts:
+            blockers.append(
+                "Unusable-source exclusions conflict with explicitly accepted human QA. "
+                "Resolve the reported source/QA judgments before publishing; accepted examples "
+                "are not silently overridden."
+            )
+    source_sibling_ids = source_excluded_ids - explicit_ids
+    retained = [row for row in rows if row["qa_id"] not in explicit_ids | source_excluded_ids]
     orphans = _known_source_orphans(retained)
     orphan_ids = set(orphans["dev"]) | set(orphans["test"])
-    excluded = explicit_ids | (orphan_ids if orphan_policy == "exclude" else set())
+    excluded = (
+        explicit_ids | source_excluded_ids | (orphan_ids if orphan_policy == "exclude" else set())
+    )
     retained = [row for row in rows if row["qa_id"] not in excluded]
     counts = dict(Counter(row["qa_split"] for row in retained))
     validation_count = sum(
         row["qa_split"] == "dev" and row["source_partition"] == "dev" for row in retained
     )
-    blockers = []
     if orphan_ids and orphan_policy == "error":
         blockers.append(
             "Removing these training examples leaves known-source evaluation without a training "
@@ -209,11 +525,15 @@ def revise_bank(
     if not counts.get("dev") or not counts.get("test"):
         blockers.append("Revision must retain nonempty development and final test cohorts.")
 
-    flagged_sources = {
-        row["source_id"] for row in assessment["sources"] if row["suitability"] != "suitable"
-    } | {
-        row["source_id"] for row in assessment["decisions"] if row["flags"]["source_issue"] == "yes"
-    }
+    flagged_sources = (
+        {row["source_id"] for row in assessment["sources"] if row["suitability"] != "suitable"}
+        | {
+            row["source_id"]
+            for row in assessment["decisions"]
+            if row["flags"]["source_issue"] == "yes"
+        }
+        | inherited_flagged_sources
+    )
     retained_siblings = sorted(
         row["qa_id"]
         for row in retained
@@ -226,6 +546,13 @@ def revise_bank(
         "scope": "reviewed_qa_only",
         "orphan_policy": orphan_policy,
     }
+    if exclude_unusable_sources:
+        policy.update(
+            scope="reviewed_qa_and_explicitly_unusable_passages",
+            exclude_unusable_sources=True,
+            unusable_source_suitability="unusable",
+            source_scope="exact_passage_id",
+        )
     specification = {
         "version": VERSION,
         "parent_bank_identity": parent["identity"],
@@ -235,6 +562,8 @@ def revise_bank(
         "review_assessment_sha256": imported["files"]["assessment.json"],
         "policy": policy,
     }
+    if exclude_unusable_sources:
+        specification["source_review_history_sha256"] = fingerprint(history)
     identity = fingerprint(specification)
     destination = Path(output or root / "qa-banks" / identity).expanduser().resolve()
     if any(
@@ -255,6 +584,21 @@ def revise_bank(
         }
         for key in sorted(explicit_ids)
     ]
+    if exclude_unusable_sources:
+        for row in review_exclusions:
+            source_id = row["passage_id"]
+            if source_id in source_reviews:
+                row["unusable_source_reviews"] = source_reviews[source_id]
+        review_exclusions.extend(
+            {
+                "qa_id": key,
+                "passage_id": by_id[key]["source_ids"][0],
+                "qa_split": by_id[key]["qa_split"],
+                "reason": "explicit human source suitability: unusable",
+                "unusable_source_reviews": source_reviews[by_id[key]["source_ids"][0]],
+            }
+            for key in sorted(source_sibling_ids)
+        )
     if orphan_policy == "exclude":
         review_exclusions.extend(
             {
@@ -307,6 +651,44 @@ def revise_bank(
             "before full training. No teacher calls or training occurred."
         ),
     }
+    if exclude_unusable_sources:
+        report["exclusions"].update(
+            source_siblings=len(source_sibling_ids),
+            source_siblings_by_split=dict(
+                Counter(by_id[key]["qa_split"] for key in source_sibling_ids)
+            ),
+            source_siblings_from_inherited_unusable_passages=sum(
+                by_id[key]["source_ids"][0] in inherited_unusable_sources
+                for key in source_sibling_ids
+            ),
+        )
+        report.update(
+            source_filtering_applied=True,
+            source_review_history_verified=history_verified,
+            inherited_review_count=len(history_records),
+            unusable_source_ids=sorted(source_reviews),
+            current_unusable_source_ids=sorted(current_unusable_sources),
+            inherited_unusable_source_ids=sorted(inherited_unusable_sources),
+            inherited_flagged_source_ids=sorted(inherited_flagged_sources),
+            inherited_flagged_source_retained_qa_ids=sorted(
+                row["qa_id"]
+                for row in retained
+                if row["qa_split"] in {"train", "dev"}
+                and inherited_flagged_sources.intersection(row["source_ids"])
+            ),
+            source_excluded_qa_ids=sorted(source_excluded_ids),
+            source_sibling_qa_ids=sorted(source_sibling_ids),
+            source_acceptance_conflicts=acceptance_conflicts,
+            test_cohort_unchanged=not any(by_id[key]["qa_split"] == "test" for key in excluded),
+            note=(
+                "This revision applies exact sampled QA decisions and all dependent QA of passages "
+                "explicitly marked unusable in verified current/ancestor human reviews. It does not "
+                "exclude other passages in the same article, needs-context sources, or lexical flags. "
+                "Human acceptance conflicts block publication. Source-based known-source cohort "
+                "changes use IDs, not test answers; all comparison arms must use this bank. "
+                "Other unreviewed examples remain unapproved. No teacher calls or training occurred."
+            ),
+        )
     if dry_run:
         return report
     if blockers:
@@ -325,6 +707,23 @@ def revise_bank(
     files["review-assessment.json"] = snapshot(review_import_dir / "assessment.json")
     files["review-judgments.json"] = canonical(judgments)
     files["review-import-manifest.json"] = snapshot(review_import_dir / "manifest.json")
+    if exclude_unusable_sources:
+        files[SOURCE_HISTORY_FILE] = canonical(history)
+        files["source-exclusions.jsonl"] = b"".join(
+            canonical(
+                {
+                    "passage_id": source_id,
+                    "suitability": "unusable",
+                    "reviews": source_reviews[source_id],
+                    "excluded_qa_ids": sorted(
+                        key
+                        for key in source_excluded_ids
+                        if by_id[key]["source_ids"][0] == source_id
+                    ),
+                }
+            )
+            for source_id in sorted(source_reviews)
+        )
     quality = {
         "version": VERSION,
         "retained_examples": len(retained),

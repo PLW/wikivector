@@ -41,6 +41,7 @@ bash -euo pipefail <<'A10_TRANSFER'
 cd "$HOME/dev/wikivector"
 export WV_H100=ubuntu@209.20.158.137
 
+printf '[1/5] Reading the selected-bank report\n'
 WV_BANK_ID="$(python3 - <<'PY'
 import json
 import re
@@ -58,21 +59,34 @@ print(identifier)
 PY
 )"
 export WV_BANK_ID
+printf 'Selected bank: %s\n' "$WV_BANK_ID"
 
-ssh "$WV_H100" 'mkdir -p "$HOME/dev/wikivector/data/lecture-qa-full-v1/qa-banks"'
+printf '[2/5] Preparing the destination on %s\n' "$WV_H100"
+ssh -n "$WV_H100" 'mkdir -p "$HOME/dev/wikivector/data/lecture-qa-full-v1/qa-banks"'
 
+printf '[3/5] Transferring the prepared corpus\n'
 rsync -a --info=progress2 \
   "$PWD/data/lecture-qa-full-v1/corpus/" \
   "$WV_H100:/home/ubuntu/dev/wikivector/data/lecture-qa-full-v1/corpus/"
 
+printf '[4/5] Transferring the selected QA bank\n'
 rsync -a --info=progress2 \
   "$PWD/data/lecture-qa-full-v1/qa-banks/$WV_BANK_ID/" \
   "$WV_H100:/home/ubuntu/dev/wikivector/data/lecture-qa-full-v1/qa-banks/$WV_BANK_ID/"
 
+printf '[5/5] Transferring the bank report\n'
 rsync -a "$HOME/lecture-qa-full-threshold-076-bank.json" \
   "$WV_H100:/home/ubuntu/lecture-qa-full-threshold-076-bank.json"
+printf 'Transfer complete: all three rsync commands succeeded.\n'
 A10_TRANSFER
 ```
+
+The Python output is captured into `WV_BANK_ID`; the following `printf` displays
+it. Keep `-n` on the standalone SSH command: it prevents SSH from consuming the
+remaining here-document before Bash reaches the transfer commands. Do not add
+`-n` to rsync's SSH transport, which needs its own standard input for the rsync
+protocol. The stage messages and final completion line are printed even when
+rsync has no changed files to transfer.
 
 Use your existing Lambda SSH configuration or a dedicated transfer key whose
 public key is authorized on the H100. The GitHub key is for repository access;

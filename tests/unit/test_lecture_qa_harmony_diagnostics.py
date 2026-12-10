@@ -31,10 +31,15 @@ class TraceTokenizer(HarmonyTokenizer):
         return "".join(pieces)
 
 
-def parse(text, tokenizer=None):
+def parse(text, tokenizer=None, *, family=0, ending=None):
     tokenizer = tokenizer or TraceTokenizer()
     ids = tokenizer.encode(text, add_special_tokens=False)
-    return diagnostics.parse_continuation(tokenizer, ids)
+    controls = diagnostics._control_tokens(
+        tokenizer,
+        final_header=train.FINAL_HEADERS[family],
+        ending=ending or train.TURN_ENDINGS[family],
+    )
+    return diagnostics.parse_continuation(tokenizer, ids, controls=controls)
 
 
 def test_plain_final_uses_the_actual_native_token_and_terminates():
@@ -63,7 +68,7 @@ def test_hf_marker_aliases_are_resolved_without_native_numeric_constants():
         "<|ghissue|>",
         "<|meta_start|>",
     ]
-    result = parse("The answer.<|fim_suffix|>", tokenizer)
+    result = parse("The answer.<|fim_suffix|>", tokenizer, family=1)
     assert result["final_answer"] == "The answer."
     assert result["protocol"]["single_final_structure"]
     assert result["raw_trace"]["token_ids"][-1] == 4
@@ -221,3 +226,64 @@ def test_unrecognized_native_ending_is_rejected():
     tokenizer.all_special_ids = [1, 2, 3, 5, 6, 7]
     with pytest.raises(ValueError):
         parse("Answer.<|return|>", tokenizer)
+
+
+@pytest.mark.parametrize("bad_ids", [[99], [1, 1], [1001]])
+def test_native_unknown_split_or_ordinary_tokens_fail_with_diagnostics(monkeypatch, bad_ids):
+    tokenizer = TraceTokenizer()
+    original_encode = tokenizer.encode
+
+    def encode(text, **kwargs):
+        return bad_ids if text == "<|start|>" else original_encode(text, **kwargs)
+
+    monkeypatch.setattr(tokenizer, "encode", encode)
+    with pytest.raises(ValueError, match="Invalid native start token") as failure:
+        parse("Answer.<|return|>", tokenizer)
+    assert f"encoded_ids={bad_ids!r}" in str(failure.value)
+    assert "unk_token_id=99" in str(failure.value)
+
+
+def test_native_marker_must_round_trip_exactly(monkeypatch):
+    tokenizer = TraceTokenizer()
+    original_decode = tokenizer.decode
+
+    def decode(ids, **kwargs):
+        return "<|different|>" if ids == [1] else original_decode(ids, **kwargs)
+
+    monkeypatch.setattr(tokenizer, "decode", decode)
+    with pytest.raises(ValueError, match="Invalid native start token"):
+        parse("Answer.<|return|>", tokenizer)
+
+
+def test_rendered_return_spelling_is_independent_of_header_family():
+    tokenizer = TraceTokenizer()
+    tokenizer.markers = [*tokenizer.markers, "<|fim_suffix|>"]
+    tokenizer.all_special_ids = [*tokenizer.all_special_ids, 8]
+    result = parse("Answer.<|fim_suffix|>", tokenizer, ending="<|fim_suffix|>")
+    assert result["protocol"]["single_final_structure"]
+    assert result["raw_trace"]["control_tokens"]["return"] == 8
+    assert result["raw_trace"]["control_token_spellings"]["start"] == "<|start|>"
+    assert result["raw_trace"]["control_token_spellings"]["return"] == "<|fim_suffix|>"
+
+
+def test_inconsistent_prompt_boundary_stops_before_generation(tmp_path, monkeypatch):
+    tokenizer = TraceTokenizer()
+    runtime = train.Runtime(SimpleNamespace(), tokenizer, config(tmp_path))
+    messages = qa()["messages"][:-1]
+    full, _, _ = train.render_harmony(
+        tokenizer, [*messages, {"role": "assistant", "content": ""}], runtime.config
+    )
+    original_encode = tokenizer.encode
+
+    def encode(text, **kwargs):
+        ids = original_encode(text, **kwargs)
+        return [*ids, 100] if text == full else ids
+
+    def generate(*args, **kwargs):
+        pytest.fail("Invalid native grammar must be rejected before GPU generation")
+
+    monkeypatch.setattr(tokenizer, "encode", encode)
+    monkeypatch.setattr(train, "generate_answer", generate)
+    with pytest.raises(ValueError, match="do not match rendered prompt boundaries"):
+        diagnostics.trace_answer(runtime, messages, 64)
+    assert runtime.tokenizer is tokenizer

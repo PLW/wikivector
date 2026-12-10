@@ -278,6 +278,16 @@ deliberately short: hitting it alone does not prove a fault. Inspect repetition,
 answer content, and whether the native ending appears. The command finishing
 successfully means the diagnostic completed, not that the adapter is qualified.
 
+Version 2 records the actual continuation token IDs and raw decoded output in
+separate `traces/` files. The displayed `answer` is the last identified assistant
+final-channel body. The diagnostic parser begins inside the final-channel body
+already supplied by our prompt, then follows native token boundaries; it does
+not erase role/channel words using a text replacement. Inspect the accompanying
+`harmony` flags: multiple finals, malformed structure, non-final-only output and
+truncation remain visible. Raw analysis/commentary bodies are not included in
+the main report. This diagnostic observation does not change the shared
+generation helper, weights, prompt format, decoding settings, or coordinator.
+
 | Observation on the identical prompts | Next investigation |
 |---|---|
 | Base is coherent; adapter repeats | Adapter behavior, training objective and optimization; verify with a fresh base-only load if necessary |
@@ -290,6 +300,54 @@ The original reload check uses the first fitting validation row, which need not
 be one of the 32 longest rows used for smoke validation. A biology question also
 warrants inspecting its retained source; the cosine cutoff does not guarantee
 that every retained example is relevant to modern AI.
+
+### Follow up with a fixed held-out development panel
+
+When a smoke-training example works but the first validation question fails,
+test new validation examples before changing training hyperparameters. To run
+this panel, replace the `diagnose-generation` invocation inside the H100 block
+above with:
+
+```bash
+bash scripts/lecture_qa_runbook.sh diagnose-generation \
+  --config "$WV_TRAIN_CONFIG" \
+  --adapter "$WV_SMOKE_ADAPTER" \
+  --dev-panel-policy configs/lecture-qa-generation-panel-v1.json \
+  --max-new-tokens 384 \
+  --output "$WV_DIAG_ROOT/report" \
+  2>&1 | tee "$WV_DIAG_ROOT/run.log"
+```
+
+Use a fresh diagnostic directory for each invocation. The policy selects **four
+lexical candidates from distinct validation articles**, verifies that their
+articles and passages are absent from training, and prefers a spread of core
+technical topics through a fixed group order and seeded QA hashes. It uses only
+saved questions and reference answers, before any new generation. The policy
+caps reference-answer length at 256 tokens; all prompts must fit the requested
+384-token answer budget. Insufficient eligible articles stop the diagnostic;
+the command never silently substitutes training examples or shrinks the panel.
+
+The policy also identifies the already inspected cellular guard-theory question
+by its exact QA ID as a **separate out-of-scope control**. It remains visible in
+the results. The command does not remove it from the frozen bank or change the
+original failed reload result. A different failed question requires its own
+reviewed control policy; an arbitrary future reload row is never automatically
+labeled off-topic.
+
+The complete `case-plan.json`, including questions, references, selected IDs,
+policy and hashes, is written before the first generation. Both base and adapter
+then answer all five questions: ten calls and at most 3,840 new tokens. The
+`report.json` contains final-answer text, termination and repetition measures,
+Harmony diagnostics and links to the raw traces. Evaluate the four candidate
+questions separately from the known off-topic control. A lexical match is not
+human relevance approval, and this small, deliberately selected panel does not
+estimate whole-bank accuracy. Successful diagnostic execution still grants no
+qualification and launches no training.
+
+The channel interpretation follows the
+[OpenAI Harmony format](https://developers.openai.com/cookbook/articles/openai-harmony).
+The helper is limited to the current final-prefilled text diagnostic; it is not
+a general tool-call or multimodal Harmony implementation.
 
 ## Fresh restart versus continuation
 

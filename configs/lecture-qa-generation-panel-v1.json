@@ -1,0 +1,37 @@
+{
+  "version": "lecture-qa-generation-panel.v1",
+  "max_examples": 4,
+  "max_reference_tokens": 256,
+  "seed": "lecture-qa-heldout-generation-panel-v1",
+  "negative_control": {
+    "qa_id": "00457c0244a965b7e3a68c98e0c94a2d45fb30ec81e5b7ab7367592f75915fbe",
+    "reason": "The inspected question and reference concern cellular guard theory, outside the modern-AI topic. Retain it as a diagnostic control rather than selecting it into the topical panel."
+  },
+  "groups": [
+    {
+      "id": "architectures",
+      "pattern": "\\b(?:self[- ]attention|multi[- ]head attention|transformer (?:architectures?|models?)|(?:artificial|convolutional|recurrent|deep) neural networks?|multilayer perceptrons?)\\b"
+    },
+    {
+      "id": "training",
+      "pattern": "\\b(?:backpropagation|stochastic gradient descent|Adam optimizer|gradient accumulation|neural network training|deep learning optimization)\\b|\\b(?:neural networks?|deep learning|machine learning)\\b.{0,120}\\b(?:regularization|loss functions?|dropout|overfitting)\\b"
+    },
+    {
+      "id": "language_and_tokens",
+      "pattern": "\\b(?:large language models?|masked language models?|language model pretraining|byte[- ]pair encoding|subword tokenization|word embeddings?|token embeddings?|BERT (?:models?|encoders?))\\b"
+    },
+    {
+      "id": "retrieval",
+      "pattern": "\\b(?:retrieval[- ]augmented generation|BM25|information retrieval|vector databases?|approximate nearest[- ]neighbou?r search)\\b"
+    },
+    {
+      "id": "reinforcement_learning",
+      "pattern": "\\b(?:reinforcement learning|Q[- ]learning|policy gradients?|Bellman equations?|Markov decision processes|Markov decision process|temporal[- ]difference learning)\\b"
+    },
+    {
+      "id": "generative_models",
+      "pattern": "\\b(?:generative adversarial networks?|variational autoencoders?|denoising diffusion|denoising score matching|text[- ]to[- ]image generation|autoregressive language models?)\\b"
+    }
+  ],
+  "scope": "A bounded lexical candidate panel from article-held-out validation data. Selection uses questions and reference answers before model generation. Lexical matches are not human topic approval, relevance probabilities, or a population quality benchmark. No corpus or bank filtering occurs."
+}

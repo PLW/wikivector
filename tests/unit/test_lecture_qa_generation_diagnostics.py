@@ -94,6 +94,7 @@ def setup(tmp_path, monkeypatch):
 
     def generate(loaded, messages, max_new_tokens, *, disable_adapter):
         assert loaded is runtime and disable_adapter is False
+        assert (output / "case-plan.json").is_file()
         active = read_json(output / "report.json")["active_call"]
         calls.append(
             {
@@ -114,8 +115,19 @@ def setup(tmp_path, monkeypatch):
         }
         return "The guards can sense changes in their environment. " * 4
 
+    def trace(loaded, messages, max_new_tokens):
+        answer = train.generate_answer(loaded, messages, max_new_tokens, disable_adapter=False)
+        return {
+            "legacy_decoded_answer": answer,
+            "final_answer": answer,
+            "metrics": dict(loaded.last_generation_metrics),
+            "protocol": {"channels": ["final"], "flags": []},
+            "raw_trace": {"token_ids": [42], "decoded_text": "mocked raw observation"},
+        }
+
     monkeypatch.setattr(train, "load_runtime", load)
     monkeypatch.setattr(train, "generate_answer", generate)
+    monkeypatch.setattr(diagnostics.harmony_diagnostics, "trace_answer", trace)
     monkeypatch.setattr(
         diagnostics, "progress", lambda event, **fields: events.append((event, fields))
     )
@@ -145,6 +157,12 @@ def test_four_calls_use_one_runtime_exact_prompts_and_restore_adapter(setup):
     assert "000-outside-smoke" not in [case["id"] for case in report["cases"]]
     assert report["status"] == "completed" and report["complete"]
     assert report["qualification_granted"] is False
+    assert report["planned_generations"] == 4
+    assert report["raw_generated_token_ids_recorded"] is True
+    assert report["case_plan_sha256"] == file_sha256(setup.output / "case-plan.json")
+    assert "mocked raw observation" not in str(report)
+    for result in report["results"]:
+        assert file_sha256(result["raw_trace"]) == result["raw_trace_sha256"]
     assert all(
         result["generation_metrics"]["generation_limit_reached"] for result in report["results"]
     )
@@ -267,3 +285,73 @@ def test_diagnostic_output_cannot_modify_adapter_directory(setup):
     with pytest.raises(ValueError, match="outside the saved adapter"):
         diagnostics.run_diagnostics(setup.settings, setup.adapter, setup.adapter / "diagnostic")
     assert not setup.loads
+
+
+def test_heldout_panel_is_saved_before_all_ten_calls_and_keeps_control(
+    setup, tmp_path, monkeypatch
+):
+    policy = read_json(
+        Path(__file__).resolve().parents[2] / "configs/lecture-qa-generation-panel-v1.json"
+    )
+    policy["negative_control"]["qa_id"] = "original-reload"
+    policy_path = tmp_path / "panel-policy.json"
+    write_json(policy_path, policy)
+    original_policy_bytes = policy_path.read_bytes()
+    original_load = train.load_runtime
+
+    def load_after_policy_edit(configuration, adapter_path):
+        edited = {**policy, "max_examples": 100}
+        write_json(policy_path, edited, replace=True)
+        return original_load(configuration, adapter_path)
+
+    monkeypatch.setattr(train, "load_runtime", load_after_policy_edit)
+    validation = train.read_rows(setup.settings["data"]["validation_jsonl"])
+    for number, question in enumerate(
+        (
+            "How does self-attention work?",
+            "How does backpropagation work?",
+            "What is byte-pair encoding?",
+            "What does BM25 score?",
+        )
+    ):
+        row = qa(f"dev-{number}", f"new-validation-article-{number}", "A short reference.")
+        row["question"] = question
+        row["messages"][1]["content"] = question
+        validation.append(row)
+    write_rows(setup.settings["data"]["validation_jsonl"], validation)
+    manifest_path = setup.adapter / "runtime_manifest.json"
+    manifest = read_json(manifest_path)
+    manifest["validation_sha256"] = file_sha256(setup.settings["data"]["validation_jsonl"])
+    write_json(manifest_path, manifest, replace=True)
+
+    report = run(setup, max_new_tokens=384, dev_panel_policy=policy_path)
+    assert len(setup.calls) == report["planned_generations"] == 10
+    assert report["dev_panel"]["counts"]["core_examples"] == 4
+    assert report["cases"][-1]["id"] == "original-reload"
+    assert report["cases"][-1]["selection"]["excluded_from_core_panel"]
+    assert all(case["selection"]["article_held_out_from_training"] for case in report["cases"][:-1])
+    assert read_json(setup.output / "case-plan.json")["cases"] == report["cases"]
+    assert report["case_plan_sha256"] == file_sha256(setup.output / "case-plan.json")
+    assert report["qualification_granted"] is False
+    assert (setup.output / "dev-panel-policy.json").read_bytes() == original_policy_bytes
+
+
+def test_nonfinal_text_is_saved_only_in_raw_trace_not_main_report(setup, monkeypatch):
+    def trace(runtime, messages, max_new_tokens):
+        train.generate_answer(runtime, messages, max_new_tokens, disable_adapter=False)
+        return {
+            "legacy_decoded_answer": "INTERNAL_DIAGNOSTIC_TEXT Final answer.",
+            "final_answer": "Final answer.",
+            "metrics": dict(runtime.last_generation_metrics),
+            "protocol": {"channels_observed": ["analysis", "final"], "flags": []},
+            "raw_trace": {
+                "token_ids": [1, 2, 3],
+                "decoded_with_special_tokens": "INTERNAL_DIAGNOSTIC_TEXT",
+            },
+        }
+
+    monkeypatch.setattr(diagnostics.harmony_diagnostics, "trace_answer", trace)
+    report = run(setup)
+    assert "INTERNAL_DIAGNOSTIC_TEXT" not in str(report)
+    assert all(result["answer"] == "Final answer." for result in report["results"])
+    assert "INTERNAL_DIAGNOSTIC_TEXT" in Path(report["results"][0]["raw_trace"]).read_text()

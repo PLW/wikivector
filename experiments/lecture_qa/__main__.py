@@ -279,6 +279,20 @@ def parser() -> argparse.ArgumentParser:
                     action="store_true",
                     help="Also exclude QAs from exact passages marked unusable in verified current and prior reviews",
                 )
+                semantic = command.add_mutually_exclusive_group()
+                semantic.add_argument("--semantic-audit-dir", type=nonempty_path)
+                semantic.add_argument("--semantic-audit-report", type=nonempty_path)
+                command.add_argument(
+                    "--semantic-threshold",
+                    type=float,
+                    help="Apply an inclusive cosine cutoff from a verified saved semantic audit",
+                )
+                command.add_argument(
+                    "--semantic-policy",
+                    choices=("both", "qa", "passage"),
+                    default="both",
+                    help="Require both QA and source scores (default), QA only, or source only",
+                )
         elif name == "semantic-audit":
             banks = command.add_mutually_exclusive_group(required=True)
             banks.add_argument("--qa-bank", type=nonempty_path)
@@ -458,6 +472,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "revise-bank":
         from .bank_revision import revise_bank
 
+        semantic_dir = (
+            artifact_directory(
+                args.semantic_audit_dir, args.semantic_audit_report, kind="semantic audit"
+            )
+            if args.semantic_audit_dir is not None or args.semantic_audit_report is not None
+            else None
+        )
         report = revise_bank(
             config,
             args.qa_bank,
@@ -467,6 +488,9 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
             orphan_policy=args.orphan_policy,
             exclude_unusable_sources=args.exclude_unusable_sources,
+            semantic_audit_dir=semantic_dir,
+            semantic_threshold=args.semantic_threshold,
+            semantic_policy=args.semantic_policy,
         )
     elif args.command == "semantic-audit":
         from .semantic_audit import audit_semantic_relevance

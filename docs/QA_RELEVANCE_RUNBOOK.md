@@ -268,6 +268,63 @@ arm. Test questions and held-out test articles are excluded from this semantic
 audit; source-ID consistency removals remain an explicitly recorded cohort
 change in the bank revision.
 
+## 7. Publish the first trial at 0.76 and start H100 training
+
+The chosen first-trial rule is **QA score >= 0.76 and source-passage score >=
+0.76**. This step applies the already saved scores; it does not rerun the
+encoder, generate new QA, or require another manual review.
+
+Use the same parent bank and review packet that supplied the semantic audit.
+The new revision combines explicit human QA/source exclusions with the cutoff,
+then applies the chosen known-source coverage policy. An earlier source-only
+revision can remain archived; this combined revision is a new immutable bank.
+
+```bash
+cd "$HOME/dev/wikivector"
+git pull --ff-only origin main
+
+trial_revision_args=(
+  --config configs/lecture-qa-full-v1.json
+  --bank-report "$HOME/lecture-qa-full-revised-bank.json"
+  --packet-dir "$HOME/web/qa-full-relevance-v1/review"
+  --review-import-report "$HOME/lecture-qa-full-relevance-review-import.json"
+  --exclude-unusable-sources
+  --semantic-audit-report "$HOME/lecture-qa-full-semantic-audit.json"
+  --semantic-threshold 0.76
+  --semantic-policy both
+  --orphan-policy exclude
+)
+
+if bash scripts/lecture_qa_runbook.sh revise-bank "${trial_revision_args[@]}" \
+    --dry-run > "$HOME/lecture-qa-full-threshold-076-plan.json"
+then
+  bash scripts/lecture_qa_runbook.sh revise-bank "${trial_revision_args[@]}" \
+    > "$HOME/lecture-qa-full-threshold-076-bank.json"
+  cat "$HOME/lecture-qa-full-threshold-076-bank.json"
+else
+  cat "$HOME/lecture-qa-full-threshold-076-plan.json"
+  printf '%s\n' 'Selection blocked; inspect the reported input or split problem.' >&2
+fi
+```
+
+The report gives raw threshold eligibility and final train/dev/test counts.
+Those are distinct: human exclusions can remove threshold-passing rows, and
+known-source dev/test questions can lose their remaining training passage.
+Every exclusion is attributed to its actual cause without double-counting.
+
+Human-accepted examples below the trial cutoff are reported explicitly. Their
+review judgments are retained unchanged; exclusion from this trial does not
+relabel them as bad examples. The threshold does not score test questions or
+held-out test articles. Only the explicit source-ID coverage policy may remove
+known-source test rows, and all comparison arms must use that same cohort.
+
+Continue with [the first H100 trial runbook](QA_H100_FIRST_TRIAL.md). It transfers
+the saved corpus and selected bank, binds local paths on the H100, loads the
+configured pinned model, and runs inspect, a 20-step smoke check, independent
+reload, full training, reload, and the development comparison in sequence. A
+passing check advances automatically; a failed check preserves its diagnostics
+and stops before the dependent stage. No additional teacher calls are made.
+
 ## Configuration and limits
 
 `configs/lecture-qa-relevance-v1.json` is separate from historical screening

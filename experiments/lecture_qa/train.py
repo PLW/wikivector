@@ -634,7 +634,9 @@ def adapter_placement_report(
 def _training_imports() -> tuple[Any, Any]:
     check_recipe()
     # Unsloth must patch Transformers before Transformers / PEFT are imported.
-    from unsloth import FastLanguageModel  # type: ignore[import-not-found]
+    # GPT-OSS uses FastModel. FastLanguageModel dispatches loading to it, but
+    # inherits Llama mode helpers, which mishandle forwarded PEFT attributes.
+    from unsloth import FastModel  # type: ignore[import-not-found]
 
     # isort: split
     import torch  # type: ignore[import-not-found]
@@ -645,7 +647,7 @@ def _training_imports() -> tuple[Any, Any]:
         raise RuntimeError("Expose exactly one CUDA GPU, e.g. CUDA_VISIBLE_DEVICES=0")
     if not torch.cuda.is_bf16_supported():
         raise RuntimeError("This recipe requires native bfloat16 support")
-    return FastLanguageModel, torch
+    return FastModel, torch
 
 
 @dataclass
@@ -659,8 +661,12 @@ class Runtime:
 
 
 def load_runtime(
-    config: str | Path | dict[str, Any], adapter_path: str | Path | None = None
+    config: str | Path | dict[str, Any],
+    adapter_path: str | Path | None = None,
+    *,
+    training: bool = False,
 ) -> Runtime:
+    """Load for inference, or defer training mode until adapters are attached."""
     config = read_config(config)
     snapshot = resolve_model_snapshot(config)
     if adapter_path is not None:
@@ -729,7 +735,8 @@ def load_runtime(
     ):
         raise ValueError("Reloaded adapter tokenizer differs from the training tokenizer")
     inspect_quantization(model.config, config)
-    fast_model.for_inference(model)
+    if not training:
+        fast_model.for_inference(model)
     return Runtime(
         model,
         tokenizer,
@@ -854,7 +861,7 @@ def run_training(config: dict[str, Any], mode: str, max_steps: int | None = None
         # Include long real examples to exercise memory; this is not a quality benchmark.
         train_rows = sorted(train_rows, key=lambda row: len(row["input_ids"]), reverse=True)[:128]
         val_rows = sorted(val_rows, key=lambda row: len(row["input_ids"]), reverse=True)[:32]
-    runtime = load_runtime(config)
+    runtime = load_runtime(config, training=True)
     # Unsloth may fix the native tokenizer. Require the same template and token IDs
     # as preflight so the measured loss mask belongs to the model's actual tokenizer.
     if str(runtime.tokenizer.chat_template) != str(tokenizer.chat_template):

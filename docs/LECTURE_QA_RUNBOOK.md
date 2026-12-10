@@ -320,6 +320,13 @@ present before importing the training stack. Keep the same `HF_HOME` and
 [first-trial coordinator](QA_H100_FIRST_TRIAL.md) performs the complete prefetch
 and these stages automatically.
 
+The pinned GPT-OSS recipe uses Unsloth's public `FastModel` API throughout.
+Training loads defer generation mode, attach the LoRA adapters, then enable
+native GPT-OSS training mode. Loss-only validation uses the Trainer's ordinary
+evaluation mode; independent adapter reload uses native inference mode. This
+keeps PEFT attribute forwarding, gradient checkpointing, and logits policy
+consistent across the training and generation paths.
+
 The runtime uses the model's native Harmony template with a fixed template
 date and an explicit final-answer channel. It trains only the assistant answer
 and native termination token, without invented reasoning traces. No example is

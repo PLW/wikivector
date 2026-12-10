@@ -23,10 +23,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from . import train
-from .common import file_sha256, fingerprint, read_json, write_json
+from . import generation_panel, harmony_diagnostics, train
+from .common import file_sha256, fingerprint, read_json, write_bytes, write_json
 
-VERSION = "lecture-qa-generation-diagnostics.v1"
+VERSION = "lecture-qa-generation-diagnostics.v2"
 CORE_TOPIC = re.compile(
     r"\b(?:neural networks?|transformers?|large language models?|language models?|"
     r"self.attention|backpropagation|fine.tuning|tokenization|reinforcement learning|"
@@ -283,6 +283,7 @@ def run_diagnostics(
     *,
     max_new_tokens: int = 128,
     progress_interval_seconds: float = 30,
+    dev_panel_policy: str | Path | None = None,
 ) -> dict[str, Any]:
     settings = train.read_config(config)
     if (
@@ -324,6 +325,8 @@ def run_diagnostics(
     reload_path = adapter.parent / "reload_report.json"
     reload_report = read_json(reload_path)
     artifacts = _artifact_hashes(adapter)
+    policy_path = Path(dev_panel_policy).expanduser().resolve() if dev_panel_policy else None
+    policy_bytes = policy_path.read_bytes() if policy_path else None
     identity_spec = {
         "version": VERSION,
         "configuration_sha256": fingerprint(settings),
@@ -333,8 +336,16 @@ def run_diagnostics(
         "backend": "existing",
         "diagnostic_implementation_sha256": file_sha256(__file__),
         "generation_implementation_sha256": file_sha256(train.__file__),
+        "harmony_diagnostics_implementation_sha256": file_sha256(harmony_diagnostics.__file__),
+        "dev_panel_implementation_sha256": file_sha256(generation_panel.__file__),
+        "dev_panel_policy_sha256": hashlib.sha256(policy_bytes).hexdigest()
+        if policy_bytes is not None
+        else None,
     }
     output.mkdir(parents=True, exist_ok=True, mode=0o700)
+    frozen_policy = output / "dev-panel-policy.json"
+    if policy_bytes is not None:
+        write_bytes(frozen_policy, policy_bytes)
     report: dict[str, Any] = {
         "operation": "diagnose-generation",
         "identity": fingerprint(identity_spec),
@@ -356,18 +367,21 @@ def run_diagnostics(
             "mode": training_report["mode"],
             "status": training_report["status"],
             "optimizer_steps": steps,
-            "control_scope": "Member of the longest-128 smoke subset; this alone does not prove "
+            "control_scope": "The development panel uses validation examples with the existing smoke weights."
+            if policy_path
+            else "Member of the longest-128 smoke subset; this alone does not prove "
             "the optimizer visited that row in a short run.",
         },
         "cases": [],
         "results": [],
         "errors": [],
-        "note": "Four bounded generations compare base and saved adapter on identical prompts. "
-        "A shorter-budget truncation is inconclusive. This does not qualify an adapter "
-        "or start training. Reference answers are recorded separately from model inputs.",
-        "raw_generated_token_ids_recorded": False,
-        "raw_token_limitation": "The unchanged generate_answer helper returns decoded text and "
-        "termination metrics, not generated token IDs.",
+        "note": "Bounded generations compare base and saved adapter on identical prompts. "
+        "The case plan is saved before generation. Truncation alone is inconclusive. "
+        "This does not qualify an adapter or start training. References are not model inputs. "
+        "Displayed answers are parsed final-channel text; inspect protocol flags separately.",
+        "raw_generated_token_ids_recorded": True,
+        "raw_trace_scope": "Raw token IDs, complete decoded output and non-final channels are "
+        "kept in separate trace files for diagnosis, not included as answers in this report.",
     }
     report_path = output / "report.json"
 
@@ -391,7 +405,29 @@ def run_diagnostics(
         _require_adapter_state(initial_state, enabled=True)
         write_json(output / "initial-adapter-state.json", initial_state)
         report["initial_adapter_state"] = _state_summary(initial_state)
-        cases = select_cases(runtime, reload_report, max_new_tokens)
+        if policy_path:
+            panel = generation_panel.select_dev_panel(
+                runtime, reload_report, frozen_policy, max_new_tokens
+            )
+            if (
+                file_sha256(frozen_policy) != identity_spec["dev_panel_policy_sha256"]
+                or panel["policy"]["sha256"] != identity_spec["dev_panel_policy_sha256"]
+            ):
+                raise ValueError("Development panel policy changed during diagnosis")
+            report["dev_panel"] = {key: value for key, value in panel.items() if key != "cases"}
+            cases = [
+                _prompt_case(
+                    runtime.tokenizer,
+                    settings,
+                    item["row"],
+                    name=item["name"],
+                    selection=item["selection"],
+                    budget=max_new_tokens,
+                )
+                for item in panel["cases"]
+            ]
+        else:
+            cases = select_cases(runtime, reload_report, max_new_tokens)
         for case in cases:
             case_path = output / "cases" / (case["name"] + ".json")
             write_json(case_path, case)
@@ -415,6 +451,22 @@ def run_diagnostics(
                 }
             )
             report["cases"][-1]["details"] = str(case_path)
+        case_plan = {
+            "diagnostic_identity": report["identity"],
+            "max_new_tokens": max_new_tokens,
+            "arms": ["base", "adapter"],
+            "cases": report["cases"],
+            "dev_panel": report.get("dev_panel"),
+        }
+        write_json(output / "case-plan.json", case_plan)
+        report["case_plan_sha256"] = file_sha256(output / "case-plan.json")
+        report["planned_generations"] = 2 * len(cases)
+        progress(
+            "case_plan_saved",
+            cases=len(cases),
+            generations=report["planned_generations"],
+            path=str(output / "case-plan.json"),
+        )
         save()
         for case in cases:
             for arm in ("base", "adapter"):
@@ -442,13 +494,19 @@ def run_diagnostics(
                         with heartbeat(
                             progress_interval_seconds, phase="generate", **report["active_call"]
                         ):
-                            answer = train.generate_answer(
-                                runtime, case["messages"], max_new_tokens, disable_adapter=False
+                            observation = harmony_diagnostics.trace_answer(
+                                runtime, case["messages"], max_new_tokens
                             )
+                        trace_path = output / "traces" / f"{case['name']}-{arm}.json"
+                        write_json(trace_path, observation["raw_trace"])
+                        answer = observation["final_answer"]
                         result.update(
                             status="observed",
                             answer=answer,
-                            generation_metrics=dict(runtime.last_generation_metrics),
+                            generation_metrics=observation["metrics"],
+                            harmony=observation["protocol"],
+                            raw_trace=str(trace_path),
+                            raw_trace_sha256=file_sha256(trace_path),
                             repetition=repetition_observation(answer),
                         )
                 except Exception as error:
@@ -515,6 +573,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--adapter", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument(
+        "--dev-panel-policy", help="Fixed held-out dev panel and negative control policy"
+    )
     arguments = parser.parse_args(argv)
     try:
         report = run_diagnostics(
@@ -522,6 +583,7 @@ def main(argv: list[str] | None = None) -> int:
             arguments.adapter,
             arguments.output,
             max_new_tokens=arguments.max_new_tokens,
+            dev_panel_policy=arguments.dev_panel_policy,
         )
     except KeyboardInterrupt:
         print(

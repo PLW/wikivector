@@ -47,7 +47,7 @@ Isolated H100 environment and qualification:
   inspect --config BOUND_TRAINING.json
   smoke --config BOUND_TRAINING.json --max-steps 20
   reload --config BOUND_TRAINING.json --adapter SMOKE_ADAPTER_DIR
-  diagnose-generation --config BOUND_TRAINING.json --adapter SMOKE_ADAPTER_DIR --output NEW_DIR
+  diagnose-generation --config BOUND_TRAINING.json --adapter SMOKE_ADAPTER_DIR --output NEW_DIR [--dev-panel-policy POLICY.json] [--max-new-tokens 384]
                                   compares base and saved adapter without rerunning training
   train --config BOUND_TRAINING.json
   reload --config BOUND_TRAINING.json --adapter TRAIN_ADAPTER_DIR
@@ -59,6 +59,9 @@ WV_QA_PYTHON selects Python for all commands; activate the training venv or set 
 to that venv's Python before inspect/smoke/train/reload/diagnose-generation/evaluate.
 diagnose-generation writes a separate diagnostic report and preserves the saved
 adapter and failed reload report. It does not qualify a model or advance training.
+It records raw output tokens separately and parses the final-channel answer.
+The optional dev-panel policy fixes held-out questions before generation and
+keeps its explicitly identified out-of-scope control separate from that panel.
 setup-training uses WV_TRAIN_PYTHON (default python3.12) to create its venv.
 Generation calls the configured paid teacher; its default cap is five requests.
 For the fixed five-passage smoke test, pass --config configs/lecture-qa-smoke-v1.json

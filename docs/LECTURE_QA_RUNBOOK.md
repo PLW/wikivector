@@ -274,13 +274,35 @@ export WV_TRAIN_VENV="$HOME/.venvs/wikivector-gptoss"
 bash scripts/lecture_qa_runbook.sh setup-training
 export WV_QA_PYTHON="$WV_TRAIN_VENV/bin/python"
 
+# Cache the pinned tokenizer/config for the CPU inspection.
+HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 "$WV_QA_PYTHON" - "$WV_TRAIN_CONFIG" <<'PY'
+import json
+import sys
+from pathlib import Path
+from huggingface_hub import snapshot_download
+
+config = json.loads(Path(sys.argv[1]).read_text())
+print(snapshot_download(repo_id=config['model'], revision=config['model_revision'],
+                        allow_patterns=['*.json', '*.jinja', '*.tiktoken']))
+PY
 bash scripts/lecture_qa_runbook.sh inspect --config "$WV_TRAIN_CONFIG"
+
+# Cache the complete pinned checkpoint before GPU stages; reuse existing files.
+HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 "$WV_QA_PYTHON" - "$WV_TRAIN_CONFIG" <<'PY'
+import json
+import sys
+from pathlib import Path
+from huggingface_hub import snapshot_download
+
+config = json.loads(Path(sys.argv[1]).read_text())
+print(snapshot_download(repo_id=config['model'], revision=config['model_revision']))
+PY
 bash scripts/lecture_qa_runbook.sh smoke --config "$WV_TRAIN_CONFIG" --max-steps 20
 bash scripts/lecture_qa_runbook.sh reload --config "$WV_TRAIN_CONFIG" \
   --adapter "$WV_TRAIN_OUTPUT/smoke/adapter"
 ```
 
-`inspect` downloads the pinned tokenizer/config, not the 120B weights. It
+`inspect` reads the cached pinned tokenizer/config without loading model weights. It
 measures actual token lengths, checks article separation and answer-only loss
 masks, and reports whole-example dropping. `smoke` loads the model and exercises
 long real examples. It verifies frozen base weights, matched adapter groups,
@@ -289,6 +311,14 @@ observed input/supervised tokens per second, and CUDA memory peaks. `reload`
 uses a new process and requires a nonempty response with native Harmony turn
 termination. A failed qualification is a concrete integration task; do not
 infer that success importing packages proves the recipe works.
+
+Inspection, training, reload, and evaluation resolve the configured immutable
+revision to its local Hugging Face snapshot and use `local_files_only=True`.
+The GPU stages also verify that the checkpoint's required weight shards are
+present before importing the training stack. Keep the same `HF_HOME` and
+`HF_HUB_CACHE` settings for prefetch and execution. The
+[first-trial coordinator](QA_H100_FIRST_TRIAL.md) performs the complete prefetch
+and these stages automatically.
 
 The runtime uses the model's native Harmony template with a fixed template
 date and an explicit final-answer channel. It trains only the assistant answer

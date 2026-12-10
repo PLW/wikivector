@@ -138,8 +138,23 @@ The launcher uses Hugging Face's standard cache defaults, including XDG
 settings, and preserves explicit `HF_HOME` / `HF_HUB_CACHE` values. If the earlier
 download used a custom path, restore those environment settings before launching.
 Prefetch requests the same pinned snapshot and reuses cached files. Later stages
-run with Hugging Face offline mode enabled. The launcher makes no teacher-generation
-requests.
+resolve that exact snapshot in the cache, verify the required files and weight
+shards are present, and pass its local directory to the tokenizer and model
+loaders with `local_files_only=True`. They run with Hugging Face offline mode
+enabled. Adapter reload binds the base to the same snapshot using a temporary
+local view; the saved adapter keeps its portable repository ID and pinned
+revision. The launcher makes no teacher-generation requests.
+
+### If an earlier run failed with `OfflineModeIsEnabled`
+
+The previous loader passed the repository name to Unsloth after prefetching.
+Our pinned Unsloth version performs a Hub file listing for a repository name,
+which fails when offline mode is enabled even if the checkpoint is cached.
+The current loader passes the pinned local snapshot instead, including during
+adapter reload. Pull `main` and run the `h100-restart` block above to use the
+correction. The existing model cache and selected bank are reused; the new trial
+starts smoke training from scratch. The launcher controls offline mode for each
+stage, so changing it in the interactive shell does not fix the earlier loader.
 
 ## 4. Reports and completion
 

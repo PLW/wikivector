@@ -271,6 +271,7 @@ def main(argv=None):
         "binding_identity": binding["identity"],
         "training_config_sha256": digest(binding["training_config"]),
         "training_implementation_sha256": digest(repo / "experiments/lecture_qa/train.py"),
+        "model_snapshot_implementation_sha256": digest(repo / "experiments/lecture_qa/model_snapshot.py"),
         "evaluation_implementation_sha256": digest(repo / "experiments/lecture_qa/evaluate.py"),
     }
     state_path = trial / "trial-report.json"

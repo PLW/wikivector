@@ -26,6 +26,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from .model_snapshot import local_adapter_view, resolve_model_snapshot
+
 MODEL_ID = "unsloth/gpt-oss-120b-unsloth-bnb-4bit"
 IGNORE_INDEX = -100
 ATTENTION_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj"]
@@ -660,16 +662,7 @@ def load_runtime(
     config: str | Path | dict[str, Any], adapter_path: str | Path | None = None
 ) -> Runtime:
     config = read_config(config)
-    fast_model, torch = _training_imports()
-    from transformers import AutoConfig
-
-    quantization = inspect_quantization(
-        AutoConfig.from_pretrained(
-            config["model"], revision=config["model_revision"], trust_remote_code=False
-        ),
-        config,
-    )
-    model_name = config["model"]
+    snapshot = resolve_model_snapshot(config)
     if adapter_path is not None:
         adapter_path = Path(adapter_path).resolve()
         manifest = json.loads((adapter_path / "runtime_manifest.json").read_text(encoding="utf-8"))
@@ -687,20 +680,43 @@ def load_runtime(
         )
         if adapter_config.get("revision") != config["model_revision"]:
             raise ValueError("Saved adapter must pin the exact base model revision")
-        model_name = str(adapter_path)
-    model, tokenizer = fast_model.from_pretrained(
-        model_name=model_name,
-        revision=config["model_revision"],
-        max_seq_length=config["loader"]["max_seq_length"],
-        dtype=torch.bfloat16,
-        load_in_4bit=True,
-        full_finetuning=False,
-        trust_remote_code=False,
-        use_exact_model_name=True,
-        device_map={"": 0},
-        fast_inference=False,
-        use_gradient_checkpointing="unsloth",
+        if adapter_config.get("base_model_name_or_path") != config["model"]:
+            raise ValueError("Saved adapter must name the configured base model repository")
+    fast_model, torch = _training_imports()
+    from transformers import AutoConfig
+
+    quantization = inspect_quantization(
+        AutoConfig.from_pretrained(
+            str(snapshot),
+            revision=config["model_revision"],
+            trust_remote_code=False,
+            local_files_only=True,
+        ),
+        config,
     )
+    # Pinned Unsloth performs a Hub listing for repository IDs even in offline
+    # mode. Its adapter path also drops the base revision. Use the actual cached
+    # snapshot throughout, with a private adapter view to preserve the portable
+    # saved metadata and Unsloth's native adapter post-patching behavior.
+    with (
+        local_adapter_view(adapter_path, snapshot)
+        if adapter_path is not None
+        else contextlib.nullcontext(snapshot)
+    ) as model_path:
+        model, tokenizer = fast_model.from_pretrained(
+            model_name=str(model_path),
+            revision=config["model_revision"],
+            max_seq_length=config["loader"]["max_seq_length"],
+            dtype=torch.bfloat16,
+            load_in_4bit=True,
+            full_finetuning=False,
+            trust_remote_code=False,
+            local_files_only=True,
+            use_exact_model_name=True,
+            device_map={"": 0},
+            fast_inference=False,
+            use_gradient_checkpointing="unsloth",
+        )
     tokenizer.padding_side = "right"
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -806,6 +822,7 @@ def generate_answer(
 
 
 def run_training(config: dict[str, Any], mode: str, max_steps: int | None = None) -> dict[str, Any]:
+    snapshot = resolve_model_snapshot(config)
     fast_model, torch = _training_imports()
     from transformers import AutoConfig, AutoTokenizer, Trainer, TrainerCallback, TrainingArguments
 
@@ -815,12 +832,18 @@ def run_training(config: dict[str, Any], mode: str, max_steps: int | None = None
             f"Refusing to overwrite existing run: {target}; choose a new outputdir"
         )
     tokenizer = AutoTokenizer.from_pretrained(  # type: ignore[no-untyped-call]
-        config["model"], revision=config["model_revision"], trust_remote_code=False
+        str(snapshot),
+        revision=config["model_revision"],
+        trust_remote_code=False,
+        local_files_only=True,
     )
     train_rows, val_rows, inspection = preflight(tokenizer, config)
     inspection["quantization"] = inspect_quantization(
         AutoConfig.from_pretrained(
-            config["model"], revision=config["model_revision"], trust_remote_code=False
+            str(snapshot),
+            revision=config["model_revision"],
+            trust_remote_code=False,
+            local_files_only=True,
         ),
         config,
     )
@@ -1048,15 +1071,22 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     config = read_config(arguments.config)
     if arguments.mode == "inspect":
+        snapshot = resolve_model_snapshot(config, require_weights=False)
         from transformers import AutoConfig, AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(  # type: ignore[no-untyped-call]
-            config["model"], revision=config["model_revision"], trust_remote_code=False
+            str(snapshot),
+            revision=config["model_revision"],
+            trust_remote_code=False,
+            local_files_only=True,
         )
         _, _, report = preflight(tokenizer, config)
         report["quantization"] = inspect_quantization(
             AutoConfig.from_pretrained(
-                config["model"], revision=config["model_revision"], trust_remote_code=False
+                str(snapshot),
+                revision=config["model_revision"],
+                trust_remote_code=False,
+                local_files_only=True,
             ),
             config,
         )

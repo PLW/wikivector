@@ -507,7 +507,7 @@ def run_evaluation(
         "environment": environment_snapshot(),
         "implementation_sha256": {
             name: file_sha256(Path(__file__).with_name(name))
-            for name in ("evaluate.py", "train.py", "bm25.py")
+            for name in ("evaluate.py", "train.py", "model_snapshot.py", "bm25.py")
         },
         "qa_manifest_sha256": file_sha256(bank / "manifest.json"),
         "train_sha256": file_sha256(training["data"]["train_jsonl"]),

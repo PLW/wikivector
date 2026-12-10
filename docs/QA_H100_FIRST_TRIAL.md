@@ -204,6 +204,93 @@ zero few-shot QA demonstrations. Those are different parameters. Held-out
 article and known-source results remain separate. Final test evaluation is not
 launched by this script.
 
+## Diagnose a repetitive answer after adapter reload
+
+If the reload prints an answer, the model loaded and generated tokens. A report
+with `ended_with_turn_token: false` and `generation_limit_reached: true` means
+the generation check stopped at its token budget without a native end-of-turn
+token. Repeated sentences are an additional quality problem. Neither low
+teacher-forced validation loss nor successfully loading weights establishes
+that free generation works well.
+
+Keep the completed smoke adapter for diagnosis. Use the isolated command below;
+it does not rerun training, change the reload result, or advance the coordinator.
+It compares the same quantized base with its adapter disabled and enabled on
+two saved questions: the failed reload question and an example from the actual
+longest-128 smoke-training subset. Reference answers are recorded for inspection
+and are never included in the generation prompt. The command verifies the saved
+training/validation hashes and tokenizer template before comparing outputs.
+
+Run **on the H100** after the failed trial has stopped:
+
+```bash
+bash -euo pipefail <<'H100_DIAGNOSE'
+cd "$HOME/dev/wikivector"
+git pull --ff-only origin main
+export WV_QA_PYTHON="$HOME/.venvs/wikivector-gptoss/bin/python"
+export CUDA_VISIBLE_DEVICES=0
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+
+# Resolve the latest trial's existing training configuration and saved adapter.
+WV_TRAIN_CONFIG="$("$WV_QA_PYTHON" - <<'PY'
+import json
+from pathlib import Path
+
+receipt = json.loads((Path.home() / 'wikivector-run-logs/h100-trial.latest.json').read_text())
+trial = json.loads(Path(receipt['trial_report']).read_text())
+config = Path(trial['binding']['training_config'])
+assert config.is_file(), config
+print(config)
+PY
+)"
+WV_SMOKE_ADAPTER="$("$WV_QA_PYTHON" - "$WV_TRAIN_CONFIG" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+config = json.loads(Path(sys.argv[1]).read_text())
+adapter = Path(config['outputdir']) / 'smoke/adapter'
+assert (adapter / 'runtime_manifest.json').is_file(), adapter
+assert (adapter.parent / 'reload_report.json').is_file(), adapter.parent
+print(adapter)
+PY
+)"
+mkdir -p "$HOME/wikivector-run-logs"
+WV_DIAG_ROOT="$(mktemp -d "$HOME/wikivector-run-logs/generation-diagnostic.XXXXXX")"
+printf 'Configuration: %s\nAdapter: %s\nDiagnostic directory: %s\n' \
+  "$WV_TRAIN_CONFIG" "$WV_SMOKE_ADAPTER" "$WV_DIAG_ROOT"
+
+bash scripts/lecture_qa_runbook.sh diagnose-generation \
+  --config "$WV_TRAIN_CONFIG" \
+  --adapter "$WV_SMOKE_ADAPTER" \
+  --max-new-tokens 128 \
+  --output "$WV_DIAG_ROOT/report" \
+  2>&1 | tee "$WV_DIAG_ROOT/run.log"
+printf 'Saved diagnostic report: %s\n' "$WV_DIAG_ROOT/report/report.json"
+H100_DIAGNOSE
+```
+
+The log reports progress while waiting for GPU generation. The diagnostic saves
+each result as it finishes. Its four generations have a total cap of 512 new
+tokens; loading and the first generation can add overhead. A 128-token cutoff is
+deliberately short: hitting it alone does not prove a fault. Inspect repetition,
+answer content, and whether the native ending appears. The command finishing
+successfully means the diagnostic completed, not that the adapter is qualified.
+
+| Observation on the identical prompts | Next investigation |
+|---|---|
+| Base is coherent; adapter repeats | Adapter behavior, training objective and optimization; verify with a fresh base-only load if necessary |
+| Both repeat | Shared prompt/decoding path, inference implementation and base checkpoint |
+| Training example works; failed validation question does not | Question/source relevance and generalization; inspect more dev examples before accepting the model |
+| Both produce coherent, terminated answers | Reproduce the original budget and inspect further dev examples before qualifying reload |
+
+These observations narrow the cause; two questions are not a quality benchmark.
+The original reload check uses the first fitting validation row, which need not
+be one of the 32 longest rows used for smoke validation. A biology question also
+warrants inspecting its retained source; the cosine cutoff does not guarantee
+that every retained example is relevant to modern AI.
+
 ## Fresh restart versus continuation
 
 Use `h100-restart` for the requested clean start: each invocation creates fresh

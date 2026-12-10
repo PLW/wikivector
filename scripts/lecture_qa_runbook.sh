@@ -40,6 +40,8 @@ CPU/data steps, in order:
 
 Isolated H100 environment and qualification:
   setup-training                  installs into WV_TRAIN_VENV (explicit operation)
+  h100-restart --bank-report SELECTED_BANK.json [--log-dir LOG_DIR]
+                                  stops this experiment's old work and starts a fresh detached trial
   h100-trial --bank-report SELECTED_BANK.json [--trial-tag TAG]
                                   runs the selected first trial through dev comparison
   inspect --config BOUND_TRAINING.json
@@ -120,6 +122,9 @@ USAGE
     ;;
   h100-trial)
     exec bash "$repo_root/scripts/lecture_qa_h100_trial.sh" "$@"
+    ;;
+  h100-restart)
+    exec bash "$repo_root/scripts/lecture_qa_h100_restart.sh" "$@"
     ;;
   inspect|smoke|train|reload)
     exec "$qa_python" -m experiments.lecture_qa.train --mode "$operation" "$@"

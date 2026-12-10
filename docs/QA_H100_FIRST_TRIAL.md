@@ -100,9 +100,10 @@ The launcher resolves the bank under the H100's local experiment directory
 using its identity. It verifies the transferred `revision.json` against the
 saved report; it does not follow the A10 absolute `output` path in that report.
 
-## 3. Launch the complete trial on the H100
+## 3. Start or cleanly restart the trial on the H100
 
-Run this block **on the H100**. Use the already installed training environment.
+Run this block **on the H100**. It starts a fresh trial, including when an earlier
+attempt was interrupted. Use the already installed training environment.
 The GPU check rejects an A10 or a device substantially smaller than an H100
 80 GB before the model download. It does not require an exact 80 GiB reading.
 
@@ -113,53 +114,58 @@ git pull --ff-only origin main
 export WV_QA_PYTHON="$HOME/.venvs/wikivector-gptoss/bin/python"
 export CUDA_VISIBLE_DEVICES=0
 
-# Existing HF_HOME / HF_HUB_CACHE settings are honored automatically.
-
-mkdir -p "$HOME/wikivector-run-logs"
-
-nohup bash scripts/lecture_qa_runbook.sh h100-trial \
+if bash scripts/lecture_qa_runbook.sh h100-restart \
   --config configs/lecture-qa-full-v1.json \
-  --bank-report "$HOME/lecture-qa-full-threshold-076-bank.json" \
-  --trial-tag threshold-076-v1 \
-  >> "$HOME/wikivector-run-logs/threshold-076-v1.log" 2>&1 < /dev/null &
-
-printf '%s\n' "$!" > "$HOME/wikivector-run-logs/threshold-076-v1.pid"
-tail -f "$HOME/wikivector-run-logs/threshold-076-v1.log"
+  --bank-report "$HOME/lecture-qa-full-threshold-076-bank.json"
+then
+  tail -n 30 -F "$HOME/wikivector-run-logs/h100-trial.latest.log"
+fi
 ```
 
-`Ctrl-C` exits `tail`; it does not stop the detached trial. The log is appended
-on a later launch, preserving earlier diagnostics. The direct equivalent is
-`bash scripts/lecture_qa_h100_trial.sh` with the same arguments.
+The restart command checks the selected bank, stops matching old coordinator
+and worker processes, and starts a detached trial with a new tag, training
+output directory, and log. It also identifies a model download left running
+after its coordinator exited. Process matching is limited to this checkout,
+experiment, and selected bank. Existing partial training is not resumed.
+
+The command prints the new PID, tag, log path, and monitor command. The stable
+`h100-trial.latest.log` link points to the new log, so old error lines do not
+appear as current failures. `Ctrl-C` exits `tail`; it does not stop the detached
+trial. The direct entry point is `bash scripts/lecture_qa_h100_restart.sh` with
+the same arguments. No outer `nohup`, background `&`, or manual PID file is needed.
 
 The launcher uses Hugging Face's standard cache defaults, including XDG
 settings, and preserves explicit `HF_HOME` / `HF_HUB_CACHE` values. If the earlier
 download used a custom path, restore those environment settings before launching.
-Prefetch requests the same pinned snapshot and reuses cached files. Later stages run with Hugging Face
-offline mode enabled. The launcher makes no teacher-generation requests.
+Prefetch requests the same pinned snapshot and reuses cached files. Later stages
+run with Hugging Face offline mode enabled. The launcher makes no teacher-generation
+requests.
 
 ## 4. Reports and completion
 
-The fixed trial report is:
+The current launch details are:
 
 ```bash
-cat "$HOME/dev/wikivector/data/lecture-qa-full-v1/h100-trials/threshold-076-v1/trial-report.json"
+cat "$HOME/wikivector-run-logs/h100-trial.latest.json"
 ```
 
-It records the bank identity, binding, selected GPU, and checksummed completed
-stages. `status: "completed"` means all seven stages passed, including the
+This records `pid`, `trial_tag`, `log`, `bank_identity`, and `trial_report`.
+It is a launch receipt; its initial `status: "launched"` is not a live process check.
+The referenced trial report records the bank binding, selected GPU, and completed
+stages. Its `status: "completed"` means all seven stages passed, including the
 development comparison. Training and evaluation paths are recorded directly
-in this report; the binding is also in `binding.json` alongside it.
+in that report; the binding is also in `binding.json` alongside it.
 
 | Stage | Artifact |
 |---|---|
-| Bank and BM25 binding | `h100-trials/threshold-076-v1/binding.json`, `index.json` |
+| Bank and BM25 binding | `h100-trials/<trial_tag>/binding.json`, `index.json` |
 | Tokenization and masks | `<training_output>/preflight.json` |
 | Smoke training | `<training_output>/smoke/training_report.json` |
 | Smoke adapter reload | `<training_output>/smoke/reload_report.json` |
 | Full training | `<training_output>/train/training_report.json` |
 | Saved adapter | `<training_output>/train/adapter/` |
 | Full adapter reload | `<training_output>/train/reload_report.json` |
-| Development comparison | `h100-trials/threshold-076-v1/evaluation-report.json` |
+| Development comparison | `h100-trials/<trial_tag>/evaluation-report.json` |
 
 The comparison uses **base, BM25 RAG and QLoRA** on the same development questions,
 up to the configured 100 per track. The BM25 index contains the retained
@@ -168,21 +174,16 @@ zero few-shot QA demonstrations. Those are different parameters. Held-out
 article and known-source results remain separate. Final test evaluation is not
 launched by this script.
 
-## Restart behavior
+## Fresh restart versus continuation
 
-Rerun the same launch command after a completed stage or an interrupted
-evaluation. The coordinator checks configuration, bank identity, dataset
-hashes, report status and recorded adapter artifacts before reuse. It does not
-train a second adapter merely because you launch it again. Evaluation reuses its
-saved successful predictions.
+Use `h100-restart` for the requested clean start: each invocation creates fresh
+training outputs and a fresh log while using the selected bank and existing
+model cache. It does not restore partial optimizer state or an earlier adapter.
 
-An interrupted **training** stage leaves a partial directory, which the current
-trainer cannot resume. The launcher stops and identifies that directory before
-loading weights again. Inspect the failure first. If a new training attempt is
-intended, choose a new explicit tag, for example `--trial-tag threshold-076-v2`,
-and a corresponding new log filename. This starts a separate trial while
-preserving the old checkpoints and reports. No directory is deleted or silently
-overwritten.
+The lower-level `h100-trial --trial-tag EXISTING_TAG` remains available when
+continuation is intended. It verifies completed stages before reuse and can
+resume an interrupted evaluation from its saved predictions. It refuses an
+unfinished training directory because optimizer-state resume is not implemented.
 
 A failed adapter reload also stops the sequence while preserving the adapter.
 Its report distinguishes an empty answer, missing turn-ending token, or runtime

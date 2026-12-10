@@ -90,24 +90,47 @@ separately defined source mapping and experiment.
 
 ### Optional: build BM25 on the A10 machine
 
-BM25 runs on the CPU; it does not load a neural model or use either GPU. On the
-A10 host, use the same Python 3.12 version family as the H100 so Unicode
-tokenization metadata matches. Build from the original prepared corpus:
+BM25 runs on the CPU; it does not load a neural model or use either GPU. The
+A10 host may have Python 3.10 while its existing WikiVector CPU container
+supplies Python 3.12, matching the H100's Unicode tokenization metadata. Use
+that container and the current checkout to build from the original prepared
+corpus. Run the whole block so a failure stops before the success message:
 
 ```bash
+bash -euo pipefail <<'A10_BM25'
 cd "$HOME/dev/wikivector"
+WV_BM25_CORPUS="$PWD/data/lecture-qa-full-v1/corpus/corpus.jsonl"
+if [[ ! -r "$WV_BM25_CORPUS" ]]; then
+  printf 'Corpus not readable: %s\n' "$WV_BM25_CORPUS" >&2
+  exit 1
+fi
 mkdir -p "$HOME/wikivector-run-logs"
 WV_BM25_DIR="$(mktemp -d "$HOME/wikivector-run-logs/bm25-original.XXXXXX")"
-python3.12 -m experiments.lecture_qa.bm25 build \
-  --corpus "$HOME/dev/wikivector/data/lecture-qa-full-v1/corpus/corpus.jsonl" \
-  --output "$WV_BM25_DIR/original-passages.sqlite" \
-  --partitions train dev test \
-  --k1 1.2 --b 0.75
+
+bash scripts/compose.sh a10 run --rm --no-deps --pull never -T \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/work:ro" \
+  --volume "$WV_BM25_CORPUS:/input/corpus.jsonl:ro" \
+  --volume "$WV_BM25_DIR:/output" \
+  --workdir /work \
+  -e PYTHONPATH=/work/src:/work \
+  tool python -m experiments.lecture_qa.bm25 build \
+    --corpus /input/corpus.jsonl \
+    --output /output/original-passages.sqlite \
+    --partitions train dev test \
+    --k1 1.2 --b 0.75 \
+  > "$WV_BM25_DIR/index-report.json"
+
+test -s "$WV_BM25_DIR/original-passages.sqlite"
+printf 'Completed index: %s\n' "$WV_BM25_DIR/original-passages.sqlite"
+A10_BM25
 ```
 
-Use the actual corpus path if the A10 mount differs. The build command exists
-on the original `main` already. Copy the completed SQLite file to a fresh path
-on the H100, then supply it during preparation:
+Change `WV_BM25_CORPUS` if the corpus lives elsewhere. This uses the installed
+image without a rebuild or pull; the ordinary host `python3` is sufficient for
+the Compose wrapper. The BM25 module exists on the original `main` already.
+Copy the completed SQLite file to a fresh path on the H100, then supply it
+during preparation:
 
 ```bash
 bash scripts/lecture_qa_runbook.sh prepare-evaluation \

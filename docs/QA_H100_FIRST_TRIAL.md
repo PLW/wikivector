@@ -156,6 +156,21 @@ correction. The existing model cache and selected bank are reused; the new trial
 starts smoke training from scratch. The launcher controls offline mode for each
 stage, so changing it in the interactive shell does not fix the earlier loader.
 
+### If smoke failed with `_flag_for_generation` on a PEFT wrapper
+
+The checkpoint can load successfully and then fail when an inherited Llama
+helper tries to delete an attribute exposed through the PEFT wrapper. The
+GPT-OSS recipe now uses Unsloth's public `FastModel` API consistently for loading,
+adapter construction, and training/inference transitions. It loads training
+bases without first entering generation mode, then enables training after the
+adapters are attached. The pinned native GPT-OSS helpers handle PEFT forwarding
+and the corresponding logits/checkpointing state.
+
+Pull `main` and run `h100-restart` as above. The existing environment, model
+cache, selected bank, and training hyperparameters are reused. Loss-only Trainer
+validation uses ordinary evaluation mode; adapter reload and answer generation
+use the native inference helper.
+
 ## 4. Reports and completion
 
 The current launch details are:

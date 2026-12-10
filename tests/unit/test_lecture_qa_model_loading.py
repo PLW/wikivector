@@ -92,6 +92,7 @@ def libraries(tmp_path, monkeypatch):
         calls=calls,
         resolutions=resolutions,
         imports=imports,
+        fast_model=FastModel,
     )
 
 
@@ -154,6 +155,45 @@ def test_base_runtime_uses_local_snapshot_and_retains_portable_model_identity(se
     assert runtime.adapter_path is None
     assert runtime.quantization["requantized"] is False
     assert libraries.resolutions[0]["config"]["model"] == settings["model"]
+    assert sum(record["kind"] == "inference" for record in libraries.calls) == 1
+
+
+def test_training_runtime_does_not_enter_inference_mode(settings, libraries):
+    runtime = train.load_runtime(settings, training=True)
+    assert runtime.adapter_path is None
+    assert not any(record["kind"] == "inference" for record in libraries.calls)
+
+
+def test_training_attaches_adapters_before_using_the_training_mode_helper(
+    settings, libraries, monkeypatch
+):
+    wrapped = object()
+    lifecycle = []
+
+    class ReachedTrainingMode(Exception):
+        pass
+
+    def attach(model, **kwargs):
+        lifecycle.append("attach adapter")
+        assert not any(record["kind"] == "inference" for record in libraries.calls)
+        return wrapped
+
+    def enable_training(model, **kwargs):
+        assert model is wrapped
+        assert kwargs["use_gradient_checkpointing"] == "unsloth"
+        lifecycle.append("training mode")
+        raise ReachedTrainingMode
+
+    monkeypatch.setattr(
+        train, "resolve_target_modules", lambda *_: {"q_proj": ["model.attention.q_proj"]}
+    )
+    monkeypatch.setattr(libraries.fast_model, "get_peft_model", staticmethod(attach), raising=False)
+    monkeypatch.setattr(
+        libraries.fast_model, "for_training", staticmethod(enable_training), raising=False
+    )
+    with pytest.raises(ReachedTrainingMode):
+        train.run_training(settings, "smoke")
+    assert lifecycle == ["attach adapter", "training mode"]
 
 
 def test_native_adapter_reload_uses_temporary_local_base_without_rewriting_saved_files(
@@ -174,6 +214,7 @@ def test_native_adapter_reload_uses_temporary_local_base_without_rewriting_saved
     assert loaded["tokenizer"] == before["tokenizer_config.json"]
     assert not view.exists()
     assert runtime.adapter_path == str(adapter)
+    assert sum(record["kind"] == "inference" for record in libraries.calls) == 1
     assert saved_files(adapter) == before
     assert read_json(adapter / "adapter_config.json")["base_model_name_or_path"] == train.MODEL_ID
 
@@ -273,4 +314,5 @@ def test_evaluation_shares_the_native_offline_adapter_runtime_across_all_arms(re
     assert loaded[0]["kwargs"]["local_files_only"] is True
     assert not Path(loaded[0]["path"]).exists()
     assert {call["disable_adapter"] for call in case.calls} == {True, False}
+    assert sum(record["kind"] == "inference" for record in libraries.calls) == 1
     assert saved_files(case.adapter) == before

@@ -97,15 +97,20 @@ that container and the current checkout to build from the original prepared
 corpus. Run the whole block so a failure stops before the success message:
 
 ```bash
+mkdir -p "$HOME/wikivector-run-logs"
+WV_BM25_DIR="$(mktemp -d "$HOME/wikivector-run-logs/bm25-original.XXXXXX")"
+export WV_BM25_DIR
+
 bash -euo pipefail <<'A10_BM25'
+: "${WV_BM25_DIR:?BM25 output directory was not created}"
+test -d "$WV_BM25_DIR"
 cd "$HOME/dev/wikivector"
 WV_BM25_CORPUS="$PWD/data/lecture-qa-full-v1/corpus/corpus.jsonl"
 if [[ ! -r "$WV_BM25_CORPUS" ]]; then
   printf 'Corpus not readable: %s\n' "$WV_BM25_CORPUS" >&2
   exit 1
 fi
-mkdir -p "$HOME/wikivector-run-logs"
-WV_BM25_DIR="$(mktemp -d "$HOME/wikivector-run-logs/bm25-original.XXXXXX")"
+printf 'Building BM25 index in: %s\n' "$WV_BM25_DIR"
 
 bash scripts/compose.sh a10 run --rm --no-deps --pull never -T \
   --user "$(id -u):$(id -g)" \
@@ -119,11 +124,26 @@ bash scripts/compose.sh a10 run --rm --no-deps --pull never -T \
     --output /output/original-passages.sqlite \
     --partitions train dev test \
     --k1 1.2 --b 0.75 \
-  > "$WV_BM25_DIR/index-report.json"
+  > "$WV_BM25_DIR/index-report.json" </dev/null
 
 test -s "$WV_BM25_DIR/original-passages.sqlite"
 printf 'Completed index: %s\n' "$WV_BM25_DIR/original-passages.sqlite"
+cat "$WV_BM25_DIR/index-report.json"
 A10_BM25
+```
+
+`WV_BM25_DIR` is assigned in the calling shell and exported to the child, so
+`cat "$WV_BM25_DIR/index-report.json"` afterward inspects the new attempt.
+The Compose command's stdin is explicitly closed: `-T` disables a terminal,
+but by itself does not prevent Compose from consuming the remaining heredoc.
+If an earlier invocation used a child-local output variable, inspect existing
+attempts before rebuilding:
+
+```bash
+WV_BM25_DIR="$(ls -dt "$HOME/wikivector-run-logs"/bm25-original.*/ | head -n 1)"
+printf 'Inspecting latest attempt: %s\n' "$WV_BM25_DIR"
+ls -lh "$WV_BM25_DIR"
+cat "$WV_BM25_DIR/index-report.json"
 ```
 
 Change `WV_BM25_CORPUS` if the corpus lives elsewhere. This uses the installed

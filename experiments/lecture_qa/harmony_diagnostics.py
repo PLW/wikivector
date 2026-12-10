@@ -287,7 +287,11 @@ class _DecodeTrace:
 
 
 def trace_answer(
-    runtime: train.Runtime, messages: list[dict[str, str]], max_new_tokens: int
+    runtime: train.Runtime,
+    messages: list[dict[str, str]],
+    max_new_tokens: int,
+    *,
+    disable_adapter: bool = False,
 ) -> dict[str, Any]:
     """Call unchanged generation once, restoring the tokenizer even on failure.
 
@@ -313,7 +317,9 @@ def trace_answer(
     observer = _DecodeTrace(original)
     try:
         runtime.tokenizer = observer
-        answer = train.generate_answer(runtime, messages, max_new_tokens, disable_adapter=False)
+        answer = train.generate_answer(
+            runtime, messages, max_new_tokens, disable_adapter=disable_adapter
+        )
     finally:
         runtime.tokenizer = original
     if len(observer.continuations) != 1:

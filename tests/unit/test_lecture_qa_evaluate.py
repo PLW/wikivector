@@ -10,8 +10,15 @@ from types import SimpleNamespace
 
 import pytest
 
+from experiments.lecture_qa import evaluate, train
 from experiments.lecture_qa.bm25 import build_index
-from experiments.lecture_qa.common import file_sha256, read_json, write_json, write_jsonl
+from experiments.lecture_qa.common import (
+    file_sha256,
+    fingerprint,
+    read_json,
+    write_json,
+    write_jsonl,
+)
 from experiments.lecture_qa.evaluate import (
     budget_prompt,
     lexical_metrics,
@@ -21,6 +28,7 @@ from experiments.lecture_qa.evaluate import (
 )
 from experiments.lecture_qa.train import MODEL_ID, Runtime, read_config
 from tests.unit.test_lecture_bm25 import passage
+from tests.unit.test_lecture_qa_harmony_diagnostics import TraceTokenizer
 from tests.unit.test_lecture_qa_train import HarmonyTokenizer
 
 
@@ -506,3 +514,193 @@ def test_review_hides_arm_labels_and_preserves_manual_scores(experiment):
 def test_lexical_overlap_is_an_explicit_secondary_proxy():
     assert lexical_metrics("Alpha beta beta", "alpha beta")["lexical_f1"] == pytest.approx(0.8)
     assert lexical_metrics("Alpha!", "alpha") == {"lexical_exact_match": 1.0, "lexical_f1": 1.0}
+
+
+def test_verified_accepted_cohort_is_exact_ordered_and_shared_without_resampling(
+    experiment, monkeypatch, tmp_path
+):
+    case = experiment
+    second = qa("dev-f", "f", "dev", "dev")
+    unreviewed = qa("dev-g", "g", "dev", "dev")
+    write_jsonl_path = case.bank / "dev.jsonl"
+    write_jsonl_path.unlink()
+    write_jsonl(write_jsonl_path, [*case.dev, second, unreviewed])
+    refresh_bank(case.bank)
+    selected = [second, case.dev[1]]
+    cohort = {
+        "identity": fingerprint([row["qa_id"] for row in selected]),
+        "qa_split": "dev",
+        "tracks": ["heldout_article"],
+        "questions": [{"qa_id": row["qa_id"], "row_sha256": fingerprint(row)} for row in selected],
+    }
+    cohort_path = tmp_path / "accepted-cohort.json"
+    write_json(cohort_path, cohort)
+
+    # Provenance validation has its own integration tests. Here the verified
+    # cohort's exact order, not a second seed/limit sample, must drive every arm.
+    def validated(path, *, bank, training, evaluation_rows):
+        assert path == cohort_path and bank == case.bank
+        assert training["data"] == case.runtime.config["data"]
+        assert {row["qa_id"] for row in evaluation_rows} == {"dev-a", "dev-d", "dev-f", "dev-g"}
+        return cohort
+
+    monkeypatch.setattr(evaluate, "validate_reviewed_cohort", validated)
+    case.config["evaluation"].update(
+        accepted_cohort=str(cohort_path),
+        qa_split="dev",
+        tracks=["heldout_article"],
+        arms=["base", "qlora", "bm25"],
+        few_shot_count=0,
+        max_questions_per_track=1,
+        review_questions_per_track=10,
+    )
+    report = run_evaluation(case.config, runtime=case.runtime, predictor=case.predictor)
+    assert report["complete"] and report["expected_predictions"] == 6
+    assert report["accepted_cohort"] == cohort
+    frozen = read_json(Path(report["output"]) / "frozen-evaluation.json")
+    assert frozen["accepted_cohort"] == cohort
+    assert [row["qa_id"] for row in frozen["questions"]] == ["dev-f", "dev-d"]
+    assert [row["disable_adapter"] for row in case.calls] == [True, False, True] * 2
+    for row, calls in zip(selected, (case.calls[:3], case.calls[3:]), strict=True):
+        for call in calls:
+            assert call["messages"][-1]["content"].endswith(row["question"])
+            content = json.dumps(call["messages"])
+            assert "SECRET_REFERENCE_" not in content and "SECRET_EVIDENCE_" not in content
+    results = predictions(report)
+    assert {row["qa_id"] for row in results} == {"dev-f", "dev-d"}
+    for row in results:
+        assert "SECRET_REFERENCE_" not in row["context"]["text"]
+        assert "SECRET_EVIDENCE_" not in row["context"]["text"]
+
+
+def test_invalid_accepted_cohort_stops_before_predictions(experiment, monkeypatch, tmp_path):
+    case = experiment
+    case.config["evaluation"].update(
+        accepted_cohort=str(tmp_path / "wrong-cohort.json"),
+        qa_split="dev",
+        tracks=["heldout_article"],
+    )
+
+    def reject(*args, **kwargs):
+        raise ValueError("reviewed cohort differs from accepted source evidence")
+
+    monkeypatch.setattr(evaluate, "validate_reviewed_cohort", reject)
+    with pytest.raises(ValueError, match="differs from accepted source evidence"):
+        run_evaluation(case.config, runtime=case.runtime, predictor=case.predictor)
+    assert not case.calls
+    assert not Path(case.config["output_dir"]).exists()
+
+
+@pytest.mark.parametrize("value", ("", None, []))
+def test_empty_accepted_cohort_cannot_silently_expand_to_unreviewed_bank(experiment, value):
+    case = experiment
+    case.config["evaluation"]["accepted_cohort"] = value
+    with pytest.raises(ValueError, match="accepted_cohort must be a nonempty"):
+        run_evaluation(case.config, runtime=case.runtime, predictor=case.predictor)
+    assert not case.calls
+
+
+def test_accepted_cohort_cannot_be_reinterpreted_as_another_split(experiment, monkeypatch):
+    case = experiment
+    case.config["evaluation"]["accepted_cohort"] = "accepted-cohort.json"
+    monkeypatch.setattr(
+        evaluate,
+        "validate_reviewed_cohort",
+        lambda *args, **kwargs: {"qa_split": "dev", "tracks": ["heldout_article"], "questions": []},
+    )
+    with pytest.raises(ValueError, match="cohort split/tracks differ"):
+        run_evaluation(case.config, runtime=case.runtime, predictor=case.predictor)
+    assert not case.calls
+
+
+def test_harmony_evaluation_scores_only_final_text_and_forwards_adapter_state(
+    experiment, monkeypatch
+):
+    case = experiment
+    tokenizer = TraceTokenizer()
+    case.runtime.tokenizer = tokenizer
+    case.config["evaluation"].update(answer_format="harmony_final", few_shot_count=0)
+    answer = "An answer about attention."
+    continuation = (
+        "<|end|><|start|>assistant<|channel|>analysis<|message|>"
+        "PRIVATE_REASONING_TOKEN should stay out of answer scores.<|end|>"
+        "<|start|>assistant<|channel|>final<|message|>" + answer + "<|return|>"
+    )
+    states = []
+
+    def generate(runtime, messages, max_new_tokens, *, disable_adapter=False):
+        states.append(disable_adapter)
+        assert "SECRET_REFERENCE_" not in json.dumps(messages)
+        ids = runtime.tokenizer.encode(continuation, add_special_tokens=False)
+        runtime.last_generation_metrics = {
+            "generated_tokens": len(ids),
+            "ended_with_turn_token": True,
+            "generation_limit_reached": False,
+        }
+        return runtime.tokenizer.decode(ids, skip_special_tokens=True).strip()
+
+    monkeypatch.setattr(train, "generate_answer", generate)
+    report = run_evaluation(case.config, runtime=case.runtime)
+    assert report["complete"] and report["answer_format"] == "harmony_final"
+    assert states == [True, True, False] * 2
+    assert case.runtime.tokenizer is tokenizer
+    root = Path(report["output"])
+    references = {row["qa_id"]: row["answer"] for row in case.test}
+    for row in predictions(report):
+        assert row["answer"] == answer
+        assert row["lexical_f1"] == lexical_metrics(answer, references[row["qa_id"]])["lexical_f1"]
+        assert "analysis" in row["harmony"]["channels_observed"]
+        assert row["harmony"]["final_answer_terminated"]
+        assert "PRIVATE_REASONING_TOKEN" not in json.dumps(row)
+        trace = root / row["raw_trace"]
+        assert row["raw_trace_sha256"] == file_sha256(trace)
+        assert "PRIVATE_REASONING_TOKEN" in trace.read_text()
+    assert "PRIVATE_REASONING_TOKEN" not in Path(report["review_csv"]).read_text()
+    assert all(
+        group["generation_outcomes"]["harmony_observed"] == 1 for group in report["aggregates"]
+    )
+    again = run_evaluation(case.config, runtime=case.runtime)
+    assert again["identity"] == report["identity"] and len(states) == 6
+
+
+def test_bad_final_outcomes_and_generation_failures_remain_visible(experiment, monkeypatch):
+    case = experiment
+    case.runtime.tokenizer = TraceTokenizer()
+    case.config["evaluation"].update(
+        answer_format="harmony_final", few_shot_count=0, tracks=["known_source"]
+    )
+    repeated = "This is one sentence repeated several times."
+    continuations = iter(
+        [
+            " ".join([repeated] * 3),
+            "<|end|><|start|>assistant<|channel|>analysis<|message|>PRIVATE_NONFINAL_ONLY<|end|>",
+        ]
+    )
+
+    def generate(runtime, messages, max_new_tokens, *, disable_adapter=False):
+        if not disable_adapter:
+            raise RuntimeError("simulated adapter generation failure")
+        ids = runtime.tokenizer.encode(next(continuations), add_special_tokens=False)
+        runtime.last_generation_metrics = {
+            "generated_tokens": len(ids),
+            "ended_with_turn_token": False,
+            "generation_limit_reached": True,
+        }
+        return runtime.tokenizer.decode(ids, skip_special_tokens=True).strip()
+
+    monkeypatch.setattr(train, "generate_answer", generate)
+    report = run_evaluation(case.config, runtime=case.runtime)
+    assert not report["complete"]
+    assert report["expected_predictions"] == 3 and report["completed_predictions"] == 2
+    assert report["missing_predictions"] == 1
+    rows = {row["arm"]: row for row in predictions(report)}
+    assert rows["base"]["repetition"]["repeated_sentence_observed"]
+    assert rows["bm25"]["answer"] == "" and rows["bm25"]["empty_answer"]
+    assert rows["bm25"]["lexical_f1"] == 0
+    groups = {group["arm"]: group for group in report["aggregates"]}
+    assert all(group["generation_outcomes"]["denominator"] == 1 for group in groups.values())
+    assert groups["base"]["generation_outcomes"]["repeated_sentence"] == 1
+    assert groups["base"]["generation_outcomes"]["truncated_answers"] == 1
+    assert groups["bm25"]["generation_outcomes"]["harmony_no_final"] == 1
+    assert groups["qlora"]["generation_outcomes"]["missing_predictions"] == 1
+    assert "PRIVATE_NONFINAL_ONLY" not in Path(report["review_csv"]).read_text()

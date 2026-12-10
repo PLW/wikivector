@@ -14,6 +14,7 @@ Lecture QA experiment runbook (details in docs/LECTURE_QA_RUNBOOK.md)
 Five-source generation and review: docs/QA_GENERATION_SMOKE.md
 Full training-bank construction: docs/QA_DATASET_RUNBOOK.md
 Reviewed revision and relevance audit: docs/QA_RELEVANCE_RUNBOOK.md
+First H100 training trial: docs/QA_H100_FIRST_TRIAL.md
 
 CPU/data steps, in order:
   prepare --input SELECTED.jsonl [--config EXPERIMENT.json]
@@ -28,7 +29,7 @@ CPU/data steps, in order:
   review-ui --packet-dir HTML_DIR [--output REVIEW.html]
   review-import --packet-dir HTML_DIR --judgments REVIEW.json [--output IMPORT_DIR]
   review-findings --packet-dir HTML_DIR --review-import-report IMPORT.json
-  revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude] [--exclude-unusable-sources]
+  revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude] [--exclude-unusable-sources] [--semantic-audit-report AUDIT.json --semantic-threshold 0.76 --semantic-policy both]
   relevance-audit --config configs/lecture-qa-full-v1.json --bank-report REVISED_BANK.json --screened-root HOST_ARCHIVE [--output HTML_DIR] [--max-examples 150] [--policy POLICY.json]
   semantic-audit --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--cache-dir E5_CACHE] [--device cuda|cpu] [--output AUDIT_DIR]
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
@@ -39,6 +40,8 @@ CPU/data steps, in order:
 
 Isolated H100 environment and qualification:
   setup-training                  installs into WV_TRAIN_VENV (explicit operation)
+  h100-trial --bank-report SELECTED_BANK.json [--trial-tag TAG]
+                                  runs the selected first trial through dev comparison
   inspect --config BOUND_TRAINING.json
   smoke --config BOUND_TRAINING.json --max-steps 20
   reload --config BOUND_TRAINING.json --adapter SMOKE_ADAPTER_DIR
@@ -75,6 +78,14 @@ With --exclude-unusable-sources, revise-bank also excludes every QA referencing
 an exact passage marked Unusable in verified current and prior review evidence.
 It does not broaden that judgment to an entire article or to Needs context.
 The dry run reports source exclusions and any conflicting human judgments.
+To apply a chosen semantic cutoff, supply --semantic-audit-report and
+--semantic-threshold together. The default --semantic-policy both requires the
+QA and its source passage to meet the inclusive cutoff. Saved score artifacts
+are verified against the exact parent bank and corpus; no embedding is rerun.
+Human exclusions take precedence. Accepted human examples below the chosen
+trial cutoff are reported separately, with their original judgments preserved.
+The threshold applies to train/dev QA only; test rows can change only through
+the explicitly selected known-source coverage policy. It does not score test QA.
 These operations make no teacher calls and do not start training.
 prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
@@ -106,6 +117,9 @@ USAGE
     ;;
   prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|relevance-audit|semantic-audit|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
+    ;;
+  h100-trial)
+    exec bash "$repo_root/scripts/lecture_qa_h100_trial.sh" "$@"
     ;;
   inspect|smoke|train|reload)
     exec "$qa_python" -m experiments.lecture_qa.train --mode "$operation" "$@"

@@ -360,12 +360,22 @@ def revise_bank(
     dry_run: bool = False,
     orphan_policy: str = "error",
     exclude_unusable_sources: bool = False,
+    semantic_audit_dir: Path | None = None,
+    semantic_threshold: float | None = None,
+    semantic_policy: str = "both",
 ) -> dict[str, Any]:
-    """Exclude reviewed edit/reject QA; optionally exclude mechanical coverage orphans."""
+    """Publish reviewed exclusions and optional saved-score trial selection."""
     if orphan_policy not in {"error", "exclude"}:
         raise ValueError("orphan_policy must be error or exclude")
     if type(exclude_unusable_sources) is not bool:
         raise ValueError("exclude_unusable_sources must be boolean")
+    semantic_enabled = semantic_audit_dir is not None or semantic_threshold is not None
+    if semantic_enabled and (semantic_audit_dir is None or semantic_threshold is None):
+        raise ValueError("Semantic selection requires both an audit directory and a threshold")
+    if not isinstance(semantic_policy, str) or semantic_policy not in {"both", "qa", "passage"}:
+        raise ValueError("semantic_policy must be both, qa, or passage")
+    if not semantic_enabled and semantic_policy != "both":
+        raise ValueError("A semantic policy requires an audit directory and threshold")
     root = Path(config["output_dir"]).expanduser().resolve()
     bank = Path(bank_dir).expanduser().resolve()
     packet_dir, review_import_dir = Path(packet_dir).resolve(), Path(review_import_dir).resolve()
@@ -437,7 +447,8 @@ def revise_bank(
     current_unusable_sources: set[str] = set()
     source_excluded_ids: set[str] = set()
     acceptance_conflicts = []
-    if exclude_unusable_sources:
+    accepted: dict[str, list[str]] = {}
+    if exclude_unusable_sources or semantic_enabled:
         try:
             history_records, history = verified_review_history(
                 bank, manifest_data, root=root, passages=passages, snapshot=snapshot
@@ -449,6 +460,13 @@ def revise_bank(
             *history_records,
             {"packet": packet, "assessment": assessment, "imported": imported},
         ]
+        for reviewed in reviews:
+            for decision in reviewed["assessment"]["decisions"]:
+                if decision["disposition"] == "accept":
+                    accepted.setdefault(decision["proposal_id"], []).append(
+                        reviewed["imported"]["identity"]
+                    )
+    if exclude_unusable_sources:
         for earlier in history_records:
             inherited_flagged_sources.update(
                 row["source_id"]
@@ -460,7 +478,6 @@ def revise_bank(
                 for row in earlier["assessment"]["decisions"]
                 if row["flags"]["source_issue"] == "yes"
             )
-        accepted: dict[str, list[str]] = {}
         for reviewed in reviews:
             review_identity = reviewed["imported"]["identity"]
             source_ids = {
@@ -481,9 +498,6 @@ def revise_bank(
                         "review_import_identity": review_identity,
                     }
                 )
-            for decision in reviewed["assessment"]["decisions"]:
-                if decision["disposition"] == "accept":
-                    accepted.setdefault(decision["proposal_id"], []).append(review_identity)
         source_excluded_ids = {
             row["qa_id"] for row in rows if set(row["source_ids"]).intersection(source_reviews)
         }
@@ -503,11 +517,66 @@ def revise_bank(
                 "are not silently overridden."
             )
     source_sibling_ids = source_excluded_ids - explicit_ids
-    retained = [row for row in rows if row["qa_id"] not in explicit_ids | source_excluded_ids]
+    human_excluded_ids = explicit_ids | source_excluded_ids
+    retained = [row for row in rows if row["qa_id"] not in human_excluded_ids]
+    semantic = None
+    semantic_specification = None
+    semantic_excluded_ids: set[str] = set()
+    semantic_raw_excluded_ids: set[str] = set()
+    accepted_below_threshold = []
+    if semantic_enabled:
+        from .semantic_selection import verify_semantic_selection
+
+        semantic_audit_dir = Path(semantic_audit_dir).expanduser().resolve()
+        semantic = verify_semantic_selection(
+            semantic_audit_dir,
+            bank_manifest_data=manifest_data,
+            corpus_data=corpus_data,
+            corpus_manifest_data=corpus_manifest_data,
+            train_dev_contents={split: contents[split] for split in ("train", "dev")},
+            rows=rows,
+            threshold=semantic_threshold,
+            policy=semantic_policy,
+            snapshot=snapshot,
+            review_packet_identity=packet["identity"],
+            review_import_identity=imported["identity"],
+        )
+        semantic_raw_excluded_ids = set(semantic["raw_excluded_qa_ids"])
+        semantic_excluded_ids = semantic_raw_excluded_ids - human_excluded_ids
+        semantic_specification = {
+            "audit_identity": semantic["audit_identity"],
+            "audit_manifest_sha256": semantic["audit_manifest_sha256"],
+            "threshold": semantic["threshold"],
+            "channels": semantic["policy"],
+            "comparison": ">=",
+            "scope": "retained_train_dev_qa",
+        }
+        accepted_below_threshold = [
+            {
+                "qa_id": key,
+                "passage_id": semantic["scores"][key]["source_id"],
+                "qa_split": by_id[key]["qa_split"],
+                "qa_max_score": semantic["scores"][key]["qa_max"],
+                "passage_max_score": semantic["scores"][key]["passage_max"],
+                "accepted_review_import_identities": sorted(set(accepted[key])),
+                "excluded_by_semantic_policy": key in semantic_excluded_ids,
+                "primary_exclusion": (
+                    "reviewed_qa"
+                    if key in explicit_ids
+                    else "unusable_source"
+                    if key in source_excluded_ids
+                    else "semantic_trial"
+                ),
+            }
+            for key in sorted(semantic_raw_excluded_ids.intersection(accepted))
+        ]
+        retained = [row for row in retained if row["qa_id"] not in semantic_excluded_ids]
     orphans = _known_source_orphans(retained)
     orphan_ids = set(orphans["dev"]) | set(orphans["test"])
     excluded = (
-        explicit_ids | source_excluded_ids | (orphan_ids if orphan_policy == "exclude" else set())
+        human_excluded_ids
+        | semantic_excluded_ids
+        | (orphan_ids if orphan_policy == "exclude" else set())
     )
     retained = [row for row in rows if row["qa_id"] not in excluded]
     counts = dict(Counter(row["qa_split"] for row in retained))
@@ -553,6 +622,15 @@ def revise_bank(
             unusable_source_suitability="unusable",
             source_scope="exact_passage_id",
         )
+    if semantic_enabled:
+        policy.update(
+            scope=(
+                "reviewed_qa_unusable_passages_and_semantic_train_dev"
+                if exclude_unusable_sources
+                else "reviewed_qa_and_semantic_train_dev"
+            ),
+            semantic_selection=semantic_specification,
+        )
     specification = {
         "version": VERSION,
         "parent_bank_identity": parent["identity"],
@@ -566,10 +644,10 @@ def revise_bank(
         specification["source_review_history_sha256"] = fingerprint(history)
     identity = fingerprint(specification)
     destination = Path(output or root / "qa-banks" / identity).expanduser().resolve()
-    if any(
-        destination == path or path in destination.parents
-        for path in (bank, packet_dir, review_import_dir, corpus.parent)
-    ):
+    protected = (bank, packet_dir, review_import_dir, corpus.parent)
+    if semantic_enabled:
+        protected = (*protected, semantic_audit_dir)
+    if any(destination == path or path in destination.parents for path in protected):
         raise ValueError(
             "Revision output must be separate from the parent bank, corpus, and review"
         )
@@ -598,6 +676,20 @@ def revise_bank(
                 "unusable_source_reviews": source_reviews[by_id[key]["source_ids"][0]],
             }
             for key in sorted(source_sibling_ids)
+        )
+    if semantic_enabled:
+        review_exclusions.extend(
+            {
+                "qa_id": key,
+                "passage_id": semantic["scores"][key]["source_id"],
+                "qa_split": by_id[key]["qa_split"],
+                "reason": "semantic trial selection below acceptance threshold",
+                "semantic_selection": semantic_specification,
+                "qa_max_score": semantic["scores"][key]["qa_max"],
+                "passage_max_score": semantic["scores"][key]["passage_max"],
+                "human_accepted_review_import_identities": sorted(set(accepted.get(key, []))),
+            }
+            for key in sorted(semantic_excluded_ids)
         )
     if orphan_policy == "exclude":
         review_exclusions.extend(
@@ -662,6 +754,51 @@ def revise_bank(
                 for key in source_sibling_ids
             ),
         )
+    if semantic_enabled:
+        report["exclusions"].update(
+            semantic=len(semantic_excluded_ids),
+            semantic_by_split=dict(
+                Counter(by_id[key]["qa_split"] for key in semantic_excluded_ids)
+            ),
+        )
+        report.update(
+            semantic_filtering_applied=True,
+            semantic_excluded_qa_ids=sorted(semantic_excluded_ids),
+            test_cohort_unchanged=not any(by_id[key]["qa_split"] == "test" for key in excluded),
+            semantic_selection={
+                **semantic_specification,
+                "source_artifact_map": semantic["source_artifact_map"],
+                "raw_parent_train_dev_examples": len(semantic["scores"]),
+                "raw_eligible_train_dev": len(semantic["scores"]) - len(semantic_raw_excluded_ids),
+                "raw_below_threshold_train_dev": len(semantic_raw_excluded_ids),
+                "below_threshold_already_excluded_by_human": len(
+                    semantic_raw_excluded_ids.intersection(human_excluded_ids)
+                ),
+                "eligible_after_human_exclusions": sum(
+                    score["eligible"]
+                    for key, score in semantic["scores"].items()
+                    if key not in human_excluded_ids
+                ),
+                "additional_semantic_exclusions": len(semantic_excluded_ids),
+                "retained_train_dev_after_all_exclusions": sum(
+                    row["qa_split"] in {"train", "dev"} for row in retained
+                ),
+                "accepted_below_threshold": len(accepted_below_threshold),
+                "accepted_additionally_excluded": sum(
+                    row["excluded_by_semantic_policy"] for row in accepted_below_threshold
+                ),
+                "accepted_below_threshold_examples": accepted_below_threshold,
+                "note": (
+                    "Raw counts use the unchanged parent bank. Direct human QA exclusions and "
+                    "explicitly unusable source exclusions take precedence, then this trial "
+                    "threshold applies to retained train/dev QA, followed by known-source "
+                    "coverage exclusions. Human acceptance judgments are preserved even when "
+                    "an accepted example falls below the trial cutoff. Held-out test content "
+                    "is not semantically scored or filtered."
+                ),
+            },
+        )
+    if exclude_unusable_sources:
         report.update(
             source_filtering_applied=True,
             source_review_history_verified=history_verified,
@@ -688,6 +825,12 @@ def revise_bank(
                 "changes use IDs, not test answers; all comparison arms must use this bank. "
                 "Other unreviewed examples remain unapproved. No teacher calls or training occurred."
             ),
+        )
+    if semantic_enabled:
+        report["note"] += (
+            " A separately identified semantic trial threshold filters train/dev QA using saved "
+            "verified scores. Accepted examples below the cutoff are reported, not relabeled. "
+            "All comparison arms must use this revised bank and its declared evaluation cohort."
         )
     if dry_run:
         return report
@@ -724,6 +867,12 @@ def revise_bank(
             )
             for source_id in sorted(source_reviews)
         )
+    if semantic_enabled:
+        for name, data in semantic["provenance"].items():
+            if Path(name).name != name or name in files:
+                raise ValueError("Semantic provenance must use distinct local artifact filenames")
+            files[name] = data
+        files["semantic-selection.json"] = canonical(report["semantic_selection"])
     quality = {
         "version": VERSION,
         "retained_examples": len(retained),

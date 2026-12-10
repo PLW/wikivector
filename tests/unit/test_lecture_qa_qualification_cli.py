@@ -102,3 +102,49 @@ def test_semantic_cli_routes_verified_report_paths_without_loading_encoder(
     assert captured["device"] == "cpu" and captured["batch_size"] == 8
     assert captured["thresholds"] == [0.70, 0.78, 0.82]
     assert json.loads(capsys.readouterr().out)["bank_filtering_applied"] is False
+
+
+def test_revision_cli_routes_saved_scores_and_inclusive_trial_policy(tmp_path, monkeypatch, capsys):
+    case = revision_case(tmp_path)
+    config, bank, imported = _reports(tmp_path, case)
+    audit_dir = tmp_path / "saved-semantic-audit"
+    audit_report = tmp_path / "semantic-audit-report.json"
+    write_json(audit_dir / "manifest.json", {"identity": "verified-by-revision"})
+    write_json(audit_report, {"output": str(audit_dir)})
+    captured = {}
+
+    def revision(config, bank, packet, imported, **settings):
+        captured.update(settings)
+        return {"ready": True, "published": False, "dry_run": True}
+
+    monkeypatch.setattr(bank_revision, "revise_bank", revision)
+    assert (
+        cli.main(
+            [
+                "revise-bank",
+                "--config",
+                str(config),
+                "--bank-report",
+                str(bank),
+                "--packet-dir",
+                str(case.packet_dir),
+                "--review-import-report",
+                str(imported),
+                "--semantic-audit-report",
+                str(audit_report),
+                "--semantic-threshold",
+                "0.76",
+                "--exclude-unusable-sources",
+                "--orphan-policy",
+                "exclude",
+                "--dry-run",
+            ]
+        )
+        == 0
+    )
+    assert captured["semantic_audit_dir"] == audit_dir.resolve()
+    assert captured["semantic_threshold"] == 0.76
+    assert captured["semantic_policy"] == "both"
+    assert captured["exclude_unusable_sources"] is True
+    assert captured["orphan_policy"] == "exclude"
+    assert json.loads(capsys.readouterr().out)["ready"] is True

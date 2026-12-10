@@ -801,3 +801,248 @@ def test_inherited_needs_context_stays_visible_without_source_exclusion(tmp_path
     assert set(result["inherited_flagged_source_retained_qa_ids"]) <= set(
         result["flagged_source_unreviewed_siblings"]
     )
+
+
+def _semantic_audit(case, output, *, qa_scores=None, passage_scores=None):
+    from tests.unit.test_lecture_qa_semantic_selection import publish_saved_audit
+
+    return publish_saved_audit(case, output, qa_scores=qa_scores, passage_scores=passage_scores)
+
+
+def _distinct_semantic_train_rows(case, count):
+    human_sources = {
+        source
+        for row in case.rows
+        if row["qa_id"] in case.excluded_ids
+        for source in row["source_ids"]
+    }
+    result, seen = [], set()
+    for row in case.rows:
+        source_id = row["source_ids"][0]
+        if row["qa_split"] == "train" and source_id not in seen | human_sources:
+            result.append(row)
+            seen.add(source_id)
+            if len(result) == count:
+                return result
+    raise AssertionError("Fixture has too few distinct training sources")
+
+
+def test_semantic_both_is_inclusive_and_joins_each_qa_to_its_own_passage(tmp_path):
+    case = revision_case(tmp_path)
+    boundary, qa_low, passage_low = _distinct_semantic_train_rows(case, 3)
+    audit = _semantic_audit(
+        case,
+        tmp_path / "saved-audit",
+        qa_scores={boundary["qa_id"]: 0.76, qa_low["qa_id"]: 0.759},
+        passage_scores={boundary["source_ids"][0]: 0.76, passage_low["source_ids"][0]: 0.759},
+    )
+    result = _revise(
+        case, semantic_audit_dir=audit, semantic_threshold=0.76, orphan_policy="exclude"
+    )
+    retained = {row["qa_id"] for row in read_jsonl(Path(result["output"]) / "all.jsonl")}
+    assert boundary["qa_id"] in retained
+    assert qa_low["qa_id"] not in retained
+    assert passage_low["qa_id"] not in retained
+    expected = {
+        row["qa_id"]
+        for row in case.rows
+        if row["qa_split"] in {"train", "dev"}
+        and (row["qa_id"] == qa_low["qa_id"] or row["source_ids"] == passage_low["source_ids"])
+    }
+    assert result["semantic_excluded_qa_ids"] == sorted(expected)
+    policy = result["policy"]["semantic_selection"]
+    assert policy["channels"] == "both" and policy["comparison"] == ">="
+    assert policy["threshold"] == 0.76
+    assert result["source_filtering_applied"] is False
+    assert "SECRET_TEST_REFERENCE" not in json.dumps(result)
+
+
+def test_semantic_trial_reports_human_accept_below_threshold_without_relabeling_or_blocking(
+    tmp_path,
+):
+    case = revision_case(tmp_path)
+    accepted = next(row for row in case.document["qa"] if row["disposition"] == "accept")
+    identifier = accepted["proposal_id"]
+    audit = _semantic_audit(case, tmp_path / "accepted-audit", qa_scores={identifier: 0.75})
+    result = _revise(
+        case,
+        semantic_audit_dir=audit,
+        semantic_threshold=0.76,
+        exclude_unusable_sources=True,
+        orphan_policy="exclude",
+    )
+    assert result["ready"] is True and result["blockers"] == []
+    assert result["source_acceptance_conflicts"] == []
+    observation = next(
+        row
+        for row in result["semantic_selection"]["accepted_below_threshold_examples"]
+        if row["qa_id"] == identifier
+    )
+    assert observation["qa_max_score"] == 0.75
+    assert observation["primary_exclusion"] == "semantic_trial"
+    assert observation["excluded_by_semantic_policy"] is True
+    output = Path(result["output"])
+    assessment = read_json(output / "review-assessment.json")
+    assert (
+        next(row for row in assessment["decisions"] if row["proposal_id"] == identifier)[
+            "disposition"
+        ]
+        == "accept"
+    )
+    excluded = next(
+        row for row in read_jsonl(output / "review-exclusions.jsonl") if row["qa_id"] == identifier
+    )
+    assert "disposition" not in excluded
+    assert excluded["human_accepted_review_import_identities"]
+    assert (output / bank_revision.SOURCE_HISTORY_FILE).is_file()
+
+
+def test_semantic_exclusion_attribution_keeps_human_decisions_first_without_double_counting(
+    tmp_path,
+):
+    case, source_id = _unusable_case(tmp_path)
+    semantic_target = _distinct_semantic_train_rows(case, 1)[0]
+    manual_below = next(iter(case.excluded_ids))
+    audit = _semantic_audit(
+        case,
+        tmp_path / "manual-first-audit",
+        qa_scores={semantic_target["qa_id"]: 0.75, manual_below: 0.70},
+    )
+    result = _revise(
+        case,
+        semantic_audit_dir=audit,
+        semantic_threshold=0.76,
+        exclude_unusable_sources=True,
+        orphan_policy="exclude",
+    )
+    selection = result["semantic_selection"]
+    train_dev = sum(row["qa_split"] in {"train", "dev"} for row in case.rows)
+    assert selection["raw_parent_train_dev_examples"] == train_dev
+    assert selection["raw_below_threshold_train_dev"] == 2
+    assert selection["raw_eligible_train_dev"] == train_dev - 2
+    assert selection["below_threshold_already_excluded_by_human"] == 1
+    assert result["semantic_excluded_qa_ids"] == [semantic_target["qa_id"]]
+    groups = [
+        set(result["excluded_qa_ids"]),
+        set(result["source_sibling_qa_ids"]),
+        set(result["semantic_excluded_qa_ids"]),
+        set(result["orphaned_known_source_ids"]["dev"])
+        | set(result["orphaned_known_source_ids"]["test"]),
+    ]
+    assert (
+        sum(map(len, groups)) == len(set().union(*groups)) == result["exclusions"]["total_applied"]
+    )
+    retained = read_jsonl(Path(result["output"]) / "all.jsonl")
+    assert not any(source_id in row["source_ids"] for row in retained)
+    assert not case.excluded_ids.intersection(row["qa_id"] for row in retained)
+
+
+def test_semantic_train_exclusion_updates_known_source_cohort_without_scoring_heldout_test(
+    tmp_path,
+):
+    case = revision_case(tmp_path, backup=False)
+    target = _distinct_semantic_train_rows(case, 1)[0]
+    audit = _semantic_audit(case, tmp_path / "orphan-audit", qa_scores={target["qa_id"]: 0.70})
+    preview = _revise(case, semantic_audit_dir=audit, semantic_threshold=0.76, dry_run=True)
+    assert preview["ready"] is False
+    assert any("known-source" in blocker for blocker in preview["blockers"])
+    result = _revise(
+        case, semantic_audit_dir=audit, semantic_threshold=0.76, orphan_policy="exclude"
+    )
+    for split in ("dev", "test"):
+        orphan = next(
+            row
+            for row in case.rows
+            if row["qa_split"] == split and row["source_ids"] == target["source_ids"]
+        )
+        assert orphan["qa_id"] in result["orphaned_known_source_ids"][split]
+        assert orphan["qa_id"] not in result["semantic_excluded_qa_ids"]
+    retained = read_jsonl(Path(result["output"]) / "all.jsonl")
+    assert [row for row in retained if row["source_partition"] == "test"] == [
+        row for row in case.rows if row["source_partition"] == "test"
+    ]
+    assert result["test_cohort_unchanged"] is False
+
+
+def test_semantic_revision_is_deterministic_portable_and_audit_bound(tmp_path):
+    case = revision_case(tmp_path)
+    target = _distinct_semantic_train_rows(case, 1)[0]
+    audit = _semantic_audit(
+        case, tmp_path / "deterministic-audit", qa_scores={target["qa_id"]: 0.75}
+    )
+    options = dict(
+        semantic_audit_dir=audit,
+        semantic_threshold=0.76,
+        exclude_unusable_sources=True,
+        orphan_policy="exclude",
+    )
+    before = _snapshot(tmp_path)
+    preview = _revise(case, dry_run=True, **options)
+    assert _snapshot(tmp_path) == before
+    result = _revise(case, **options)
+    assert result["identity"] == preview["identity"]
+    output = Path(result["output"])
+    published = _snapshot(output)
+    assert _revise(case, **options) == result
+    assert _snapshot(output) == published
+    manifest = read_json(output / "manifest.json")
+    assert (
+        manifest["revision"]["policy"]["semantic_selection"]
+        == result["policy"]["semantic_selection"]
+    )
+    assert manifest["provenance_files"]["semantic-selection.json"] == file_sha256(
+        output / "semantic-selection.json"
+    )
+    assert read_json(output / "revision.json") == result
+    assert (output / "semantic-audit-manifest.json").is_file()
+    assert (output / "semantic-selection-scores.jsonl").is_file()
+    passages = {
+        row["passage_id"]: row
+        for row in read_jsonl(Path(case.config["output_dir"]) / "corpus/corpus.jsonl")
+    }
+    history, _ = bank_revision.verified_review_history(
+        output,
+        (output / "manifest.json").read_bytes(),
+        root=Path(case.config["output_dir"]),
+        passages=passages,
+        snapshot=Path.read_bytes,
+    )
+    assert history[0]["packet"]["identity"] == case.packet["identity"]
+    other_case = revision_case(tmp_path / "other-parent")
+    with pytest.raises(ValueError, match="bank|manifest|parent"):
+        _revise(other_case, **options)
+
+
+@pytest.mark.parametrize("policy,excluded", [("both", True), ("qa", True), ("passage", False)])
+def test_semantic_channel_policy_is_explicit_in_revision_identity(tmp_path, policy, excluded):
+    case = revision_case(tmp_path)
+    target = _distinct_semantic_train_rows(case, 1)[0]
+    audit = _semantic_audit(case, tmp_path / "channel-audit", qa_scores={target["qa_id"]: 0.75})
+    result = _revise(
+        case,
+        semantic_audit_dir=audit,
+        semantic_threshold=0.76,
+        semantic_policy=policy,
+        orphan_policy="exclude",
+    )
+    assert (target["qa_id"] in result["semantic_excluded_qa_ids"]) is excluded
+    assert result["policy"]["semantic_selection"]["channels"] == policy
+
+
+def test_no_semantic_arguments_preserve_previous_identity_and_require_complete_opt_in(tmp_path):
+    case = revision_case(tmp_path)
+    result = _revise(case)
+    before = _snapshot(Path(result["output"]))
+    assert (
+        _revise(case, semantic_audit_dir=None, semantic_threshold=None, semantic_policy="both")
+        == result
+    )
+    assert _snapshot(Path(result["output"])) == before
+    assert "semantic_selection" not in result["policy"]
+    for kwargs in (
+        {"semantic_threshold": 0.76},
+        {"semantic_audit_dir": tmp_path},
+        {"semantic_policy": "qa"},
+    ):
+        with pytest.raises(ValueError, match="requires|both"):
+            _revise(case, **kwargs)

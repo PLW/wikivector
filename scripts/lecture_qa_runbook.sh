@@ -52,6 +52,8 @@ Isolated H100 environment and qualification:
   train --config BOUND_TRAINING.json
   reload --config BOUND_TRAINING.json --adapter TRAIN_ADAPTER_DIR
   evaluate --config BOUND_EXPERIMENT.json --qa-split dev
+  prepare-evaluation --run-dir EXPLORATORY_DIR_OR_latest [--max-questions 20]
+                                  freezes manually accepted held-out dev QA and original-source BM25 on CPU
   review --review-csv SCORED.csv --review-key KEY.csv --output SUMMARY.json
 
 Use dev to select settings. Run the frozen test comparison after settings are fixed.
@@ -138,6 +140,9 @@ USAGE
     ;;
   diagnose-generation)
     exec "$qa_python" -m experiments.lecture_qa.generation_diagnostics "$@"
+    ;;
+  prepare-evaluation)
+    exec "$qa_python" -m experiments.lecture_qa.prepare_evaluation "$@"
     ;;
   review)
     exec "$qa_python" -m experiments.lecture_qa.review "$@"

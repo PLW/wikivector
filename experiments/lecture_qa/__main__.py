@@ -49,7 +49,10 @@ def experiment_config(path: str | Path) -> dict[str, Any]:
         source["stream_root"] = absolute(source["stream_root"], config_path.parent)
     for section, keys in (
         ("bm25", ("corpus_path", "index_path")),
-        ("evaluation", ("training_config", "qa_bank", "index_path", "adapter_path")),
+        (
+            "evaluation",
+            ("training_config", "qa_bank", "index_path", "adapter_path", "accepted_cohort"),
+        ),
     ):
         for key in keys:
             if config.get(section, {}).get(key):
@@ -552,6 +555,8 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if args.command == "revise-bank" and report.get("ready") is False:
         return 1
+    if args.command == "evaluate":
+        return 0 if report.get("complete") is True else 1
     return 1 if report.get("errors") else 0
 
 

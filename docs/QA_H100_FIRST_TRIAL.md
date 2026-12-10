@@ -349,6 +349,15 @@ The channel interpretation follows the
 The helper is limited to the current final-prefilled text diagnostic; it is not
 a general tool-call or multimodal Harmony implementation.
 
+If an earlier diagnostic stopped with `Tokenizer must identify one unambiguous
+native start token`, update `main` and repeat this diagnostic in a fresh output
+directory with the same saved smoke adapter. That check could reject valid
+backend special tokens missing from Transformers' class-level `all_special_ids`
+list. The diagnostic now resolves the spelling family from the rendered prompt,
+includes special `AddedToken` metadata, and verifies each token's encoding and
+round trip. It saves the resolved control spellings and IDs in each raw trace.
+This error occurred before generation; it does not call for rerunning training.
+
 ## Fresh restart versus continuation
 
 Use `h100-restart` for the requested clean start: each invocation creates fresh

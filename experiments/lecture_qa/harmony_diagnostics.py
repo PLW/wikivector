@@ -26,22 +26,44 @@ CONTROL_ALIASES = {
 CHANNELS = ("analysis", "commentary", "final")
 
 
-def _control_tokens(tokenizer: Any) -> dict[str, int]:
+def _special_token_ids(tokenizer: Any) -> set[int]:
+    # Transformers' all_special_ids covers class attributes (bos/eos/pad/etc.),
+    # not necessarily every special AddedToken in the fast tokenizer backend.
     special = set(tokenizer.all_special_ids)
+    special.update(
+        token_id
+        for token_id, token in getattr(tokenizer, "added_tokens_decoder", {}).items()
+        if getattr(token, "special", False)
+    )
+    return special
+
+
+def _control_tokens(tokenizer: Any, *, final_header: str, ending: str) -> dict[str, int]:
+    if final_header not in train.FINAL_HEADERS or ending not in train.TURN_ENDINGS:
+        raise ValueError("Unsupported rendered native Harmony header or ending")
+    family = train.FINAL_HEADERS.index(final_header)
+    spellings = {name: aliases[family] for name, aliases in CONTROL_ALIASES.items()}
+    # render_harmony validates the actual header and ending independently.
+    spellings["return"] = ending
+    special = _special_token_ids(tokenizer)
+    unknown = getattr(tokenizer, "unk_token_id", None)
     controls = {}
-    for name, aliases in CONTROL_ALIASES.items():
-        candidates = set()
-        for spelling in aliases:
-            ids = list(tokenizer.encode(spelling, add_special_tokens=False))
-            if (
-                len(ids) == 1
-                and ids[0] in special
-                and ids[0] != getattr(tokenizer, "unk_token_id", None)
-            ):
-                candidates.add(ids[0])
-        if len(candidates) != 1:
-            raise ValueError(f"Tokenizer must identify one unambiguous native {name} token")
-        controls[name] = candidates.pop()
+    for name, spelling in spellings.items():
+        ids = list(tokenizer.encode(spelling, add_special_tokens=False))
+        if not (
+            len(ids) == 1
+            and isinstance(ids[0], int)
+            and not isinstance(ids[0], bool)
+            and ids[0] in special
+            and ids[0] != unknown
+            and _decode(tokenizer, ids) == spelling
+        ):
+            raise ValueError(
+                f"Invalid native {name} token {spelling!r}: encoded_ids={ids!r}, "
+                f"recognized_special_ids={[token for token in ids if token in special]!r}, "
+                f"unk_token_id={unknown!r}; expected one special token with an exact round trip"
+            )
+        controls[name] = ids[0]
     if len(set(controls.values())) != len(controls):
         raise ValueError("Native Harmony control tokens must have distinct IDs")
     return controls
@@ -54,14 +76,15 @@ def _decode(tokenizer: Any, ids: list[int], *, skip_special_tokens: bool = False
     return text
 
 
-def parse_continuation(tokenizer: Any, token_ids: list[int]) -> dict[str, Any]:
-    """Separate actual token-delimited channels; never strip role-like plain text."""
+def parse_continuation(
+    tokenizer: Any, token_ids: list[int], *, controls: dict[str, int]
+) -> dict[str, Any]:
+    """Parse with the preflight-resolved grammar; never strip role-like plain text."""
     ids = list(token_ids)
     if any(isinstance(token, bool) or not isinstance(token, int) for token in ids):
         raise ValueError("Continuation token IDs must be integers")
-    controls = _control_tokens(tokenizer)
     by_id = {value: name for name, value in controls.items()}
-    special = set(tokenizer.all_special_ids)
+    special = _special_token_ids(tokenizer)
     flags: set[str] = set()
     segments: list[dict[str, Any]] = []
     unfinished_headers: list[list[int]] = []
@@ -237,6 +260,9 @@ def parse_continuation(tokenizer: Any, token_ids: list[int]) -> dict[str, Any]:
             "token_ids": ids,
             "decoded_with_special_tokens": _decode(tokenizer, ids),
             "control_tokens": controls,
+            "control_token_spellings": {
+                name: _decode(tokenizer, [token_id]) for name, token_id in controls.items()
+            },
             "messages": segments,
             "unfinished_header_token_ids": unfinished_headers,
             "orphan_token_ids": orphan_tokens,
@@ -269,7 +295,21 @@ def trace_answer(
     fields can contain non-final channel text; keep those in diagnostic sidefiles.
     """
     original = runtime.tokenizer
-    _control_tokens(original)  # Reject unsupported grammar before GPU generation.
+    full, prefix, ending = train.render_harmony(
+        original, [*messages, {"role": "assistant", "content": ""}], runtime.config
+    )
+    headers = [header for header in train.FINAL_HEADERS if prefix.endswith(header)]
+    if len(headers) != 1:
+        raise ValueError("Rendered prompt must end in one native assistant-final header")
+    controls = _control_tokens(original, final_header=headers[0], ending=ending)
+    prefix_ids = list(original.encode(prefix, add_special_tokens=False))
+    header_ids = list(original.encode(headers[0], add_special_tokens=False))
+    full_ids = list(original.encode(full, add_special_tokens=False))
+    if prefix_ids[-len(header_ids) :] != header_ids or full_ids != [
+        *prefix_ids,
+        controls["return"],
+    ]:
+        raise ValueError("Native Harmony control IDs do not match rendered prompt boundaries")
     observer = _DecodeTrace(original)
     try:
         runtime.tokenizer = observer
@@ -278,7 +318,7 @@ def trace_answer(
         runtime.tokenizer = original
     if len(observer.continuations) != 1:
         raise RuntimeError("Expected exactly one continuation decoded by the generation helper")
-    parsed = parse_continuation(original, observer.continuations[0])
+    parsed = parse_continuation(original, observer.continuations[0], controls=controls)
     return {
         "legacy_decoded_answer": answer,
         "final_answer": parsed["final_answer"],

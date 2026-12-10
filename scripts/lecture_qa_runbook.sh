@@ -28,8 +28,9 @@ CPU/data steps, in order:
   review-ui --packet-dir HTML_DIR [--output REVIEW.html]
   review-import --packet-dir HTML_DIR --judgments REVIEW.json [--output IMPORT_DIR]
   review-findings --packet-dir HTML_DIR --review-import-report IMPORT.json
-  revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude]
+  revise-bank --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--dry-run] [--orphan-policy error|exclude] [--exclude-unusable-sources]
   relevance-audit --config configs/lecture-qa-full-v1.json --bank-report REVISED_BANK.json --screened-root HOST_ARCHIVE [--output HTML_DIR] [--max-examples 150] [--policy POLICY.json]
+  semantic-audit --config configs/lecture-qa-full-v1.json --bank-report BANK.json --packet-dir HTML_DIR --review-import-report IMPORT.json [--cache-dir E5_CACHE] [--device cuda|cpu] [--output AUDIT_DIR]
   freeze --generation-dir GENERATION_DIR [--allow-partial] [--config EXPERIMENT.json]
   data-review --bank-report BANK.json [--output HTML_DIR] [--seed SAMPLE_SEED] --config configs/lecture-qa-full-v1.json
   bind --qa-bank BANK_DIR [--config EXPERIMENT.json]
@@ -70,10 +71,19 @@ whose remaining training passages no longer support a known-source dev/test row.
 Blocked dry runs print their plan and exit 1; no bank is published.
 Explicit --orphan-policy exclude removes those rows by source-ID metadata and
 defines a revised evaluation cohort; compare all arms on that same new bank.
+With --exclude-unusable-sources, revise-bank also excludes every QA referencing
+an exact passage marked Unusable in verified current and prior review evidence.
+It does not broaden that judgment to an entire article or to Needs context.
+The dry run reports source exclusions and any conflicting human judgments.
 These operations make no teacher calls and do not start training.
 prepare-screened uses the existing WikiVector parser to extract five bounded
 passages from the regex-screened articles. It needs the project CPU dependencies,
-but no encoder, tokenizer cache, GPU, or API. Other data/review steps use stdlib.
+but no encoder, tokenizer cache, GPU, or API. Most other data/review steps use stdlib.
+semantic-audit explicitly loads the pinned cached E5 encoder. It scores saved
+train/dev excerpts and QAs against separate topical queries, with complete text
+windows. Threshold diagnostics compare with saved human judgments; they never
+filter the bank or approve unreviewed data. See QA_RELEVANCE_RUNBOOK.md for an
+A10 GPU-container invocation that reuses the existing image and offline cache.
 The full config prepares up to 3,000 passages, then build processes bounded
 batches until complete, capped, only deferred responses remain, or an error stops
 admission. An acknowledged queued/in-progress response that exceeds the local
@@ -94,7 +104,7 @@ Different seeds can still select overlapping examples; report that overlap.
 Matrix writes configurations and a manifest; it does not launch the grid.
 USAGE
     ;;
-  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|relevance-audit|freeze|data-review|bind|index|matrix|evaluate)
+  prepare|prepare-screened|generate|build|generation-status|retry-failed|generation-review|generation-assess|review-ui|review-import|review-findings|revise-bank|relevance-audit|semantic-audit|freeze|data-review|bind|index|matrix|evaluate)
     exec "$qa_python" -m experiments.lecture_qa "$operation" "$@"
     ;;
   inspect|smoke|train|reload)

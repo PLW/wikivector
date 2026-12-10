@@ -1,8 +1,9 @@
 # Publish the reviewed QA bank and audit topical relevance
 
-Run this CPU-only sequence on the A10, where the saved corpus, review import,
-and screened archive reside. It reuses existing passages and QA. It makes no
-teacher requests, loads no encoder, and does not launch training.
+Run these steps on the A10, where the saved corpus, review import, and screened
+archive reside. They reuse existing passages and QA, make no teacher requests,
+and do not launch training. Steps 1–5 are CPU-only. Step 6 explicitly loads the
+existing cached E5 encoder for a semantic audit of the saved train/dev text.
 
 ## 1. Publish the manually reviewed revision
 
@@ -131,6 +132,141 @@ The audit makes **no accept/reject decisions** and does not alter the bank.
 A later revision must record chosen passage/QA exclusions, recheck known-source
 coverage, and bind all comparison arms to that same data. Full training follows
 that quality decision.
+
+## 5. Apply explicit unusable-passage judgments from both reviews
+
+An imported review records human decisions; it does not change the bank.
+The default `revise-bank` policy removes individual reviewed QAs. That policy
+can leave other QAs derived from a source excerpt marked **Unusable**, including
+training QAs whose reviewed sibling was a known-source dev question.
+
+Use `--exclude-unusable-sources` to apply the explicit passage judgments as well.
+The command verifies the current review and inherited review evidence, then
+excludes QAs referencing those exact source passage IDs. It preserves other
+passages from the same article. **Needs context**, lexical priorities, missing
+flags, and guesses in free-text notes do not become source exclusions.
+Conflicting human accept/unusable judgments block publication.
+
+The second review packet was made from the first reviewed bank, so keep that
+parent input even if you previously published a QA-only second revision. This
+creates a new immutable revision containing the appropriate decisions; it does
+not edit the earlier bank in place.
+
+```bash
+cd "$HOME/dev/wikivector"
+git pull --ff-only origin main
+
+revision_args=(
+  --config configs/lecture-qa-full-v1.json
+  --bank-report "$HOME/lecture-qa-full-revised-bank.json"
+  --packet-dir "$HOME/web/qa-full-relevance-v1/review"
+  --review-import-report "$HOME/lecture-qa-full-relevance-review-import.json"
+  --exclude-unusable-sources
+  --orphan-policy exclude
+)
+
+if bash scripts/lecture_qa_runbook.sh revise-bank "${revision_args[@]}" \
+    --dry-run > "$HOME/lecture-qa-full-source-revision-plan.json"
+then
+  bash scripts/lecture_qa_runbook.sh revise-bank "${revision_args[@]}" \
+    > "$HOME/lecture-qa-full-source-reviewed-bank.json"
+  cat "$HOME/lecture-qa-full-source-reviewed-bank.json"
+else
+  cat "$HOME/lecture-qa-full-source-revision-plan.json"
+  printf '%s\n' 'Revision blocked; inspect the diagnostics before continuing.' >&2
+fi
+```
+
+The report separates exact reviewed-QA exclusions, additional QAs from unusable
+passages, and any remaining known-source coverage exclusions. Split counts and
+the test-cohort-change flag describe the new bank. These are consistency checks;
+`ready: true` does not mean the unreviewed population has been human-approved.
+Use one final bank for both fine-tuning and BM25 after the broader quality
+decision below. Keep the saved corpus and all earlier banks for provenance.
+
+## 6. Compare semantic scores with the completed human reviews
+
+The lexical audit identifies candidates for inspection. It is not a validated
+relevance filter. A low-keyword example can be useful, and a core AI term in a
+company biography or course catalog does not make its actual QA useful.
+
+`semantic-audit` scores the saved source text and QA text separately against the
+forty individual topical queries. It uses the pinned E5 model and the project
+query/passage prefixes. Long inputs are windowed over the complete text, with
+window boundaries and coverage recorded. Article titles do not contribute to
+the content score. The highest window score for each query is retained; query
+vectors are never collapsed into one average vector.
+
+This audit compares candidate thresholds with the existing human decisions.
+It includes reviewed examples removed by earlier revisions, so the calibration
+does not silently discard known negative examples. Keep the original parent
+bank and the second review as inputs here: a review is bound to the bank it
+actually inspected. The source-cleaned bank from step 5 remains separate.
+
+Run the following in the A10 checkout. Its host Python can still be 3.10;
+the explicit Compose invocation uses the existing GPU image and cached encoder.
+It mounts the updated checkout so this new command does not require an image
+rebuild. The service has networking disabled, uses the configured host UID/GID,
+and makes no model downloads or API calls.
+
+```bash
+cd "$HOME/dev/wikivector"
+mkdir -p "$HOME/web/qa-full-semantic-v1"
+
+bash scripts/compose.sh a10 run --rm --no-deps -T \
+  --workdir "$PWD" \
+  --volume "$PWD:$PWD:ro" \
+  --volume "$HOME/web:$HOME/web:ro" \
+  --volume "$HOME/web/qa-full-semantic-v1:$HOME/web/qa-full-semantic-v1" \
+  --volume "$HOME/lecture-qa-full-revised-bank.json:/inputs/bank.json:ro" \
+  --volume "$HOME/lecture-qa-full-relevance-review-import.json:/inputs/review.json:ro" \
+  -e "PYTHONPATH=$PWD/src:$PWD" \
+  gpu python -m experiments.lecture_qa semantic-audit \
+  --config "$PWD/configs/lecture-qa-full-v1.json" \
+  --bank-report /inputs/bank.json \
+  --packet-dir "$HOME/web/qa-full-relevance-v1/review" \
+  --review-import-report /inputs/review.json \
+  --lexical-audit-dir "$HOME/web/qa-full-relevance-v1" \
+  --query-bank "$PWD/docs/modern-ai-query-bank-v1.csv" \
+  --cache-dir /data/cache/huggingface/hub \
+  --device cuda \
+  --batch-size 32 \
+  --output "$HOME/web/qa-full-semantic-v1/audit" \
+  > "$HOME/lecture-qa-full-semantic-audit.json"
+
+cat "$HOME/lecture-qa-full-semantic-audit.json"
+```
+
+The writable mount is the output's **parent** directory. Leave the `audit`
+child unmounted so the command can publish it by atomic rename. Inputs remain
+read-only. The main results are `audit/calibration.json`, `audit/qa-scores.csv`,
+and `audit/passage-scores.csv`; the JSONL files retain complete per-query and
+per-window evidence. Use a different output child for changed settings.
+
+If the pinned encoder cache is missing, the command fails explicitly; do not
+rebuild or regenerate the QA data. Use the project's existing explicit model
+prefetch procedure to restore that cache. Outside Compose, the same command can
+run through `lecture_qa_runbook.sh semantic-audit` with an encoder-capable Python
+environment, `--cache-dir`, and either `--device cuda` or `--device cpu`.
+
+Inspect which cutoffs lose human-accepted QAs and which retain human-rejected
+ones, including cases where the source appears relevant but the QA drifts away
+from it. Use `--thresholds` to supply a different diagnostic grid. A historical
+cutoff such as 0.82 is one candidate, not an acceptance rule established by this
+review. The audit never filters the bank or selects a cutoff automatically.
+
+Human-judgment agreement on these deliberately sampled examples is calibration
+evidence, not independent validation, a whole-bank precision estimate, or a
+measurement of extraction recall. If the scores overlap heavily between good
+and bad examples, a global cutoff has not been justified. Record that result
+before choosing the remaining cleanup or narrowing the first training run.
+
+The H100 environment setup and model download can continue during these steps.
+Full training and the final data transfer follow the source cleanup and broader
+relevance decision, with the same dataset revision bound to every comparison
+arm. Test questions and held-out test articles are excluded from this semantic
+audit; source-ID consistency removals remain an explicitly recorded cohort
+change in the bank revision.
 
 ## Configuration and limits
 
